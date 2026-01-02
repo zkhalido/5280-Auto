@@ -49,7 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                     asChild
                                     variant="destructive"
                                     isActive={pathname.startsWith(item.href) && (item.href !== '/dashboard' || pathname === '/dashboard')}
-                                    className="h-11 justify-start"
+                                    className="h-11 justify-start font-bold text-black hover:text-white"
                                 >
                                     <Link href={item.href}>
                                         <item.icon />
