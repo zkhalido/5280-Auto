@@ -74,7 +74,6 @@ export default async function JobsPage() {
                 <TableHead>Customer</TableHead>
                 <TableHead>Vehicle</TableHead>
                 <TableHead className="hidden md:table-cell">Service</TableHead>
-                <TableHead>Technician</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Cost</TableHead>
               </TableRow>
@@ -89,7 +88,6 @@ export default async function JobsPage() {
                     </TableCell>
                     <TableCell>{vehicleName}</TableCell>
                     <TableCell className="hidden md:table-cell truncate max-w-xs">{job.description}</TableCell>
-                    <TableCell>{job.assignedTechnician}</TableCell>
                     <TableCell>
                       <Badge variant={getStatusVariant(job.status)}>
                         {job.status}
