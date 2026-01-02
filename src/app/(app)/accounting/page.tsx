@@ -209,6 +209,12 @@ export default function AccountingPage() {
                   </Button>
                 </TableHead>
                 <TableHead className="text-right">
+                  <Button variant="ghost" onClick={() => requestSort('laborCost')}>
+                    Labor Cost
+                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </TableHead>
+                <TableHead className="text-right">
                   <Button variant="ghost" onClick={() => requestSort('totalCost')}>
                     Total Price
                     <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -223,7 +229,7 @@ export default function AccountingPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading && <TableRow><TableCell colSpan={9} className="text-center">Loading...</TableCell></TableRow>}
+              {isLoading && <TableRow><TableCell colSpan={10} className="text-center">Loading...</TableCell></TableRow>}
               {!isLoading && jobsToShow.map((job) => {
                 const isOpen = openRow === job.id;
                 const totalCost = job.partsCost + job.laborCost;
@@ -232,12 +238,14 @@ export default function AccountingPage() {
                   <React.Fragment key={job.id}>
                     <TableRow className="cursor-pointer" onClick={() => setOpenRow(isOpen ? null : job.id)}>
                       <TableCell>
-                        <Button variant="ghost" size="icon">
-                          <ChevronDown
-                            className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
-                          />
-                          <span className="sr-only">Toggle notes</span>
-                        </Button>
+                        <CollapsibleTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <ChevronDown
+                              className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
+                            />
+                            <span className="sr-only">Toggle notes</span>
+                          </Button>
+                        </CollapsibleTrigger>
                       </TableCell>
                       <TableCell className="font-medium">{job.id.substring(0, 7)}</TableCell>
                       <TableCell>{getCustomerName(job.customerId)}</TableCell>
@@ -247,40 +255,43 @@ export default function AccountingPage() {
                         <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
                       </TableCell>
                       <TableCell className="text-right">${job.partsCost.toFixed(2)}</TableCell>
+                      <TableCell className="text-right">${job.laborCost.toFixed(2)}</TableCell>
                       <TableCell className="text-right">${totalCost.toFixed(2)}</TableCell>
                       <TableCell className="text-right">${revenue.toFixed(2)}</TableCell>
                     </TableRow>
                     {isOpen && (
                       <TableRow>
-                        <TableCell colSpan={9} className="p-0">
-                          <div className="p-4 bg-muted/50">
-                              <div className="flex justify-between items-center mb-2">
-                                <h4 className="font-semibold">Job Notes</h4>
-                                <NoteSummary notes={job.notes} />
-                              </div>
-                              {job.notes.length > 0 ? (
-                                <div className="space-y-3 mb-4">
-                                  {job.notes.map((note) => (
-                                    <div key={note.id} className="flex items-start gap-3 text-sm">
-                                      <div>
-                                        <p className="font-semibold">{note.author} <span className="text-xs text-muted-foreground font-normal">{new Date(note.createdAt).toLocaleString()}</span></p>
-                                        <p className="text-muted-foreground">{note.note}</p>
-                                      </div>
-                                    </div>
-                                  ))}
+                        <TableCell colSpan={10}>
+                          <CollapsibleContent>
+                            <div className="p-4 bg-muted/50">
+                                <div className="flex justify-between items-center mb-2">
+                                  <h4 className="font-semibold">Job Notes</h4>
+                                  <NoteSummary notes={job.notes} />
                                 </div>
-                              ) : (
-                                <p className="text-sm text-muted-foreground mb-4">No notes for this job.</p>
-                              )}
-                              <div className="flex flex-col gap-2">
-                                  <Textarea
-                                    placeholder="Add a new note..."
-                                    value={openRow === job.id ? newNote : ''}
-                                    onChange={(e) => setNewNote(e.target.value)}
-                                  />
-                                  <Button onClick={() => handleAddNote(job.id)} size="sm" className="self-start">Add Note</Button>
-                              </div>
-                          </div>
+                                {job.notes.length > 0 ? (
+                                  <div className="space-y-3 mb-4">
+                                    {job.notes.map((note) => (
+                                      <div key={note.id} className="flex items-start gap-3 text-sm">
+                                        <div>
+                                          <p className="font-semibold">{note.author} <span className="text-xs text-muted-foreground font-normal">{new Date(note.createdAt).toLocaleString()}</span></p>
+                                          <p className="text-muted-foreground">{note.note}</p>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <p className="text-sm text-muted-foreground mb-4">No notes for this job.</p>
+                                )}
+                                <div className="flex flex-col gap-2">
+                                    <Textarea
+                                      placeholder="Add a new note..."
+                                      value={openRow === job.id ? newNote : ''}
+                                      onChange={(e) => setNewNote(e.target.value)}
+                                    />
+                                    <Button onClick={() => handleAddNote(job.id)} size="sm" className="self-start">Add Note</Button>
+                                </div>
+                            </div>
+                          </CollapsibleContent>
                         </TableCell>
                       </TableRow>
                     )}
