@@ -12,7 +12,6 @@ import {
     SidebarFooter,
 } from "@/components/ui/sidebar";
 import { AppLogo } from "./app-logo";
-import { UserNav } from "./user-nav";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
@@ -23,7 +22,6 @@ import {
     Banknote,
     Settings,
 } from "lucide-react";
-import { useEffect, useState } from "react";
 
 const navItems = [
     { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
@@ -35,11 +33,6 @@ const navItems = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
-    const [isClient, setIsClient] = useState(false)
- 
-    useEffect(() => {
-      setIsClient(true)
-    }, [])
 
     return (
         <SidebarProvider>
@@ -56,7 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                 <SidebarMenuButton
                                     asChild
                                     variant="destructive"
-                                    isActive={pathname.startsWith(item.href) && item.href !== '/'}
+                                    isActive={pathname === item.href}
                                     className="h-full justify-start font-bold text-black hover:text-white"
                                 >
                                     <Link href={item.href}>
@@ -84,7 +77,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
                     <SidebarTrigger className="md:hidden" />
                     <div className="ml-auto">
-                        {isClient && <UserNav />}
+                        {/* UserNav removed */}
                     </div>
                 </header>
                 <main className="flex-1">
