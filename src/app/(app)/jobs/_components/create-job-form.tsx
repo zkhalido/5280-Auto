@@ -48,7 +48,7 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers, v
         vehicleId: selectedVehicle,
         description,
         cost: parseFloat(cost) || 0,
-        status: 'Pending',
+        status: 'In Progress',
         assignedTechnician: 'Unassigned',
         technicianAvatarUrl: '',
         createdAt: new Date().toISOString(),

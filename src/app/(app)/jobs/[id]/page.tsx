@@ -75,7 +75,6 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
     switch (status) {
       case 'Completed': return 'success';
       case 'In Progress': return 'secondary';
-      case 'Pending': return 'outline';
       case 'Cancelled': return 'destructive';
       case 'Waiting for Parts': return 'warning';
       default: return 'default';

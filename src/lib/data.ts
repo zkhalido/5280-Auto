@@ -52,7 +52,7 @@ const jobs: Job[] = [
     description: 'Diagnostic for check engine light.',
     assignedTechnician: 'Tom H.',
     technicianAvatarUrl: 'https://picsum.photos/seed/tech3/40/40',
-    status: 'Pending',
+    status: 'In Progress',
     cost: 75.00,
     createdAt: '2024-07-22',
     notes: [

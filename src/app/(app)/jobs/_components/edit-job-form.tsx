@@ -36,7 +36,7 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
   const [selectedVehicle, setSelectedVehicle] = useState<string>('');
   const [description, setDescription] = useState('');
   const [cost, setCost] = useState('');
-  const [status, setStatus] = useState<Job['status']>('Pending');
+  const [status, setStatus] = useState<Job['status']>('In Progress');
 
   useEffect(() => {
     if (job) {
@@ -157,7 +157,6 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
                   <SelectValue placeholder="Select a status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Pending">Pending</SelectItem>
                   <SelectItem value="In Progress">In Progress</SelectItem>
                   <SelectItem value="Waiting for Parts">Waiting for Parts</SelectItem>
                   <SelectItem value="Completed">Completed</SelectItem>

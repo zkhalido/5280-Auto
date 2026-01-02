@@ -62,8 +62,6 @@ export default function AccountingPage() {
         return 'success';
       case 'In Progress':
         return 'secondary';
-      case 'Pending':
-        return 'outline';
       case 'Cancelled':
         return 'destructive';
       case 'Waiting for Parts':
@@ -146,30 +144,30 @@ export default function AccountingPage() {
               {jobsToShow.map((job) => {
                 const isOpen = openRow === job.id;
                 return (
-                  <Collapsible asChild key={job.id} open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
-                    <>
-                      <TableRow>
-                        <TableCell>
-                          <CollapsibleTrigger asChild>
-                            <Button variant="ghost" size="icon">
-                              <ChevronDown
-                                className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
-                              />
-                              <span className="sr-only">Toggle notes</span>
-                            </Button>
-                          </CollapsibleTrigger>
-                        </TableCell>
-                        <TableCell className="font-medium">{job.id.split('_')[1]}</TableCell>
-                        <TableCell>{getCustomerName(job.customerId)}</TableCell>
-                        <TableCell className="hidden md:table-cell">{job.description}</TableCell>
-                        <TableCell className="hidden md:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
-                        <TableCell>
-                          <Badge variant={getStatusVariant(job.status)}>
-                            {job.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">${job.cost.toFixed(2)}</TableCell>
-                      </TableRow>
+                  <React.Fragment key={job.id}>
+                    <TableRow>
+                      <TableCell>
+                        <CollapsibleTrigger asChild>
+                          <Button variant="ghost" size="icon" onClick={() => setOpenRow(isOpen ? null : job.id)}>
+                            <ChevronDown
+                              className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
+                            />
+                            <span className="sr-only">Toggle notes</span>
+                          </Button>
+                        </CollapsibleTrigger>
+                      </TableCell>
+                      <TableCell className="font-medium">{job.id.split('_')[1]}</TableCell>
+                      <TableCell>{getCustomerName(job.customerId)}</TableCell>
+                      <TableCell className="hidden md:table-cell">{job.description}</TableCell>
+                      <TableCell className="hidden md:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell>
+                        <Badge variant={getStatusVariant(job.status)}>
+                          {job.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">${job.cost.toFixed(2)}</TableCell>
+                    </TableRow>
+                    <Collapsible open={isOpen} asChild>
                       <CollapsibleContent asChild>
                         <tr>
                           <TableCell colSpan={7} className="p-0">
@@ -208,8 +206,8 @@ export default function AccountingPage() {
                           </TableCell>
                         </tr>
                       </CollapsibleContent>
-                    </>
-                  </Collapsible>
+                    </Collapsible>
+                  </React.Fragment>
                 )
               })}
             </TableBody>
