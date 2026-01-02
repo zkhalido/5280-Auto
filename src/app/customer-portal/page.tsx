@@ -68,7 +68,6 @@ export default async function CustomerPortalPage() {
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Customer</TableHead>
                             <TableHead>Vehicle</TableHead>
                             <TableHead>Service</TableHead>
                             <TableHead>Date</TableHead>
@@ -78,7 +77,6 @@ export default async function CustomerPortalPage() {
                     <TableBody>
                         {allJobs.map(job => (
                             <TableRow key={job.id}>
-                                <TableCell className="font-medium">{getCustomerName(job.customerId)}</TableCell>
                                 <TableCell className="font-medium">{getVehicleName(job.vehicleId)}</TableCell>
                                 <TableCell>{job.description}</TableCell>
                                 <TableCell>{new Date(job.createdAt).toLocaleDateString()}</TableCell>
