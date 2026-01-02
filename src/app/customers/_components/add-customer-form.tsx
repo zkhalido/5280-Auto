@@ -25,6 +25,13 @@ export function AddCustomerForm({ isOpen, onOpenChange, onCustomerAdded }: AddCu
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
 
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/\D/g, '');
+    if (value.length <= 10) {
+      setPhone(value);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !email) return;
@@ -90,10 +97,12 @@ export function AddCustomerForm({ isOpen, onOpenChange, onCustomerAdded }: AddCu
               </Label>
               <Input
                 id="phone"
+                type="tel"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={handlePhoneChange}
                 className="col-span-3"
-                placeholder="555-0101"
+                placeholder="5550101010"
+                maxLength={10}
               />
             </div>
           </div>
