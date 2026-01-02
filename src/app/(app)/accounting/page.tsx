@@ -146,70 +146,70 @@ export default function AccountingPage() {
               {jobsToShow.map((job) => {
                 const isOpen = openRow === job.id;
                 return (
-                  <React.Fragment key={job.id}>
-                    <TableRow>
-                      <TableCell>
-                        <CollapsibleTrigger asChild>
-                          <Button variant="ghost" size="icon" onClick={() => setOpenRow(isOpen ? null : job.id)}>
-                            <ChevronDown
-                              className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
-                            />
-                            <span className="sr-only">Toggle notes</span>
-                          </Button>
-                        </CollapsibleTrigger>
-                      </TableCell>
-                      <TableCell className="font-medium">{job.id.split('_')[1]}</TableCell>
-                      <TableCell>{getCustomerName(job.customerId)}</TableCell>
-                      <TableCell className="hidden md:table-cell">{job.description}</TableCell>
-                      <TableCell className="hidden md:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
-                      <TableCell>
-                        <Badge variant={getStatusVariant(job.status)}>
-                          {job.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">${job.cost.toFixed(2)}</TableCell>
-                    </TableRow>
-                    <Collapsible open={isOpen} asChild>
-                        <CollapsibleContent asChild>
-                          <tr>
-                            <TableCell colSpan={7} className="p-0">
-                              <div className="p-4 bg-muted/50">
-                                  <div className="flex justify-between items-center mb-2">
-                                    <h4 className="font-semibold">Job Notes</h4>
-                                    <NoteSummary notes={job.notes} />
-                                  </div>
-                                  {job.notes.length > 0 ? (
-                                    <div className="space-y-3 mb-4">
-                                      {job.notes.map((note) => (
-                                        <div key={note.id} className="flex items-start gap-3 text-sm">
-                                          <Avatar className="h-8 w-8">
-                                              <AvatarImage src={`https://picsum.photos/seed/${note.author}/32/32`} />
-                                              <AvatarFallback>{note.author.charAt(0)}</AvatarFallback>
-                                            </Avatar>
-                                          <div>
-                                            <p className="font-semibold">{note.author} <span className="text-xs text-muted-foreground font-normal">{new Date(note.createdAt).toLocaleString()}</span></p>
-                                            <p className="text-muted-foreground">{note.note}</p>
-                                          </div>
+                  <Collapsible asChild key={job.id} open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
+                    <>
+                      <TableRow>
+                        <TableCell>
+                          <CollapsibleTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <ChevronDown
+                                className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
+                              />
+                              <span className="sr-only">Toggle notes</span>
+                            </Button>
+                          </CollapsibleTrigger>
+                        </TableCell>
+                        <TableCell className="font-medium">{job.id.split('_')[1]}</TableCell>
+                        <TableCell>{getCustomerName(job.customerId)}</TableCell>
+                        <TableCell className="hidden md:table-cell">{job.description}</TableCell>
+                        <TableCell className="hidden md:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
+                        <TableCell>
+                          <Badge variant={getStatusVariant(job.status)}>
+                            {job.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">${job.cost.toFixed(2)}</TableCell>
+                      </TableRow>
+                      <CollapsibleContent asChild>
+                        <tr>
+                          <TableCell colSpan={7} className="p-0">
+                            <div className="p-4 bg-muted/50">
+                                <div className="flex justify-between items-center mb-2">
+                                  <h4 className="font-semibold">Job Notes</h4>
+                                  <NoteSummary notes={job.notes} />
+                                </div>
+                                {job.notes.length > 0 ? (
+                                  <div className="space-y-3 mb-4">
+                                    {job.notes.map((note) => (
+                                      <div key={note.id} className="flex items-start gap-3 text-sm">
+                                        <Avatar className="h-8 w-8">
+                                            <AvatarImage src={`https://picsum.photos/seed/${note.author}/32/32`} />
+                                            <AvatarFallback>{note.author.charAt(0)}</AvatarFallback>
+                                          </Avatar>
+                                        <div>
+                                          <p className="font-semibold">{note.author} <span className="text-xs text-muted-foreground font-normal">{new Date(note.createdAt).toLocaleString()}</span></p>
+                                          <p className="text-muted-foreground">{note.note}</p>
                                         </div>
-                                      ))}
-                                    </div>
-                                  ) : (
-                                    <p className="text-sm text-muted-foreground mb-4">No notes for this job.</p>
-                                  )}
-                                  <div className="flex flex-col gap-2">
-                                      <Textarea
-                                        placeholder="Add a new note..."
-                                        value={openRow === job.id ? newNote : ''}
-                                        onChange={(e) => setNewNote(e.target.value)}
-                                      />
-                                      <Button onClick={() => handleAddNote(job.id)} size="sm" className="self-start">Add Note</Button>
+                                      </div>
+                                    ))}
                                   </div>
-                              </div>
-                            </TableCell>
-                          </tr>
-                        </CollapsibleContent>
-                    </Collapsible>
-                  </React.Fragment>
+                                ) : (
+                                  <p className="text-sm text-muted-foreground mb-4">No notes for this job.</p>
+                                )}
+                                <div className="flex flex-col gap-2">
+                                    <Textarea
+                                      placeholder="Add a new note..."
+                                      value={openRow === job.id ? newNote : ''}
+                                      onChange={(e) => setNewNote(e.target.value)}
+                                    />
+                                    <Button onClick={() => handleAddNote(job.id)} size="sm" className="self-start">Add Note</Button>
+                                </div>
+                            </div>
+                          </TableCell>
+                        </tr>
+                      </CollapsibleContent>
+                    </>
+                  </Collapsible>
                 )
               })}
             </TableBody>
