@@ -18,17 +18,20 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getJobs, getCustomers, getVehicles } from '@/lib/data';
-import { PlusCircle, Trash2 } from 'lucide-react';
+import { PlusCircle, Trash2, FilePenLine } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { Job, Customer, Vehicle } from '@/lib/types';
 import { CreateJobForm } from './_components/create-job-form';
+import { EditJobForm } from './_components/edit-job-form';
 
 export default function JobsPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setEditModalOpen] = useState(false);
+  const [selectedJob, setSelectedJob] = useState<Job | null>(null);
 
   useEffect(() => {
     async function fetchData() {
@@ -72,12 +75,21 @@ export default function JobsPage() {
     }
   };
 
+  const handleEditClick = (job: Job) => {
+    setSelectedJob(job);
+    setEditModalOpen(true);
+  };
+
   const handleDeleteJob = (jobId: string) => {
     setJobs(jobs.filter(job => job.id !== jobId));
   };
   
   const handleAddJob = (newJob: Job) => {
     setJobs(prevJobs => [newJob, ...prevJobs]);
+  };
+
+  const handleUpdateJob = (updatedJob: Job) => {
+    setJobs(jobs.map(job => (job.id === updatedJob.id ? updatedJob : job)));
   };
 
   return (
@@ -106,8 +118,8 @@ export default function JobsPage() {
                   <TableHead className="hidden md:table-cell">Service</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Cost</TableHead>
-                  <TableHead className="w-[50px] text-right">
-                    <span className="sr-only">Actions</span>
+                  <TableHead className="w-[100px] text-right">
+                    Actions
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -136,7 +148,16 @@ export default function JobsPage() {
                       <TableCell className="text-right">
                         ${job.cost.toFixed(2)}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="flex justify-end space-x-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEditClick(job)}
+                          className="h-8 w-8"
+                        >
+                          <FilePenLine className="h-4 w-4" />
+                          <span className="sr-only">Edit job</span>
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon"
@@ -159,6 +180,14 @@ export default function JobsPage() {
         isOpen={isCreateModalOpen}
         onOpenChange={setCreateModalOpen}
         onJobCreated={handleAddJob}
+        customers={customers}
+        vehicles={vehicles}
+      />
+      <EditJobForm
+        isOpen={isEditModalOpen}
+        onOpenChange={setEditModalOpen}
+        onJobUpdated={handleUpdateJob}
+        job={selectedJob}
         customers={customers}
         vehicles={vehicles}
       />

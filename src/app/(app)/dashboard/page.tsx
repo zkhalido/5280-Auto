@@ -16,16 +16,19 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { getJobs, getCustomers, getVehicles } from '@/lib/data';
-import { DollarSign, Wrench, CheckCircle, Trash2 } from 'lucide-react';
+import { DollarSign, Wrench, CheckCircle, Trash2, FilePenLine } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import type { Job, Customer, Vehicle } from '@/lib/types';
+import { EditJobForm } from '../jobs/_components/edit-job-form';
 
 export default function Dashboard() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [isEditModalOpen, setEditModalOpen] = useState(false);
+  const [selectedJob, setSelectedJob] = useState<Job | null>(null);
 
   useEffect(() => {
     async function fetchData() {
@@ -75,124 +78,152 @@ export default function Dashboard() {
     }
   };
 
+  const handleEditClick = (job: Job) => {
+    setSelectedJob(job);
+    setEditModalOpen(true);
+  };
+
   const handleDeleteJob = (jobId: string) => {
     setJobs(jobs.filter(job => job.id !== jobId));
   };
+  
+  const handleUpdateJob = (updatedJob: Job) => {
+    setJobs(jobs.map(job => (job.id === updatedJob.id ? updatedJob : job)));
+  };
 
   return (
-    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-      <h2 className="text-3xl font-bold tracking-tight">
-        Dashboard
-      </h2>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Total Revenue
-            </CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              ${totalRevenue.toLocaleString()}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              From completed jobs
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Jobs In Progress
-            </CardTitle>
-            <Wrench className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{jobsInProgress}</div>
-            <p className="text-xs text-muted-foreground">
-              Currently active jobs
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Completed This Month
-            </CardTitle>
-            <CheckCircle className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">+{completedJobs}</div>
-            <p className="text-xs text-muted-foreground">
-              Jobs finished recently
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+    <>
+      <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+        <h2 className="text-3xl font-bold tracking-tight">
+          Dashboard
+        </h2>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                Total Revenue
+              </CardTitle>
+              <DollarSign className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                ${totalRevenue.toLocaleString()}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                From completed jobs
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                Jobs In Progress
+              </CardTitle>
+              <Wrench className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{jobsInProgress}</div>
+              <p className="text-xs text-muted-foreground">
+                Currently active jobs
+              </p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                Completed This Month
+              </CardTitle>
+              <CheckCircle className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">+{completedJobs}</div>
+              <p className="text-xs text-muted-foreground">
+                Jobs finished recently
+              </p>
+            </CardContent>
+          </Card>
+        </div>
 
-      <div className="grid gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>All Jobs</CardTitle>
-            <CardDescription>
-              A list of all jobs and their status.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Vehicle</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Cost</TableHead>
-                  <TableHead className="w-[50px] text-right">
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {jobs.map(job => {
-                  const { customerName, vehicleName } = getJobDetails(job.id);
-                  return (
-                    <TableRow key={job.id}>
-                      <TableCell>
-                        <Link
-                          href={`/jobs/${job.id}`}
-                          className="font-medium hover:underline"
-                        >
-                          {customerName}
-                        </Link>
-                      </TableCell>
-                      <TableCell>{vehicleName}</TableCell>
-                      <TableCell>
-                        <Badge variant={getStatusVariant(job.status)}>
-                          {job.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        ${job.cost.toLocaleString()}
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDeleteJob(job.id)}
-                          className="text-destructive hover:text-destructive h-8 w-8"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          <span className="sr-only">Delete job</span>
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <div className="grid gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>All Jobs</CardTitle>
+              <CardDescription>
+                A list of all jobs and their status.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Vehicle</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Cost</TableHead>
+                    <TableHead className="w-[100px] text-right">
+                      Actions
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {jobs.map(job => {
+                    const { customerName, vehicleName } = getJobDetails(job.id);
+                    return (
+                      <TableRow key={job.id}>
+                        <TableCell>
+                          <Link
+                            href={`/jobs/${job.id}`}
+                            className="font-medium hover:underline"
+                          >
+                            {customerName}
+                          </Link>
+                        </TableCell>
+                        <TableCell>{vehicleName}</TableCell>
+                        <TableCell>
+                          <Badge variant={getStatusVariant(job.status)}>
+                            {job.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          ${job.cost.toLocaleString()}
+                        </TableCell>
+                        <TableCell className="flex justify-end space-x-1">
+                           <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleEditClick(job)}
+                            className="h-8 w-8"
+                          >
+                            <FilePenLine className="h-4 w-4" />
+                            <span className="sr-only">Edit job</span>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDeleteJob(job.id)}
+                            className="text-destructive hover:text-destructive h-8 w-8"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            <span className="sr-only">Delete job</span>
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </div>
       </div>
-    </div>
+      <EditJobForm
+        isOpen={isEditModalOpen}
+        onOpenChange={setEditModalOpen}
+        onJobUpdated={handleUpdateJob}
+        job={selectedJob}
+        customers={customers}
+        vehicles={vehicles}
+      />
+    </>
   );
 }
