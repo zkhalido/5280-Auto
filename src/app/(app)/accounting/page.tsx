@@ -250,8 +250,8 @@ export default function AccountingPage() {
                 const totalCost = job.partsCost + job.laborCost;
                 const revenue = job.laborCost;
                 return (
-                  <Collapsible asChild key={job.id} open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
-                    <React.Fragment>
+                  <Collapsible key={job.id} asChild open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
+                    <>
                       <TableRow className="cursor-pointer">
                         <TableCell>
                           <CollapsibleTrigger asChild>
@@ -321,7 +321,7 @@ export default function AccountingPage() {
                           </TableCell>
                         </TableRow>
                       </CollapsibleContent>
-                    </React.Fragment>
+                    </>
                   </Collapsible>
                 )
               })}

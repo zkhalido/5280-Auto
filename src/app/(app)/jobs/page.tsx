@@ -259,8 +259,8 @@ export default function JobsPage() {
                   const isOpen = openRow === job.id;
                   const totalCost = job.partsCost + job.laborCost;
                   return (
-                    <Collapsible asChild key={job.id} open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
-                      <React.Fragment>
+                    <Collapsible key={job.id} asChild open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
+                      <>
                         <TableRow className="cursor-pointer">
                           <TableCell>
                             <CollapsibleTrigger asChild>
@@ -363,7 +363,7 @@ export default function JobsPage() {
                               </TableCell>
                             </TableRow>
                         </CollapsibleContent>
-                      </React.Fragment>
+                      </>
                     </Collapsible>
                   );
                 })}
