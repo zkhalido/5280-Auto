@@ -1,0 +1,87 @@
+'use client';
+import {
+    Sidebar,
+    SidebarContent,
+    SidebarHeader,
+    SidebarInset,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+    SidebarProvider,
+    SidebarTrigger,
+    SidebarFooter,
+} from "@/components/ui/sidebar";
+import { AppLogo } from "./app-logo";
+import { UserNav } from "./user-nav";
+import { usePathname } from "next/navigation";
+import Link from "next/link";
+import {
+    LayoutDashboard,
+    Wrench,
+    Users,
+    Car,
+    Banknote,
+    Settings,
+} from "lucide-react";
+
+const navItems = [
+    { href: "/", icon: LayoutDashboard, label: "Dashboard" },
+    { href: "/jobs", icon: Wrench, label: "Jobs" },
+    { href: "/customers", icon: Users, label: "Customers" },
+    { href: "/vehicles", icon: Car, label: "Vehicles" },
+    { href: "/accounting", icon: Banknote, label: "Accounting" },
+];
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+    const pathname = usePathname();
+
+    return (
+        <SidebarProvider>
+            <Sidebar>
+                <SidebarHeader>
+                    <AppLogo />
+                </SidebarHeader>
+                <SidebarContent>
+                    <SidebarMenu>
+                        {navItems.map((item) => (
+                            <SidebarMenuItem key={item.href}>
+                                <SidebarMenuButton
+                                    asChild
+                                    isActive={pathname === item.href}
+                                    tooltip={item.label}
+                                >
+                                    <Link href={item.href}>
+                                        <item.icon />
+                                        <span>{item.label}</span>
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        ))}
+                    </SidebarMenu>
+                </SidebarContent>
+                <SidebarFooter>
+                    <SidebarMenu>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton tooltip="Settings">
+                                <Settings />
+                                <span>Settings</span>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                </SidebarFooter>
+            </Sidebar>
+
+            <SidebarInset>
+                <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+                    <SidebarTrigger className="md:hidden" />
+                    <div className="ml-auto">
+                        <UserNav />
+                    </div>
+                </header>
+                <main className="flex-1">
+                    {children}
+                </main>
+            </SidebarInset>
+        </SidebarProvider>
+    );
+}
