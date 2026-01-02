@@ -28,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import NoteSummary from "../jobs/[id]/_components/note-summary";
 import { Textarea } from "@/components/ui/textarea";
-import { useFirestore, useCollection, useMemoFirebase } from "@/firebase/provider";
+import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type SortableJobKeys = keyof Job | 'customerName' | 'totalCost' | 'revenue';
