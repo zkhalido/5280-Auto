@@ -49,13 +49,6 @@ export default async function CustomerPortalPage() {
       <div className="w-full max-w-4xl space-y-6">
         <header className="flex items-center justify-between">
           <h1 className="text-3xl font-bold tracking-tight">Customer Portal</h1>
-          <div className="flex items-center gap-3">
-              <span className="font-semibold">{customer.name}</span>
-              <Avatar>
-                  <AvatarImage src={customer.avatarUrl} alt={customer.name} />
-                  <AvatarFallback>{getInitials(customer.name)}</AvatarFallback>
-              </Avatar>
-          </div>
         </header>
 
         {customerVehicles.map(vehicle => {
