@@ -8,9 +8,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
-import { Car, Wrench } from "lucide-react";
+import { Car } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { Home } from "lucide-react";
+
 
 // For demonstration, we'll hardcode the customer ID.
 // In a real app, this would come from a login session.
@@ -49,6 +52,12 @@ export default async function CustomerPortalPage() {
       <div className="w-full max-w-4xl space-y-6">
         <header className="flex items-center justify-between">
           <h1 className="text-3xl font-bold tracking-tight">Customer Portal</h1>
+          <Button asChild variant="outline">
+            <Link href="/">
+              <Home className="mr-2 h-4 w-4" />
+              Home
+            </Link>
+          </Button>
         </header>
 
         {customerVehicles.map(vehicle => {
