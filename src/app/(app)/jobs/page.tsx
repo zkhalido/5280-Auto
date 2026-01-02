@@ -18,12 +18,13 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getJobsCollection, getCustomersCollection, getVehiclesCollection, updateJob, deleteJob, addJob, addNoteToJob } from '@/lib/data';
-import { PlusCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown, Sparkles } from 'lucide-react';
+import { PlusCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown, Sparkles, Shapes } from 'lucide-react';
 import Link from 'next/link';
 import type { Job, Customer, Vehicle, JobNote } from '@/lib/types';
 import { CreateJobForm } from './_components/create-job-form';
 import { EditJobForm } from './_components/edit-job-form';
 import { EstimateHoursDialog } from './_components/estimate-hours-dialog';
+import { LookupPartNumberDialog } from './_components/lookup-part-number-dialog';
 import { cn } from '@/lib/utils';
 import NoteSummary from './[id]/_components/note-summary';
 import { Textarea } from '@/components/ui/textarea';
@@ -44,6 +45,7 @@ export default function JobsPage() {
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [isEstimateModalOpen, setEstimateModalOpen] = useState(false);
+  const [isLookupPartNumberModalOpen, setLookupPartNumberModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [newNote, setNewNote] = useState('');
@@ -170,6 +172,10 @@ export default function JobsPage() {
         <div className="flex items-center justify-between space-y-2">
           <h2 className="text-3xl font-bold tracking-tight">Jobs</h2>
           <div className="flex items-center space-x-2">
+            <Button variant="outline" onClick={() => setLookupPartNumberModalOpen(true)}>
+              <Shapes className="mr-2 h-4 w-4" />
+              Lookup Part
+            </Button>
             <Button variant="default" onClick={() => setEstimateModalOpen(true)}>
               <Sparkles className="mr-2 h-4 w-4" />
               Estimate Hours
@@ -352,6 +358,10 @@ export default function JobsPage() {
        <EstimateHoursDialog
         isOpen={isEstimateModalOpen}
         onOpenChange={setEstimateModalOpen}
+      />
+      <LookupPartNumberDialog
+        isOpen={isLookupPartNumberModalOpen}
+        onOpenChange={setLookupPartNumberModalOpen}
       />
     </>
   );
