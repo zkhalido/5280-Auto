@@ -106,7 +106,7 @@ export default function Dashboard() {
   };
 
   const jobsInProgress = jobs?.filter(j => j.status === 'In Progress').length || 0;
-  const completedJobs = jobs?.filter(j => j.status === 'Completed').length || 0;
+  const completedJobsCount = jobs?.filter(j => j.status === 'Completed').length || 0;
   const totalRevenue = jobs
     ?.filter(j => j.status === 'Completed')
     .reduce((acc, job) => acc + job.laborCost, 0) || 0;
@@ -233,7 +233,7 @@ export default function Dashboard() {
               <CheckCircle className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">+{completedJobs}</div>
+              <div className="text-2xl font-bold">+{completedJobsCount}</div>
               <p className="text-xs text-muted-foreground">
                 Jobs finished recently
               </p>
@@ -296,7 +296,7 @@ export default function Dashboard() {
                     const isOpen = openRow === job.id;
                     const totalCost = job.partsCost + job.laborCost;
                     return (
-                      <Collapsible key={job.id} asChild open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
+                      <Collapsible asChild key={job.id} open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
                         <>
                           <TableRow className="cursor-pointer">
                             <TableCell>
