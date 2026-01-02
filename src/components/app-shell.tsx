@@ -5,8 +5,8 @@ import {
     SidebarHeader,
     SidebarInset,
     SidebarMenu,
-    SidebarMenuButton,
     SidebarMenuItem,
+    SidebarMenuButton,
     SidebarProvider,
     SidebarTrigger,
     SidebarFooter,
@@ -44,11 +44,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <SidebarContent>
                     <SidebarMenu>
                         {navItems.map((item) => (
-                            <SidebarMenuItem key={item.href}>
+                            <SidebarMenuItem key={item.href} className="px-2">
                                 <SidebarMenuButton
                                     asChild
                                     isActive={pathname.startsWith(item.href) && (item.href !== '/dashboard' || pathname === '/dashboard')}
-                                    tooltip={item.label}
+                                    className="h-11 justify-start"
                                 >
                                     <Link href={item.href}>
                                         <item.icon />
@@ -61,8 +61,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </SidebarContent>
                 <SidebarFooter>
                     <SidebarMenu>
-                        <SidebarMenuItem>
-                            <SidebarMenuButton tooltip="Settings">
+                        <SidebarMenuItem className="px-2">
+                            <SidebarMenuButton className="h-11 justify-start">
                                 <Settings />
                                 <span>Settings</span>
                             </SidebarMenuButton>
