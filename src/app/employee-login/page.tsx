@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { AppLogo } from '@/components/app-logo';
 import { useToast } from '@/hooks/use-toast';
 
-const CORRECT_PIN = '5903';
+const CORRECT_PIN = '5309';
 
 export default function EmployeeLoginPage() {
   const [pin, setPin] = useState('');
