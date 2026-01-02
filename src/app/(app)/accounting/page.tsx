@@ -22,6 +22,7 @@ export default async function AccountingPage() {
   const jobs = await getJobs();
   const customers = await getCustomers();
   
+  const jobsToShow = jobs.filter(job => job.status !== 'Cancelled');
   const completedJobs = jobs.filter(job => job.status === 'Completed');
   const totalRevenue = completedJobs.reduce((acc, job) => acc + job.cost, 0);
 
@@ -76,7 +77,7 @@ export default async function AccountingPage() {
       <Card>
         <CardHeader>
           <CardTitle>All Jobs</CardTitle>
-          <CardDescription>A detailed list of all jobs, regardless of status.</CardDescription>
+          <CardDescription>A detailed list of all jobs, excluding cancelled ones.</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -91,7 +92,7 @@ export default async function AccountingPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {jobs.map((job) => (
+              {jobsToShow.map((job) => (
                 <TableRow key={job.id}>
                   <TableCell className="font-medium">{job.id.split('_')[1]}</TableCell>
                   <TableCell>{getCustomerName(job.customerId)}</TableCell>
