@@ -38,7 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <SidebarProvider>
             <Sidebar>
                 <SidebarHeader>
-                    <Link href="/dashboard">
+                    <Link href="/">
                       <AppLogo />
                     </Link>
                 </SidebarHeader>
