@@ -254,7 +254,7 @@ export default function Dashboard() {
                     <li key={index} className="flex items-center justify-between bg-muted/50 p-3 rounded-md">
                       <div className="flex items-center gap-3">
                         <ListTodo className="h-5 w-5 text-muted-foreground" />
-                        <span>{action}</span>
+                        <span className="font-bold text-destructive">{action}</span>
                       </div>
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleRemoveAction(index)}>
                         <Trash2 className="h-4 w-4 text-destructive" />
