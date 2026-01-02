@@ -39,6 +39,10 @@ export default function CustomersPage() {
     fetchData();
   }, []);
 
+  const handleDeleteCustomer = (customerId: string) => {
+    setCustomers(customers.filter(customer => customer.id !== customerId));
+  };
+
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between space-y-2">
@@ -108,7 +112,10 @@ export default function CustomersPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleDeleteCustomer(customer.id)}
+                          className="text-destructive"
+                        >
                           <Trash2 className="mr-2 h-4 w-4" />
                           Delete
                         </DropdownMenuItem>

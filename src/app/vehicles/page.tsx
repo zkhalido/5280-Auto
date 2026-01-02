@@ -47,6 +47,10 @@ export default function VehiclesPage() {
     return customers.find(c => c.id === ownerId)?.name || 'N/A';
   };
 
+  const handleDeleteVehicle = (vehicleId: string) => {
+    setVehicles(vehicles.filter(vehicle => vehicle.id !== vehicleId));
+  };
+
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between space-y-2">
@@ -100,7 +104,10 @@ export default function VehiclesPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleDeleteVehicle(vehicle.id)}
+                          className="text-destructive"
+                        >
                           <Trash2 className="mr-2 h-4 w-4" />
                           Delete
                         </DropdownMenuItem>

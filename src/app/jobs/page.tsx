@@ -20,7 +20,6 @@ import { Button } from '@/components/ui/button';
 import { getJobs, getCustomers, getVehicles } from '@/lib/data';
 import { MoreHorizontal, PlusCircle, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -75,6 +74,10 @@ export default function JobsPage() {
       default:
         return 'default';
     }
+  };
+
+  const handleDeleteJob = (jobId: string) => {
+    setJobs(jobs.filter(job => job.id !== jobId));
   };
 
   return (
@@ -141,7 +144,10 @@ export default function JobsPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => handleDeleteJob(job.id)}
+                            className="text-destructive"
+                          >
                             <Trash2 className="mr-2 h-4 w-4" />
                             Delete
                           </DropdownMenuItem>
