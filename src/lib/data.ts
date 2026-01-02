@@ -107,6 +107,10 @@ export function addVehicle(db: Firestore, vehicle: Omit<Vehicle, 'id'>) {
     return newVehicle;
 }
 
+export function updateVehicle(db: Firestore, vehicleId: string, updatedData: Partial<Omit<Vehicle, 'id'>>) {
+    updateDocumentNonBlocking(getVehicleDoc(db, vehicleId), updatedData);
+}
+
 export function deleteVehicle(db: Firestore, vehicleId: string) {
     // Note: This doesn't remove the vehicleId from the customer's array.
     // A more robust implementation would use a cloud function for that.

@@ -19,11 +19,13 @@ import { Button } from '@/components/ui/button';
 import {
   deleteVehicle,
   addVehicle,
+  updateVehicle,
 } from '@/lib/data';
-import { PlusCircle, Trash2 } from 'lucide-react';
+import { PlusCircle, Trash2, FilePenLine } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import type { Vehicle, Customer } from '@/lib/types';
 import { AddVehicleForm } from './_components/add-vehicle-form';
+import { EditVehicleForm } from './_components/edit-vehicle-form';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { getVehiclesCollection, getCustomersCollection } from '@/lib/data';
 
@@ -36,6 +38,8 @@ export default function VehiclesPage() {
   const { data: customers, isLoading: customersLoading } = useCollection<Customer>(customersCollection);
 
   const [isAddModalOpen, setAddModalOpen] = useState(false);
+  const [isEditModalOpen, setEditModalOpen] = useState(false);
+  const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
 
   const getOwnerName = (ownerId: string) => {
     return customers?.find(c => c.id === ownerId)?.name || 'N/A';
@@ -50,6 +54,18 @@ export default function VehiclesPage() {
   const handleAddVehicle = (newVehicle: Omit<Vehicle, 'id'>) => {
     if (db) {
       addVehicle(db, newVehicle);
+    }
+  };
+
+  const handleEditClick = (vehicle: Vehicle) => {
+    setSelectedVehicle(vehicle);
+    setEditModalOpen(true);
+  }
+
+  const handleUpdateVehicle = (updatedVehicle: Vehicle) => {
+    if (db) {
+      const { id, ...vehicleData } = updatedVehicle;
+      updateVehicle(db, id, vehicleData);
     }
   };
 
@@ -83,8 +99,8 @@ export default function VehiclesPage() {
                   <TableHead>Year</TableHead>
                   <TableHead className="hidden md:table-cell">VIN</TableHead>
                   <TableHead className="text-right">Owner</TableHead>
-                  <TableHead className="w-[50px] text-right">
-                    <span className="sr-only">Actions</span>
+                  <TableHead className="w-[100px] text-right">
+                    Actions
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -101,7 +117,16 @@ export default function VehiclesPage() {
                     <TableCell className="text-right">
                       {getOwnerName(vehicle.customerId)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="flex justify-end space-x-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleEditClick(vehicle)}
+                        className="h-8 w-8"
+                      >
+                        <FilePenLine className="h-4 w-4" />
+                        <span className="sr-only">Edit vehicle</span>
+                      </Button>
                       <Button
                         variant="ghost"
                         size="icon"
@@ -123,6 +148,13 @@ export default function VehiclesPage() {
         isOpen={isAddModalOpen}
         onOpenChange={setAddModalOpen}
         onVehicleAdded={handleAddVehicle}
+        customers={customers || []}
+      />
+      <EditVehicleForm
+        isOpen={isEditModalOpen}
+        onOpenChange={setEditModalOpen}
+        onVehicleUpdated={handleUpdateVehicle}
+        vehicle={selectedVehicle}
         customers={customers || []}
       />
     </>
