@@ -31,7 +31,6 @@ import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import NoteSummary from '../jobs/[id]/_components/note-summary';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
@@ -128,26 +127,6 @@ export default function Dashboard() {
       default:
         return 'default';
     }
-  };
-
-  const handleStatusChange = (job: Job, newStatus: Job['status']) => {
-    if (!db) return;
-
-    const newNote: JobNote = {
-      id: `note_${Date.now()}`,
-      author: 'System',
-      note: `Status changed from ${job.status} to ${newStatus}.`,
-      createdAt: new Date().toISOString(),
-    };
-
-    const updatedJob = {
-      ...job,
-      status: newStatus,
-      notes: [...job.notes, newNote],
-    };
-
-    const { id, ...jobData } = updatedJob;
-    updateJob(db, id, jobData);
   };
 
   const handleEditClick = (job: Job) => {
@@ -320,20 +299,7 @@ export default function Dashboard() {
                             </TableCell>
                             <TableCell>{vehicleName}</TableCell>
                             <TableCell>
-                              <Select onValueChange={(newStatus) => handleStatusChange(job, newStatus as Job['status'])} value={job.status}>
-                                  <SelectTrigger className={cn("w-36 border-none focus:ring-0", `text-${getStatusVariant(job.status)}`)} onClick={(e) => e.stopPropagation()}>
-                                      <Badge variant={getStatusVariant(job.status)}>
-                                        <SelectValue placeholder="Select status" />
-                                      </Badge>
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                      <SelectItem value="In Progress">In Progress</SelectItem>
-                                      <SelectItem value="Waiting for Parts">Waiting for Parts</SelectItem>
-                                      <SelectItem value="Pending Payment">Pending Payment</SelectItem>
-                                      <SelectItem value="Completed">Completed</SelectItem>
-                                      <SelectItem value="Cancelled">Cancelled</SelectItem>
-                                  </SelectContent>
-                              </Select>
+                                <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
                             </TableCell>
                             <TableCell>{new Date(job.createdAt).toLocaleDateString()}</TableCell>
                             <TableCell className="text-right">
