@@ -258,7 +258,7 @@ export default function Dashboard() {
                     </TableHead>
                     <TableHead className="text-right">
                       <Button variant="ghost" onClick={() => requestSort('totalCost')}>
-                        Cost
+                        Total Price
                         <ArrowUpDown className="ml-2 h-4 w-4" />
                       </Button>
                     </TableHead>
