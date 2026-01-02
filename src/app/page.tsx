@@ -12,11 +12,8 @@ export default function HomePage() {
             <AppLogo />
           </div>
           <CardTitle className="text-4xl font-bold tracking-tighter">Welcome to 5280 Auto</CardTitle>
-          <CardDescription className="text-lg text-muted-foreground">
-            Your one-stop shop for auto repair management.
-          </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4 p-6">
+        <CardContent className="flex flex-col gap-4 p-6 pt-0">
           <Button asChild size="lg" className="w-full">
             <Link href="/dashboard">Employee Portal</Link>
           </Button>
