@@ -1,3 +1,5 @@
+'use client';
+
 import { getJob, getCustomer, getVehicle } from "@/lib/data";
 import { notFound } from "next/navigation";
 import {
@@ -15,7 +17,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import NoteSummary from "./_components/note-summary";
 import { User, Car, Wrench, Calendar, DollarSign } from "lucide-react";
-import type { Job } from "@/lib/types";
+import type { Job, Customer, Vehicle, JobNote } from "@/lib/types";
+import { useEffect, useState } from "react";
 
 type JobDetailPageProps = {
   params: {
@@ -23,14 +26,50 @@ type JobDetailPageProps = {
   };
 };
 
-export default async function JobDetailPage({ params }: JobDetailPageProps) {
-  const job = await getJob(params.id);
+export default function JobDetailPage({ params }: JobDetailPageProps) {
+  const [job, setJob] = useState<Job | null>(null);
+  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [vehicle, setVehicle] = useState<Vehicle | null>(null);
+  const [newNote, setNewNote] = useState('');
+
+  useEffect(() => {
+    async function fetchData() {
+      const jobData = await getJob(params.id);
+      if (!jobData) {
+        notFound();
+      }
+      setJob(jobData);
+
+      const customerData = await getCustomer(jobData.customerId);
+      if(customerData) setCustomer(customerData);
+      
+      const vehicleData = await getVehicle(jobData.vehicleId);
+      if(vehicleData) setVehicle(vehicleData);
+    }
+    fetchData();
+  }, [params.id]);
+
   if (!job) {
-    notFound();
+    return <div>Loading...</div>; // Or a skeleton loader
   }
 
-  const customer = await getCustomer(job.customerId);
-  const vehicle = await getVehicle(job.vehicleId);
+  const handleAddNote = () => {
+    if (!newNote.trim()) return;
+
+    const noteToAdd: JobNote = {
+      id: `note_${Date.now()}`,
+      author: 'Admin', // Assuming the logged in user is Admin
+      note: newNote,
+      createdAt: new Date().toISOString(),
+    };
+
+    setJob({
+      ...job,
+      notes: [...job.notes, noteToAdd],
+    });
+    setNewNote('');
+  };
+
 
   const getStatusVariant = (status: Job['status']) => {
     switch (status) {
@@ -108,8 +147,12 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
               </div>
             </CardContent>
             <CardFooter className="flex flex-col items-start gap-2">
-               <Textarea placeholder="Add a new note..." />
-               <Button>Add Note</Button>
+               <Textarea 
+                placeholder="Add a new note..." 
+                value={newNote}
+                onChange={(e) => setNewNote(e.target.value)}
+               />
+               <Button onClick={handleAddNote}>Add Note</Button>
             </CardFooter>
           </Card>
         </div>
