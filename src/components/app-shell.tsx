@@ -64,9 +64,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <SidebarFooter>
                     <SidebarMenu>
                         <SidebarMenuItem className="px-2">
-                            <SidebarMenuButton className="h-11 justify-start">
-                                <Settings />
-                                <span>Settings</span>
+                             <SidebarMenuButton
+                                asChild
+                                variant="destructive"
+                                isActive={pathname === '/settings'}
+                                className="h-full justify-start font-bold text-black hover:text-white"
+                            >
+                                <Link href="/settings">
+                                    <Settings />
+                                    <span>Settings</span>
+                                </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
                     </SidebarMenu>
