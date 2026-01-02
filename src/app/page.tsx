@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { AppLogo } from '@/components/app-logo';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function HomePage() {
   return (
@@ -18,7 +18,7 @@ export default function HomePage() {
             <Link href="/dashboard">Employee Portal</Link>
           </Button>
           <Button asChild variant="outline" size="lg" className="w-full">
-            <Link href="#">Customer Portal</Link>
+            <Link href="/customer-portal">Customer Portal</Link>
           </Button>
         </CardContent>
       </Card>
