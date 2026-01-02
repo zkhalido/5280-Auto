@@ -22,9 +22,11 @@ import {
     Car,
     Banknote,
     Settings,
+    Home
 } from "lucide-react";
 
 const navItems = [
+    { href: "/", icon: Home, label: "Home" },
     { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
     { href: "/jobs", icon: Wrench, label: "Jobs" },
     { href: "/customers", icon: Users, label: "Customers" },
@@ -48,7 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                 <SidebarMenuButton
                                     asChild
                                     variant="destructive"
-                                    isActive={pathname.startsWith(item.href) && (item.href !== '/dashboard' || pathname === '/dashboard')}
+                                    isActive={pathname === item.href}
                                     className="h-full justify-start font-bold text-black hover:text-white"
                                 >
                                     <Link href={item.href}>
