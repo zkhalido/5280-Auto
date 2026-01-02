@@ -19,7 +19,7 @@ import {
   deleteDocumentNonBlocking,
 } from '@/firebase/non-blocking-updates';
 
-import type { Customer, Vehicle, Job, JobNote } from './types';
+import type { Customer, Vehicle, Job, JobNote, UrgentAction } from './types';
 
 // --- Customer Functions ---
 
@@ -158,4 +158,29 @@ export function deleteJob(db: Firestore, jobId: string) {
 
 export function addNoteToJob(db: Firestore, jobId: string, notes: JobNote[]) {
     updateDocumentNonBlocking(getJobDoc(db, jobId), { notes });
+}
+
+// --- Urgent Action Functions ---
+
+export function getUrgentActionsCollection(db: Firestore) {
+  return collection(db, 'urgentActions');
+}
+
+export function getUrgentActionDoc(db: Firestore, actionId: string) {
+  return doc(db, 'urgentActions', actionId);
+}
+
+export function addUrgentAction(db: Firestore, action: Omit<UrgentAction, 'id' | 'createdAt'>) {
+  const newActionRef = doc(getUrgentActionsCollection(db));
+  const newAction: UrgentAction = {
+    ...action,
+    id: newActionRef.id,
+    createdAt: new Date().toISOString(),
+  };
+  setDocumentNonBlocking(newActionRef, newAction, { merge: false });
+  return newAction;
+}
+
+export function deleteUrgentAction(db: Firestore, actionId: string) {
+  deleteDocumentNonBlocking(getUrgentActionDoc(db, actionId));
 }

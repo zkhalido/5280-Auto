@@ -37,3 +37,9 @@ export type Job = {
   createdAt: string;
   notes: JobNote[];
 };
+
+export type UrgentAction = {
+  id: string;
+  text: string;
+  createdAt: string;
+};

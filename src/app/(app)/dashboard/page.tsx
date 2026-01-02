@@ -16,11 +16,11 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { getJobsCollection, getCustomersCollection, getVehiclesCollection, updateJob, deleteJob, addNoteToJob } from '@/lib/data';
+import { getJobsCollection, getCustomersCollection, getVehiclesCollection, updateJob, deleteJob, addNoteToJob, getUrgentActionsCollection, addUrgentAction, deleteUrgentAction } from '@/lib/data';
 import { DollarSign, Wrench, CheckCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown, PlusCircle, ListTodo } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import type { Job, Customer, Vehicle, JobNote } from '@/lib/types';
+import type { Job, Customer, Vehicle, JobNote, UrgentAction } from '@/lib/types';
 import { EditJobForm } from '../jobs/_components/edit-job-form';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
@@ -36,28 +36,32 @@ export default function Dashboard() {
   const jobsCollection = useMemoFirebase(() => db ? getJobsCollection(db) : null, [db]);
   const customersCollection = useMemoFirebase(() => db ? getCustomersCollection(db) : null, [db]);
   const vehiclesCollection = useMemoFirebase(() => db ? getVehiclesCollection(db) : null, [db]);
+  const urgentActionsCollection = useMemoFirebase(() => db ? getUrgentActionsCollection(db) : null, [db]);
 
   const { data: jobs, isLoading: jobsLoading } = useCollection<Job>(jobsCollection);
   const { data: customers, isLoading: customersLoading } = useCollection<Customer>(customersCollection);
   const { data: vehicles, isLoading: vehiclesLoading } = useCollection<Vehicle>(vehiclesCollection);
+  const { data: urgentActions, isLoading: actionsLoading } = useCollection<UrgentAction>(urgentActionsCollection);
+
 
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [newNote, setNewNote] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: SortableJobKeys; direction: 'ascending' | 'descending' } | null>({ key: 'createdAt', direction: 'descending' });
-  const [urgentActions, setUrgentActions] = useState<string[]>([]);
   const [newActionText, setNewActionText] = useState('');
 
   const handleAddAction = () => {
-    if (newActionText.trim() !== '') {
-      setUrgentActions(prev => [...prev, newActionText.trim()]);
+    if (newActionText.trim() !== '' && db) {
+      addUrgentAction(db, { text: newActionText.trim() });
       setNewActionText('');
     }
   };
 
-  const handleRemoveAction = (indexToRemove: number) => {
-    setUrgentActions(prev => prev.filter((_, index) => index !== indexToRemove));
+  const handleRemoveAction = (actionId: string) => {
+    if (db) {
+      deleteUrgentAction(db, actionId);
+    }
   };
 
 
@@ -175,7 +179,7 @@ export default function Dashboard() {
     setNewNote('');
   };
 
-  const isLoading = jobsLoading || customersLoading || vehiclesLoading;
+  const isLoading = jobsLoading || customersLoading || vehiclesLoading || actionsLoading;
 
   return (
     <>
@@ -248,15 +252,16 @@ export default function Dashboard() {
                   <PlusCircle className="mr-2 h-4 w-4" /> Add
                 </Button>
               </div>
-              {urgentActions.length > 0 ? (
+              {isLoading && <p className="text-sm text-muted-foreground text-center py-4">Loading actions...</p>}
+              {!isLoading && urgentActions && urgentActions.length > 0 ? (
                 <ul className="space-y-2">
-                  {urgentActions.map((action, index) => (
-                    <li key={index} className="flex items-center justify-between bg-muted/50 p-3 rounded-md">
+                  {urgentActions.map((action) => (
+                    <li key={action.id} className="flex items-center justify-between bg-muted/50 p-3 rounded-md">
                       <div className="flex items-center gap-3">
                         <ListTodo className="h-5 w-5 text-muted-foreground" />
-                        <span className="font-bold text-destructive">{action}</span>
+                        <span className="font-bold text-destructive">{action.text}</span>
                       </div>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleRemoveAction(index)}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleRemoveAction(action.id)}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                         <span className="sr-only">Remove action</span>
                       </Button>
@@ -264,7 +269,7 @@ export default function Dashboard() {
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-muted-foreground text-center py-4">No urgent actions right now.</p>
+                !isLoading && <p className="text-sm text-muted-foreground text-center py-4">No urgent actions right now.</p>
               )}
             </CardContent>
           </Card>

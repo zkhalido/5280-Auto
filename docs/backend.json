@@ -187,6 +187,32 @@
         "revenue",
         "dateCompleted"
       ]
+    },
+    "UrgentAction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Urgent Action",
+      "type": "object",
+      "description": "Represents a single urgent action item for the dashboard to-do list.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the urgent action."
+        },
+        "text": {
+          "type": "string",
+          "description": "The content of the action item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of when the action was created."
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "createdAt"
+      ]
     }
   },
   "auth": {
@@ -312,8 +338,24 @@
             }
           ]
         }
+      },
+      {
+        "path": "/urgentActions/{actionId}",
+        "definition": {
+          "entityName": "UrgentAction",
+          "schema": {
+            "$ref": "#/backend/entities/UrgentAction"
+          },
+          "description": "Stores urgent action items for the dashboard to-do list.",
+          "params": [
+            {
+              "name": "actionId",
+              "description": "Unique identifier for the urgent action."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to support the 5280 Auto application, focusing on customer and vehicle management, job tracking, and accounting. The structure prioritizes Authorization Independence and follows a hierarchical path-based ownership model where appropriate. Customers are stored at the root level. Vehicles are stored as a subcollection of Customers, Jobs as a subcollection of Vehicles, Notes as a subcollection of Jobs, and Accounting as a subcollection of Jobs. This enables easy querying and management of related data. This design enforces Authorization Independence; all child collections can be secured without `get()` calls to parent documents.\n\n**Authorization Independence:** The design avoids hierarchical authorization dependencies. For example, security rules for the `vehicles` subcollection do not need to `get()` data from the parent `/customers/{customerId}` document to validate access. The `customerId` is explicitly part of the `Vehicle` document. Similarly, `vehicleId` is included in the `Job` document, ensuring each document contains the necessary context for authorization, which eliminates the need for complex `get()` calls in security rules.\n\n**QAPs (Rules are not Filters):** This structure facilitates secure `list` operations (QAPs) by using path-based ownership. Listing vehicles is done within the scope of a customer (`/customers/{customerId}/vehicles`). The rules can simply check `request.auth.uid == customerId` for listing vehicles, without needing to filter based on document content. The same applies to other collections.\n\n**Structure overview:**\n\n*   `/customers/{customerId}`: Stores customer data.\n*   `/customers/{customerId}/vehicles/{vehicleId}`: Stores vehicles owned by a specific customer.\n*   `/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}`: Stores jobs for a specific vehicle.\n*   `/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}/notes/{noteId}`: Stores notes related to a job.\n*   `/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}/accounting/{accountingId}`: Stores accounting data for a job."
+    "reasoning": "The Firestore data structure is designed to support the 5280 Auto application, focusing on customer and vehicle management, job tracking, and accounting. The structure prioritizes Authorization Independence and follows a hierarchical path-based ownership model where appropriate. Customers are stored at the root level. Vehicles are stored as a subcollection of Customers, Jobs as a subcollection of Vehicles, Notes as a subcollection of Jobs, and Accounting as a subcollection of Jobs. This enables easy querying and management of related data. This design enforces Authorization Independence; all child collections can be secured without `get()` calls to parent documents.\n\n**Authorization Independence:** The design avoids hierarchical authorization dependencies. For example, security rules for the `vehicles` subcollection do not need to `get()` data from the parent `/customers/{customerId}` document to validate access. The `customerId` is explicitly part of the `Vehicle` document. Similarly, `vehicleId` is included in the `Job` document, ensuring each document contains the necessary context for authorization, which eliminates the need for complex `get()` calls in security rules.\n\n**QAPs (Rules are not Filters):** This structure facilitates secure `list` operations (QAPs) by using path-based ownership. Listing vehicles is done within the scope of a customer (`/customers/{customerId}/vehicles`). The rules can simply check `request.auth.uid == customerId` for listing vehicles, without needing to filter based on document content. The same applies to other collections.\n\n**Structure overview:**\n\n*   `/customers/{customerId}`: Stores customer data.\n*   `/customers/{customerId}/vehicles/{vehicleId}`: Stores vehicles owned by a specific customer.\n*   `/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}`: Stores jobs for a specific vehicle.\n*   `/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}/notes/{noteId}`: Stores notes related to a job.\n*   `/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}/accounting/{accountingId}`: Stores accounting data for a job.\n*   `/urgentActions/{actionId}`: Stores the list of urgent action items for the dashboard."
   }
 }
