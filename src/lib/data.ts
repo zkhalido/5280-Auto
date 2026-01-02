@@ -23,12 +23,13 @@ const jobs: Job[] = [
     description: 'Oil change and tire rotation.',
     assignedTechnician: 'Mike L.',
     technicianAvatarUrl: 'https://picsum.photos/seed/tech1/40/40',
-    status: 'Completed',
+    status: 'Pending Payment',
     cost: 120.50,
     createdAt: '2024-06-15',
     notes: [
         { id: 'note_1', author: 'Mike L.', note: 'Customer reported a slight pull to the right. Alignment check recommended.', createdAt: '2024-06-15T10:00:00Z'},
         { id: 'note_2', author: 'Front Desk', note: 'Called customer about alignment, they approved the extra service.', createdAt: '2024-06-15T11:30:00Z'},
+        { id: 'note_6', author: 'System', note: 'Status changed from Completed to Pending Payment.', createdAt: '2024-06-16T09:00:00Z'},
     ]
   },
   {
@@ -52,11 +53,13 @@ const jobs: Job[] = [
     description: 'Diagnostic for check engine light.',
     assignedTechnician: 'Tom H.',
     technicianAvatarUrl: 'https://picsum.photos/seed/tech3/40/40',
-    status: 'In Progress',
+    status: 'Waiting for Parts',
     cost: 75.00,
     createdAt: '2024-07-22',
     notes: [
         { id: 'note_4', author: 'Front Desk', note: 'Vehicle dropped off after hours. Keys in drop box.', createdAt: '2024-07-21T19:00:00Z'},
+        { id: 'note_7', author: 'Tom H.', note: 'Needs new O2 sensor. Part ordered.', createdAt: '2024-07-22T14:00:00Z'},
+        { id: 'note_8', author: 'System', note: 'Status changed from In Progress to Waiting for Parts.', createdAt: '2024-07-22T14:00:01Z'},
     ]
   },
   {

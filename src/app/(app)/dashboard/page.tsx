@@ -115,7 +115,7 @@ export default function Dashboard() {
 
   const getStatusVariant = (
     status: Job['status']
-  ) => {
+  ): 'success' | 'secondary' | 'destructive' | 'warning' | 'pending' | 'default' => {
     switch (status) {
       case 'Completed':
         return 'success';
@@ -125,6 +125,8 @@ export default function Dashboard() {
         return 'destructive';
       case 'Waiting for Parts':
         return 'warning';
+      case 'Pending Payment':
+        return 'pending';
       default:
         return 'default';
     }
@@ -276,14 +278,12 @@ export default function Dashboard() {
                       <React.Fragment key={job.id}>
                         <TableRow onClick={() => setOpenRow(isOpen ? null : job.id)} className="cursor-pointer">
                           <TableCell>
-                            <CollapsibleTrigger asChild>
-                              <Button variant="ghost" size="icon">
-                                <ChevronDown
-                                  className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
-                                />
-                                <span className="sr-only">Toggle notes</span>
-                              </Button>
-                            </CollapsibleTrigger>
+                            <Button variant="ghost" size="icon">
+                              <ChevronDown
+                                className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
+                              />
+                              <span className="sr-only">Toggle notes</span>
+                            </Button>
                           </TableCell>
                           <TableCell>
                             <Link

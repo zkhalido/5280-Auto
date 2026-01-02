@@ -27,12 +27,13 @@ export default async function CustomerPortalPage() {
     allJobs.map(job => getVehicle(job.vehicleId))
   ).then(vehicles => vehicles.filter((v): v is Vehicle => v !== undefined));
 
-  const getStatusVariant = (status: Job['status']) => {
+  const getStatusVariant = (status: Job['status']): 'success' | 'secondary' | 'destructive' | 'warning' | 'pending' | 'default' => {
     switch (status) {
       case 'Completed': return 'success';
       case 'In Progress': return 'secondary';
       case 'Cancelled': return 'destructive';
       case 'Waiting for Parts': return 'warning';
+      case 'Pending Payment': return 'pending';
       default: return 'default';
     }
   };
