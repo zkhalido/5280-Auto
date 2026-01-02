@@ -168,7 +168,7 @@ export default function JobsPage() {
 
   return (
     <>
-      <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+      <div className="flex h-full flex-col space-y-4 p-4 md:p-8 pt-6">
         <div className="flex items-center justify-between space-y-2">
           <h2 className="text-3xl font-bold tracking-tight">Jobs</h2>
           <div className="flex items-center space-x-2">
@@ -186,12 +186,12 @@ export default function JobsPage() {
             </Button>
           </div>
         </div>
-        <Card>
+        <Card className="flex flex-col flex-grow">
           <CardHeader>
             <CardTitle>Job List</CardTitle>
             <CardDescription>Manage and track all repair jobs.</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-grow overflow-y-auto">
             <Table>
               <TableHeader>
                 <TableRow>
