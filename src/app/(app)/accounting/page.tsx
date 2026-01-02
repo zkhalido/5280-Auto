@@ -29,7 +29,7 @@ export default async function AccountingPage() {
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-      <h2 className="text-3xl font-bold tracking-tight font-headline">Accounting Summary</h2>
+      <h2 className="text-3xl font-bold tracking-tight">Accounting Summary</h2>
       
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
