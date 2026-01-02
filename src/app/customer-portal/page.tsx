@@ -7,12 +7,19 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Car } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Home } from "lucide-react";
+import type { Vehicle } from "@/lib/types";
 
 
 // For demonstration, we'll hardcode the customer ID.
@@ -30,7 +37,7 @@ export default async function CustomerPortalPage() {
   
   const customerVehicles = await Promise.all(
     customer.vehicleIds.map(async (vid) => await getVehicle(vid))
-  ).then(vehicles => vehicles.filter(v => v !== undefined));
+  ).then(vehicles => vehicles.filter((v): v is Vehicle => v !== undefined));
 
 
   const getStatusVariant = (status: 'Pending' | 'In Progress' | 'Completed' | 'Cancelled') => {
@@ -43,13 +50,14 @@ export default async function CustomerPortalPage() {
     }
   };
 
-  const getInitials = (name: string) => {
-    return name.split(' ').map(n => n[0]).join('');
+  const getVehicleName = (vehicleId: string) => {
+    const vehicle = customerVehicles.find(v => v.id === vehicleId);
+    return vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : 'N/A';
   }
 
   return (
     <div className="flex justify-center bg-muted/40 p-4 sm:p-8 min-h-screen">
-      <div className="w-full max-w-4xl space-y-6">
+      <div className="w-full max-w-6xl space-y-6">
         <header className="flex items-center justify-between">
           <h1 className="text-3xl font-bold tracking-tight">Customer Portal</h1>
           <Button asChild variant="outline">
@@ -60,64 +68,39 @@ export default async function CustomerPortalPage() {
           </Button>
         </header>
 
-        {customerVehicles.map(vehicle => {
-            if (!vehicle) return null;
-            const vehicleJobs = customerJobs.filter(j => j.vehicleId === vehicle.id);
-            return (
-                <Card key={vehicle.id}>
-                    <CardHeader>
-                        <div className="flex items-center gap-4">
-                            <Car className="h-8 w-8" />
-                            <div>
-                                <CardTitle>{vehicle.year} {vehicle.make} {vehicle.model}</CardTitle>
-                                <CardDescription>VIN: {vehicle.vin}</CardDescription>
-                            </div>
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                       <h3 className="font-semibold mb-4 text-lg">Service History</h3>
-                       {vehicleJobs.length > 0 ? (
-                           <div className="space-y-4">
-                            {vehicleJobs.map(job => (
-                                <div key={job.id} className="p-4 rounded-lg border">
-                                     <div className="flex justify-between items-start">
-                                        <div>
-                                            <p className="font-semibold">{job.description}</p>
-                                            <p className="text-sm text-muted-foreground">
-                                                Job Date: {new Date(job.createdAt).toLocaleDateString()}
-                                            </p>
-                                        </div>
-                                        <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
-                                    </div>
-                                    {job.notes.length > 0 && (
-                                        <>
-                                            <Separator className="my-3" />
-                                            <div className="space-y-2 text-sm">
-                                                <h4 className="font-semibold">Technician Notes:</h4>
-                                                {job.notes.map(note => (
-                                                   <p key={note.id} className="text-muted-foreground"> - {note.note}</p> 
-                                                ))}
-                                            </div>
-                                        </>
-                                    )}
-                                </div>
-                            ))}
-                           </div>
-                       ) : (
-                        <p className="text-muted-foreground">No relevant service history found for this vehicle.</p>
-                       )}
-                    </CardContent>
-                </Card>
-            )
-        })}
-
-        {customerVehicles.length === 0 && (
-             <Card>
-                <CardContent className="pt-6">
-                    <p className="text-muted-foreground text-center">You have no vehicles registered with us.</p>
-                </CardContent>
-             </Card>
-        )}
+        <Card>
+            <CardHeader>
+                <CardTitle>My Service History</CardTitle>
+                <CardDescription>A list of all your service appointments.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Vehicle</TableHead>
+                            <TableHead>Service</TableHead>
+                            <TableHead>Date</TableHead>
+                            <TableHead>Status</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {customerJobs.map(job => (
+                            <TableRow key={job.id}>
+                                <TableCell className="font-medium">{getVehicleName(job.vehicleId)}</TableCell>
+                                <TableCell>{job.description}</TableCell>
+                                <TableCell>{new Date(job.createdAt).toLocaleDateString()}</TableCell>
+                                <TableCell>
+                                    <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+                {customerJobs.length === 0 && (
+                    <p className="text-muted-foreground text-center p-8">You have no service history with us yet.</p>
+                )}
+            </CardContent>
+        </Card>
       </div>
     </div>
   );
