@@ -15,7 +15,7 @@ export default function HomePage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4 p-6 pt-0">
           <Button asChild size="lg" className="w-full">
-            <Link href="/dashboard">Employee Portal</Link>
+            <Link href="/employee-login">Employee Portal</Link>
           </Button>
           <Button asChild variant="outline" size="lg" className="w-full">
             <Link href="/customer-portal">Customer Portal</Link>
