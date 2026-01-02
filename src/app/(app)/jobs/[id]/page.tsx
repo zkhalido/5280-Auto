@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import NoteSummary from "./_components/note-summary";
 import { User, Car, Wrench, Calendar, DollarSign } from "lucide-react";
 import type { Job, Customer, Vehicle, JobNote } from "@/lib/types";
-import { useEffect, useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 
 type JobDetailPageProps = {

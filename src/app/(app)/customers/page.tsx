@@ -17,12 +17,12 @@ import {
 } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { getCustomers, deleteCustomer, addCustomer } from '@/lib/data';
+import { deleteCustomer, addCustomer } from '@/lib/data';
 import { PlusCircle, Trash2 } from 'lucide-react';
-import { useEffect, useState, useMemo } from 'react';
+import { useState } from 'react';
 import type { Customer } from '@/lib/types';
 import { AddCustomerForm } from './_components/add-customer-form';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { getCustomersCollection } from '@/lib/data';
 
 export default function CustomersPage() {

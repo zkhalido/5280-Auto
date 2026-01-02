@@ -17,13 +17,11 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import {
-  getVehicles,
-  getCustomers,
   deleteVehicle,
   addVehicle,
 } from '@/lib/data';
 import { PlusCircle, Trash2 } from 'lucide-react';
-import { useEffect, useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import type { Vehicle, Customer } from '@/lib/types';
 import { AddVehicleForm } from './_components/add-vehicle-form';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';

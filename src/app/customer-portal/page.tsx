@@ -19,6 +19,7 @@ import Link from "next/link";
 import { Home } from "lucide-react";
 import type { Customer, Vehicle, Job } from "@/lib/types";
 import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { useMemo } from "react";
 
 export default function CustomerPortalPage() {
   const db = useFirestore();
