@@ -26,7 +26,6 @@ import { Badge } from "@/components/ui/badge";
 import type { Job, JobNote, Customer } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import NoteSummary from "../jobs/[id]/_components/note-summary";
 import { Textarea } from "@/components/ui/textarea";
 import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
@@ -249,10 +248,6 @@ export default function AccountingPage() {
                                   <div className="space-y-3 mb-4">
                                     {job.notes.map((note) => (
                                       <div key={note.id} className="flex items-start gap-3 text-sm">
-                                        <Avatar className="h-8 w-8">
-                                            <AvatarImage src={`https://picsum.photos/seed/${note.author}/32/32`} />
-                                            <AvatarFallback>{note.author.charAt(0)}</AvatarFallback>
-                                          </Avatar>
                                         <div>
                                           <p className="font-semibold">{note.author} <span className="text-xs text-muted-foreground font-normal">{new Date(note.createdAt).toLocaleString()}</span></p>
                                           <p className="text-muted-foreground">{note.note}</p>

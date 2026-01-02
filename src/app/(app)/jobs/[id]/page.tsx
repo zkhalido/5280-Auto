@@ -11,12 +11,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import NoteSummary from "./_components/note-summary";
-import { User, Car, Wrench, Calendar, DollarSign } from "lucide-react";
 import type { Job, Customer, Vehicle, JobNote } from "@/lib/types";
 import { useState, useMemo } from "react";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
@@ -110,10 +108,6 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                   <div className="grid gap-3">
                     <div className="font-semibold">Technician</div>
                     <div className="flex items-center gap-2">
-                      <Avatar className="h-6 w-6">
-                        <AvatarImage src={job.technicianAvatarUrl} />
-                        <AvatarFallback>{job.assignedTechnician.charAt(0)}</AvatarFallback>
-                      </Avatar>
                       <span>{job.assignedTechnician}</span>
                     </div>
                   </div>
@@ -146,10 +140,6 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
               <div className="space-y-4">
                 {job.notes.map((note) => (
                   <div key={note.id} className="flex gap-3">
-                    <Avatar className="h-8 w-8">
-                       <AvatarImage src={`https://picsum.photos/seed/${note.author}/32/32`} />
-                      <AvatarFallback>{note.author.charAt(0)}</AvatarFallback>
-                    </Avatar>
                     <div className="grid gap-1.5">
                       <div className="flex items-center gap-2">
                         <div className="font-semibold">{note.author}</div>
@@ -180,10 +170,6 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
               {customer ? (
                 <div className="space-y-4">
                   <div className="flex items-center gap-4">
-                    <Avatar className="h-12 w-12">
-                      <AvatarImage src={customer.avatarUrl} />
-                      <AvatarFallback>{customer.name.charAt(0)}</AvatarFallback>
-                    </Avatar>
                     <div className="font-semibold">{customer.name}</div>
                   </div>
                   <Separator />

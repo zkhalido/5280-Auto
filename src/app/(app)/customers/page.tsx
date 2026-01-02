@@ -15,7 +15,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { deleteCustomer, addCustomer } from '@/lib/data';
 import { PlusCircle, Trash2 } from 'lucide-react';
@@ -82,18 +81,6 @@ export default function CustomersPage() {
                   <TableRow key={customer.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <Avatar className="h-8 w-8">
-                          <AvatarImage
-                            src={customer.avatarUrl}
-                            alt={customer.name}
-                          />
-                          <AvatarFallback>
-                            {customer.name
-                              .split(' ')
-                              .map(n => n[0])
-                              .join('')}
-                          </AvatarFallback>
-                        </Avatar>
                         <span className="font-medium">{customer.name}</span>
                       </div>
                     </TableCell>

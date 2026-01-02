@@ -29,7 +29,6 @@ import type { Job, Customer, Vehicle, JobNote } from '@/lib/types';
 import { CreateJobForm } from './_components/create-job-form';
 import { EditJobForm } from './_components/edit-job-form';
 import { cn } from '@/lib/utils';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import NoteSummary from './[id]/_components/note-summary';
 import { Textarea } from '@/components/ui/textarea';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -308,10 +307,6 @@ export default function JobsPage() {
                                       <div className="space-y-3 mb-4">
                                         {job.notes.map((note) => (
                                           <div key={note.id} className="flex items-start gap-3 text-sm">
-                                            <Avatar className="h-8 w-8">
-                                                <AvatarImage src={`https://picsum.photos/seed/${note.author}/32/32`} />
-                                                <AvatarFallback>{note.author.charAt(0)}</AvatarFallback>
-                                              </Avatar>
                                             <div>
                                               <p className="font-semibold">{note.author} <span className="text-xs text-muted-foreground font-normal">{new Date(note.createdAt).toLocaleString()}</span></p>
                                               <p className="text-muted-foreground">{note.note}</p>
