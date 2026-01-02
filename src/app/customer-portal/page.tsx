@@ -18,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Home } from "lucide-react";
-import type { Customer, Vehicle } from "@/lib/types";
+import type { Customer, Vehicle, Job } from "@/lib/types";
 
 export default async function CustomerPortalPage() {
   const allJobs = await getJobs();
@@ -27,12 +27,13 @@ export default async function CustomerPortalPage() {
     allJobs.map(job => getVehicle(job.vehicleId))
   ).then(vehicles => vehicles.filter((v): v is Vehicle => v !== undefined));
 
-  const getStatusVariant = (status: 'Pending' | 'In Progress' | 'Completed' | 'Cancelled') => {
+  const getStatusVariant = (status: Job['status']) => {
     switch (status) {
       case 'Completed': return 'success';
       case 'In Progress': return 'secondary';
       case 'Pending': return 'outline';
       case 'Cancelled': return 'destructive';
+      case 'Waiting for Parts': return 'warning';
       default: return 'default';
     }
   };

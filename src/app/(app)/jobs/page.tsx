@@ -59,7 +59,7 @@ export default function JobsPage() {
   };
 
   const getStatusVariant = (
-    status: 'Pending' | 'In Progress' | 'Completed' | 'Cancelled'
+    status: Job['status']
   ) => {
     switch (status) {
       case 'Completed':
@@ -70,6 +70,8 @@ export default function JobsPage() {
         return 'outline';
       case 'Cancelled':
         return 'destructive';
+      case 'Waiting for Parts':
+        return 'warning';
       default:
         return 'default';
     }

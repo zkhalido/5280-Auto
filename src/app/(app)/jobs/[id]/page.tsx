@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import NoteSummary from "./_components/note-summary";
 import { User, Car, Wrench, Calendar, DollarSign } from "lucide-react";
+import type { Job } from "@/lib/types";
 
 type JobDetailPageProps = {
   params: {
@@ -31,12 +32,13 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
   const customer = await getCustomer(job.customerId);
   const vehicle = await getVehicle(job.vehicleId);
 
-  const getStatusVariant = (status: 'Pending' | 'In Progress' | 'Completed' | 'Cancelled') => {
+  const getStatusVariant = (status: Job['status']) => {
     switch (status) {
       case 'Completed': return 'success';
       case 'In Progress': return 'secondary';
       case 'Pending': return 'outline';
       case 'Cancelled': return 'destructive';
+      case 'Waiting for Parts': return 'warning';
       default: return 'default';
     }
   };
