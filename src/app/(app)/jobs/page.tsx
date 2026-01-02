@@ -25,11 +25,13 @@ import { Button } from '@/components/ui/button';
 import { getJobs, getCustomers, getVehicles } from '@/lib/data';
 import { PlusCircle, Trash2, FilePenLine, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
-import type { Job, Customer, Vehicle } from '@/lib/types';
+import type { Job, Customer, Vehicle, JobNote } from '@/lib/types';
 import { CreateJobForm } from './_components/create-job-form';
 import { EditJobForm } from './_components/edit-job-form';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import NoteSummary from './[id]/_components/note-summary';
+import { Textarea } from '@/components/ui/textarea';
 
 export default function JobsPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -39,6 +41,7 @@ export default function JobsPage() {
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
+  const [newNote, setNewNote] = useState('');
 
   useEffect(() => {
     async function fetchData() {
@@ -101,6 +104,30 @@ export default function JobsPage() {
     setJobs(jobs.map(job => (job.id === updatedJob.id ? updatedJob : job)));
   };
 
+  const handleAddNote = (jobId: string) => {
+    if (!newNote.trim()) return;
+
+    const noteToAdd: JobNote = {
+      id: `note_${Date.now()}`,
+      author: 'Admin', // Assuming the logged in user is Admin
+      note: newNote,
+      createdAt: new Date().toISOString(),
+    };
+
+    const updatedJobs = jobs.map(j => {
+      if (j.id === jobId) {
+        return {
+          ...j,
+          notes: [...j.notes, noteToAdd],
+        };
+      }
+      return j;
+    });
+
+    setJobs(updatedJobs);
+    setNewNote('');
+  };
+
   return (
     <>
       <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -143,7 +170,7 @@ export default function JobsPage() {
                         <TableRow>
                           <TableCell>
                             <CollapsibleTrigger asChild>
-                              <Button variant="ghost" size="icon" disabled={job.notes.length === 0}>
+                              <Button variant="ghost" size="icon">
                                 <ChevronDown
                                   className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
                                 />
@@ -196,9 +223,12 @@ export default function JobsPage() {
                           <TableRow>
                             <TableCell colSpan={7} className="p-0">
                                <div className="p-4 bg-muted/50">
-                                  <h4 className="font-semibold mb-2">Job Notes</h4>
+                                  <div className="flex justify-between items-center mb-2">
+                                    <h4 className="font-semibold">Job Notes</h4>
+                                    <NoteSummary notes={job.notes} />
+                                  </div>
                                   {job.notes.length > 0 ? (
-                                    <div className="space-y-3">
+                                    <div className="space-y-3 mb-4">
                                       {job.notes.map((note) => (
                                         <div key={note.id} className="flex items-start gap-3 text-sm">
                                            <Avatar className="h-8 w-8">
@@ -213,8 +243,16 @@ export default function JobsPage() {
                                       ))}
                                     </div>
                                   ) : (
-                                    <p className="text-sm text-muted-foreground">No notes for this job.</p>
+                                    <p className="text-sm text-muted-foreground mb-4">No notes for this job.</p>
                                   )}
+                                  <div className="flex flex-col gap-2">
+                                      <Textarea
+                                        placeholder="Add a new note..."
+                                        value={openRow === job.id ? newNote : ''}
+                                        onChange={(e) => setNewNote(e.target.value)}
+                                      />
+                                      <Button onClick={() => handleAddNote(job.id)} size="sm" className="self-start">Add Note</Button>
+                                  </div>
                                 </div>
                             </TableCell>
                           </TableRow>
