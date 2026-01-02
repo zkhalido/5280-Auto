@@ -30,6 +30,7 @@ import { EditJobForm } from '../jobs/_components/edit-job-form';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Textarea } from '@/components/ui/textarea';
+import NoteSummary from '../jobs/[id]/_components/note-summary';
 
 export default function Dashboard() {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -207,59 +208,59 @@ export default function Dashboard() {
                     const { customerName, vehicleName } = getJobDetails(job.id);
                     const isOpen = openRow === job.id;
                     return (
-                      <Collapsible asChild key={job.id} open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
-                        <>
-                          <TableRow>
-                            <TableCell>
-                              <CollapsibleTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                  <ChevronDown
-                                    className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
-                                  />
-                                  <span className="sr-only">Toggle notes</span>
-                                </Button>
-                              </CollapsibleTrigger>
-                            </TableCell>
-                            <TableCell>
-                              <Link
-                                href={`/jobs/${job.id}`}
-                                className="font-medium hover:underline"
-                              >
-                                {customerName}
-                              </Link>
-                            </TableCell>
-                            <TableCell>{vehicleName}</TableCell>
-                            <TableCell>
-                              <Badge variant={getStatusVariant(job.status)}>
-                                {job.status}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-right">
-                              ${job.cost.toLocaleString()}
-                            </TableCell>
-                            <TableCell className="flex justify-end space-x-1">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => handleEditClick(job)}
-                                className="h-8 w-8"
-                              >
-                                <FilePenLine className="h-4 w-4" />
-                                <span className="sr-only">Edit job</span>
+                      <React.Fragment key={job.id}>
+                        <TableRow>
+                          <TableCell>
+                            <CollapsibleTrigger asChild>
+                              <Button variant="ghost" size="icon" onClick={() => setOpenRow(isOpen ? null : job.id)}>
+                                <ChevronDown
+                                  className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
+                                />
+                                <span className="sr-only">Toggle notes</span>
                               </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => handleDeleteJob(job.id)}
-                                className="text-destructive hover:text-destructive h-8 w-8"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                                <span className="sr-only">Delete job</span>
-                              </Button>
-                            </TableCell>
-                          </TableRow>
+                            </CollapsibleTrigger>
+                          </TableCell>
+                          <TableCell>
+                            <Link
+                              href={`/jobs/${job.id}`}
+                              className="font-medium hover:underline"
+                            >
+                              {customerName}
+                            </Link>
+                          </TableCell>
+                          <TableCell>{vehicleName}</TableCell>
+                          <TableCell>
+                            <Badge variant={getStatusVariant(job.status)}>
+                              {job.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            ${job.cost.toLocaleString()}
+                          </TableCell>
+                          <TableCell className="flex justify-end space-x-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleEditClick(job)}
+                              className="h-8 w-8"
+                            >
+                              <FilePenLine className="h-4 w-4" />
+                              <span className="sr-only">Edit job</span>
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleDeleteJob(job.id)}
+                              className="text-destructive hover:text-destructive h-8 w-8"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              <span className="sr-only">Delete job</span>
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                        <Collapsible open={isOpen} asChild>
                           <CollapsibleContent asChild>
-                            <TableRow>
+                            <tr>
                               <TableCell colSpan={6} className="p-0">
                                 <div className="p-4 bg-muted/50">
                                   <div className="flex justify-between items-center mb-2">
@@ -294,10 +295,10 @@ export default function Dashboard() {
                                   </div>
                                 </div>
                               </TableCell>
-                            </TableRow>
+                            </tr>
                           </CollapsibleContent>
-                        </>
-                      </Collapsible>
+                        </Collapsible>
+                      </React.Fragment>
                     );
                   })}
                 </TableBody>
