@@ -16,7 +16,6 @@ import {
 import { getJobs, getCustomers, getVehicles } from "@/lib/data";
 import { DollarSign, Wrench, CheckCircle } from "lucide-react";
 import Link from 'next/link';
-import { OverviewChart } from "./_components/overview-chart";
 
 export default async function Dashboard() {
   const jobs = await getJobs();
@@ -74,16 +73,8 @@ export default async function Dashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-        <Card className="col-span-4">
-          <CardHeader>
-            <CardTitle className="font-headline">Overview</CardTitle>
-          </CardHeader>
-          <CardContent className="pl-2">
-            <OverviewChart />
-          </CardContent>
-        </Card>
-        <Card className="col-span-4 md:col-span-3">
+      <div className="grid gap-4">
+        <Card>
           <CardHeader>
             <CardTitle className="font-headline">Recent Jobs</CardTitle>
             <CardDescription>A list of the most recent jobs.</CardDescription>
