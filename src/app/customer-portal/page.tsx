@@ -60,7 +60,10 @@ export default async function CustomerPortalPage() {
 
         {customerVehicles.map(vehicle => {
             if (!vehicle) return null;
-            const vehicleJobs = customerJobs.filter(j => j.vehicleId === vehicle.id);
+            const vehicleJobs = customerJobs.filter(j => 
+                j.vehicleId === vehicle.id && 
+                (j.status === 'Completed' || j.status === 'In Progress')
+            );
             return (
                 <Card key={vehicle.id}>
                     <CardHeader>
@@ -102,7 +105,7 @@ export default async function CustomerPortalPage() {
                             ))}
                            </div>
                        ) : (
-                        <p className="text-muted-foreground">No service history found for this vehicle.</p>
+                        <p className="text-muted-foreground">No relevant service history found for this vehicle.</p>
                        )}
                     </CardContent>
                 </Card>
