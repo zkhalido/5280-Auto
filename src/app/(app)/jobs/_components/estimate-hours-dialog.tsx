@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { estimateJobHours } from '@/ai/flows/estimate-job-hours';
-import { Loader2, AlertTriangle, DollarSign } from 'lucide-react';
+import { Loader2, AlertTriangle, DollarSign, Wrench } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 type EstimateHoursDialogProps = {
@@ -24,6 +24,7 @@ type EstimateHoursDialogProps = {
 
 type EstimationResult = {
     estimatedHours: number;
+    procedure: string;
     warnings: string;
 }
 
@@ -83,7 +84,7 @@ export function EstimateHoursDialog({ isOpen, onOpenChange }: EstimateHoursDialo
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Estimate Job Hours & Cost</DialogTitle>
           <DialogDescription>
@@ -128,7 +129,7 @@ export function EstimateHoursDialog({ isOpen, onOpenChange }: EstimateHoursDialo
         </form>
 
         {result && (
-            <div className='mt-4 space-y-4'>
+            <div className='mt-4 space-y-4 max-h-[50vh] overflow-y-auto pr-2'>
                 <div className="grid grid-cols-2 gap-4">
                     <Alert>
                         <AlertTitle className='flex items-center gap-2'>
@@ -148,6 +149,14 @@ export function EstimateHoursDialog({ isOpen, onOpenChange }: EstimateHoursDialo
                         </AlertDescription>
                     </Alert>
                 </div>
+                
+                <Alert variant='default'>
+                    <Wrench className="h-4 w-4" />
+                    <AlertTitle>Procedure</AlertTitle>
+                    <AlertDescription>
+                        <p className="whitespace-pre-line">{result.procedure}</p>
+                    </AlertDescription>
+                </Alert>
 
                 <Alert variant="destructive">
                     <AlertTriangle className="h-4 w-4" />

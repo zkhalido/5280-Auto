@@ -18,6 +18,7 @@ export type EstimateJobHoursInput = z.infer<typeof EstimateJobHoursInputSchema>;
 
 const EstimateJobHoursOutputSchema = z.object({
     estimatedHours: z.number().describe('The estimated number of hours to complete the job.'),
+    procedure: z.string().describe('A brief, step-by-step guide on the procedures to complete the job.'),
     warnings: z.string().describe('Any warnings or potential issues that could cause the job to take longer than estimated.'),
 });
 export type EstimateJobHoursOutput = z.infer<typeof EstimateJobHoursOutputSchema>;
@@ -30,7 +31,7 @@ const prompt = ai.definePrompt({
   name: 'estimateJobHoursPrompt',
   input: {schema: EstimateJobHoursInputSchema},
   output: {schema: EstimateJobHoursOutputSchema},
-  prompt: `You are an expert auto mechanic with 20 years of experience. Your task is to provide an accurate estimate for the number of hours a job will take and to identify any potential warnings or complications that could cause delays.
+  prompt: `You are an expert auto mechanic with 20 years of experience. Your task is to provide an accurate estimate for the number of hours a job will take, a brief step-by-step procedure, and to identify any potential warnings or complications that could cause delays.
 
 Analyze the provided vehicle information and job description.
 
@@ -39,7 +40,8 @@ Job Description: {{{jobDescription}}}
 
 Based on this, provide:
 1. A realistic estimate of the hours required for the job.
-2. A list of warnings about potential issues (e.g., rusted bolts on an older vehicle, special tools required, common related failures that might be discovered). If there are no specific warnings, state that.`,
+2. A brief, step-by-step guide on the procedures to complete the job.
+3. A list of warnings about potential issues (e.g., rusted bolts on an older vehicle, special tools required, common related failures that might be discovered). If there are no specific warnings, state that.`,
 });
 
 const estimateJobHoursFlow = ai.defineFlow(
