@@ -96,7 +96,7 @@ export default function VehiclesPage() {
                 <TableRow>
                   <TableHead>Make</TableHead>
                   <TableHead>Model</TableHead>
-                  <TableHead>Year</TableHead>
+                  <TableHead className="hidden sm:table-cell">Year</TableHead>
                   <TableHead className="hidden md:table-cell">VIN</TableHead>
                   <TableHead className="text-right">Owner</TableHead>
                   <TableHead className="w-[100px] text-right">
@@ -110,7 +110,7 @@ export default function VehiclesPage() {
                   <TableRow key={vehicle.id}>
                     <TableCell className="font-medium">{vehicle.make}</TableCell>
                     <TableCell>{vehicle.model}</TableCell>
-                    <TableCell>{vehicle.year}</TableCell>
+                    <TableCell className="hidden sm:table-cell">{vehicle.year}</TableCell>
                     <TableCell className="hidden md:table-cell">
                       {vehicle.vin}
                     </TableCell>

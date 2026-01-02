@@ -83,8 +83,8 @@ export default function CustomersPage() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead className="hidden md:table-cell">Email</TableHead>
-                  <TableHead className="hidden md:table-cell">Phone</TableHead>
-                  <TableHead className="text-right">Vehicles</TableHead>
+                  <TableHead className="hidden sm:table-cell">Phone</TableHead>
+                  <TableHead className="text-right hidden sm:table-cell">Vehicles</TableHead>
                   <TableHead className="w-[100px] text-right">
                     Actions
                   </TableHead>
@@ -102,10 +102,10 @@ export default function CustomersPage() {
                     <TableCell className="hidden md:table-cell">
                       {customer.email}
                     </TableCell>
-                    <TableCell className="hidden md:table-cell">
+                    <TableCell className="hidden sm:table-cell">
                       {customer.phone}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right hidden sm:table-cell">
                       {customer.vehicleIds?.length ?? 0}
                     </TableCell>
                     <TableCell className="flex justify-end space-x-1">

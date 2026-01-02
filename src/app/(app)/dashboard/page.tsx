@@ -270,8 +270,8 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        <div className="grid gap-4">
-          <Card>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+          <Card className="lg:col-span-4">
             <CardHeader>
               <CardTitle>Urgent Actions</CardTitle>
               <CardDescription>A to-do list for important tasks.</CardDescription>
@@ -320,144 +320,39 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="lg:col-span-3">
             <CardHeader>
-              <CardTitle>All Jobs</CardTitle>
+              <CardTitle>Recent Jobs</CardTitle>
               <CardDescription>
-                A list of all jobs and their status.
+                A list of the 5 most recent jobs.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[48px]"></TableHead>
-                    <TableHead>
-                      <Button variant="ghost" onClick={() => requestSort('customerName')}>
-                        Customer
-                        <ArrowUpDown className="ml-2 h-4 w-4" />
-                      </Button>
-                    </TableHead>
-                    <TableHead>
-                      <Button variant="ghost" onClick={() => requestSort('vehicleName')}>
-                        Vehicle
-                        <ArrowUpDown className="ml-2 h-4 w-4" />
-                      </Button>
-                    </TableHead>
-                    <TableHead>
-                      <Button variant="ghost" onClick={() => requestSort('status')}>
-                        Status
-                        <ArrowUpDown className="ml-2 h-4 w-4" />
-                      </Button>
-                    </TableHead>
-                    <TableHead>
-                       <Button variant="ghost" onClick={() => requestSort('createdAt')}>
-                        Date
-                        <ArrowUpDown className="ml-2 h-4 w-4" />
-                      </Button>
-                    </TableHead>
-                    <TableHead className="text-right">
-                      <Button variant="ghost" onClick={() => requestSort('totalCost')}>
-                        Total Price
-                        <ArrowUpDown className="ml-2 h-4 w-4" />
-                      </Button>
-                    </TableHead>
-                    <TableHead className="w-[100px] text-right">
-                      Actions
-                    </TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {isLoading && <TableRow><TableCell colSpan={7} className="text-center">Loading...</TableCell></TableRow>}
-                  {!isLoading && sortedJobs.map(job => {
-                    const { customerName, vehicleName } = getJobDetails(job.id);
-                    const isOpen = openRow === job.id;
-                    const totalCost = job.partsCost + job.laborCost;
+                  {isLoading && <TableRow><TableCell colSpan={2} className="text-center">Loading...</TableCell></TableRow>}
+                  {!isLoading && sortedJobs.slice(0,5).map(job => {
+                    const { customerName } = getJobDetails(job.id);
                     return (
-                      <React.Fragment key={job.id}>
-                        <TableRow className="cursor-pointer" onClick={() => setOpenRow(isOpen ? null : job.id)}>
-                          <TableCell>
-                              <Button variant="ghost" size="icon">
-                                <ChevronDown
-                                  className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
-                                />
-                                <span className="sr-only">Toggle notes</span>
-                              </Button>
-                          </TableCell>
+                       <TableRow key={job.id}>
                           <TableCell>
                             <Link
                               href={`/jobs/${job.id}`}
                               className="font-medium hover:underline"
-                              onClick={(e) => e.stopPropagation()}
                             >
                               {customerName}
                             </Link>
                           </TableCell>
-                          <TableCell>{vehicleName}</TableCell>
                           <TableCell>
                               <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
                           </TableCell>
-                          <TableCell>{new Date(job.createdAt).toLocaleDateString()}</TableCell>
-                          <TableCell className="text-right">
-                            ${totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </TableCell>
-                          <TableCell className="flex justify-end space-x-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => { e.stopPropagation(); handleEditClick(job); }}
-                              className="h-8 w-8"
-                            >
-                              <FilePenLine className="h-4 w-4" />
-                              <span className="sr-only">Edit job</span>
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => { e.stopPropagation(); handleDeleteJob(job.id); }}
-                              className="text-destructive hover:text-destructive h-8 w-8"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                              <span className="sr-only">Delete job</span>
-                            </Button>
-                          </TableCell>
                         </TableRow>
-                        {isOpen && (
-                          <TableRow>
-                            <TableCell colSpan={7}>
-                              <div className="p-4 bg-muted/50">
-                                <div className="flex justify-between items-center mb-2">
-                                  <h4 className="font-semibold">Job Notes</h4>
-                                  <NoteSummary notes={job.notes} />
-                                </div>
-                                {job.notes.length > 0 ? (
-                                  <div className="space-y-3 mb-4">
-                                    {job.notes.map((note) => (
-                                      <div key={note.id} className="flex items-start gap-3 text-sm">
-                                        <div>
-                                          <p className="font-semibold">{note.author} <span className="text-xs text-muted-foreground font-normal">{new Date(note.createdAt).toLocaleString()}</span></p>
-                                          <p className="text-muted-foreground">{note.note}</p>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                ) : (
-                                  <p className="text-sm text-muted-foreground mb-4">No notes for this job.</p>
-                                )}
-                                <div className="flex flex-col gap-2">
-                                    <Textarea
-                                      placeholder="Add a new note..."
-                                      value={openRow === job.id ? newNote : ''}
-                                      onChange={(e) => setNewNote(e.target.value)}
-                                      onClick={(e) => e.stopPropagation()}
-                                    />
-                                    <Button onClick={(e) => { e.stopPropagation(); handleAddNote(job.id); }} size="sm" className="self-start">Add Note</Button>
-                                </div>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </React.Fragment>
                     );
                   })}
                 </TableBody>

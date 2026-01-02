@@ -179,7 +179,7 @@ export default function AccountingPage() {
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
-                <TableHead className="hidden md:table-cell">
+                <TableHead className="hidden lg:table-cell">
                    <Button variant="ghost" onClick={() => requestSort('description')}>
                     Service
                     <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -197,13 +197,13 @@ export default function AccountingPage() {
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
-                <TableHead className="text-right">
+                <TableHead className="text-right hidden sm:table-cell">
                   <Button variant="ghost" onClick={() => requestSort('partsCost')}>
                     Parts Cost
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
-                <TableHead className="text-right">
+                <TableHead className="text-right hidden sm:table-cell">
                   <Button variant="ghost" onClick={() => requestSort('laborCost')}>
                     Labor Cost
                     <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -211,11 +211,11 @@ export default function AccountingPage() {
                 </TableHead>
                 <TableHead className="text-right">
                   <Button variant="ghost" onClick={() => requestSort('totalCost')}>
-                    Total Price
+                    Total
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
-                <TableHead className="text-right">
+                <TableHead className="text-right hidden lg:table-cell">
                   <Button variant="ghost" onClick={() => requestSort('revenue')}>
                     Revenue
                     <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -240,17 +240,17 @@ export default function AccountingPage() {
                           <span className="sr-only">Toggle notes</span>
                         </Button>
                       </TableCell>
-                      <TableCell className="font-medium">{job.id.substring(0, 7)}</TableCell>
+                      <TableCell className="font-medium hidden sm:table-cell">{job.id.substring(0, 7)}</TableCell>
                       <TableCell>{getCustomerName(job.customerId)}</TableCell>
-                      <TableCell className="hidden md:table-cell">{job.description}</TableCell>
+                      <TableCell className="hidden lg:table-cell">{job.description}</TableCell>
                       <TableCell className="hidden md:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
                       <TableCell>
                         <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
                       </TableCell>
-                      <TableCell className="text-right">${job.partsCost.toFixed(2)}</TableCell>
-                      <TableCell className="text-right">${job.laborCost.toFixed(2)}</TableCell>
+                      <TableCell className="text-right hidden sm:table-cell">${job.partsCost.toFixed(2)}</TableCell>
+                      <TableCell className="text-right hidden sm:table-cell">${job.laborCost.toFixed(2)}</TableCell>
                       <TableCell className="text-right">${totalCost.toFixed(2)}</TableCell>
-                      <TableCell className="text-right">${revenue.toFixed(2)}</TableCell>
+                      <TableCell className="text-right hidden lg:table-cell">${revenue.toFixed(2)}</TableCell>
                     </TableRow>
                     {isOpen && (
                       <TableRow>
