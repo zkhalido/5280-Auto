@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import type { Customer, Vehicle, Job } from '@/lib/types';
+import type { Customer, Vehicle, Job, JobNote } from '@/lib/types';
 import { Textarea } from '@/components/ui/textarea';
 
 type EditJobFormProps = {
@@ -54,8 +54,20 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCustomer || !selectedVehicle || !description) return;
+    if (!selectedCustomer || !selectedVehicle || !description || !job) return;
     
+    let notes = job.notes;
+    // If status has changed, add a new note
+    if (job.status !== status) {
+      const newNote: JobNote = {
+        id: `note_${Date.now()}`,
+        author: 'System', // Or a logged in user's name
+        note: `Status changed from ${job.status} to ${status}.`,
+        createdAt: new Date().toISOString(),
+      };
+      notes = [...notes, newNote];
+    }
+
     const updatedJob: Job = {
         ...job,
         customerId: selectedCustomer,
@@ -63,6 +75,7 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
         description,
         cost: parseFloat(cost) || 0,
         status,
+        notes,
     };
     
     onJobUpdated(updatedJob);
