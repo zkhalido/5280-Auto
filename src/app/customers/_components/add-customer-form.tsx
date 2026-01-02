@@ -1,0 +1,107 @@
+'use client';
+
+import { useState } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import type { Customer } from '@/lib/types';
+
+type AddCustomerFormProps = {
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  onCustomerAdded: (customer: Customer) => void;
+};
+
+export function AddCustomerForm({ isOpen, onOpenChange, onCustomerAdded }: AddCustomerFormProps) {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name || !email) return;
+    
+    const newCustomer: Customer = {
+        id: `cus_${Date.now()}`,
+        name,
+        email,
+        phone,
+        avatarUrl: `https://picsum.photos/seed/${Date.now()}/40/40`,
+        vehicleIds: [],
+    };
+    
+    onCustomerAdded(newCustomer);
+    onOpenChange(false);
+    // Reset form
+    setName('');
+    setEmail('');
+    setPhone('');
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Add New Customer</DialogTitle>
+          <DialogDescription>
+            Enter the customer's information below.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit}>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="name" className="text-right">
+                Name
+              </Label>
+              <Input
+                id="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="col-span-3"
+                placeholder="John Doe"
+                required
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="email" className="text-right">
+                Email
+              </Label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="col-span-3"
+                placeholder="john.doe@email.com"
+                required
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="phone" className="text-right">
+                Phone
+              </Label>
+              <Input
+                id="phone"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="col-span-3"
+                placeholder="555-0101"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="submit">Add Customer</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
