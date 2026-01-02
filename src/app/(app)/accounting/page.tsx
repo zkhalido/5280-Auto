@@ -28,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import NoteSummary from "../jobs/[id]/_components/note-summary";
 import { Textarea } from "@/components/ui/textarea";
-import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { useFirestore, useCollection, useMemoFirebase } from "@/firebase/provider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type SortableJobKeys = keyof Job | 'customerName' | 'totalCost' | 'revenue';
@@ -224,6 +224,12 @@ export default function AccountingPage() {
                   </Button>
                 </TableHead>
                 <TableHead className="text-right">
+                  <Button variant="ghost" onClick={() => requestSort('partsCost')}>
+                    Parts Cost
+                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </TableHead>
+                <TableHead className="text-right">
                   <Button variant="ghost" onClick={() => requestSort('totalCost')}>
                     Total Price
                     <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -238,7 +244,7 @@ export default function AccountingPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading && <TableRow><TableCell colSpan={8} className="text-center">Loading...</TableCell></TableRow>}
+              {isLoading && <TableRow><TableCell colSpan={9} className="text-center">Loading...</TableCell></TableRow>}
               {!isLoading && jobsToShow.map((job) => {
                 const isOpen = openRow === job.id;
                 const totalCost = job.partsCost + job.laborCost;
@@ -277,12 +283,13 @@ export default function AccountingPage() {
                               </SelectContent>
                           </Select>
                         </TableCell>
+                        <TableCell className="text-right">${job.partsCost.toFixed(2)}</TableCell>
                         <TableCell className="text-right">${totalCost.toFixed(2)}</TableCell>
                         <TableCell className="text-right">${revenue.toFixed(2)}</TableCell>
                       </TableRow>
                       <CollapsibleContent asChild>
                         <TableRow>
-                          <TableCell colSpan={8} className="p-0">
+                          <TableCell colSpan={9} className="p-0">
                             <div className="p-4 bg-muted/50">
                                 <div className="flex justify-between items-center mb-2">
                                   <h4 className="font-semibold">Job Notes</h4>
@@ -325,5 +332,3 @@ export default function AccountingPage() {
     </div>
   );
 }
-
-    

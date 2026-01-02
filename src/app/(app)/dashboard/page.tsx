@@ -30,7 +30,7 @@ import { EditJobForm } from '../jobs/_components/edit-job-form';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import NoteSummary from '../jobs/[id]/_components/note-summary';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase/provider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
@@ -106,10 +106,10 @@ export default function Dashboard() {
   };
 
   const jobsInProgress = jobs?.filter(j => j.status === 'In Progress').length || 0;
-  const completedJobs = jobs?.filter(j => j.status === 'Completed').length || 0;
+  const completedJobs = jobs?.filter(j => j.status === 'Completed') || 0;
   const totalRevenue = jobs
     ?.filter(j => j.status === 'Completed')
-    .reduce((acc, job) => acc + job.partsCost + job.laborCost, 0) || 0;
+    .reduce((acc, job) => acc + job.laborCost, 0) || 0;
 
   const getStatusVariant = (
     status: Job['status']
@@ -416,5 +416,3 @@ export default function Dashboard() {
     </>
   );
 }
-
-    
