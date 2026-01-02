@@ -13,20 +13,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { getJobs, getCustomers, getVehicles } from "@/lib/data";
-import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { DollarSign, Wrench, CheckCircle } from "lucide-react";
 import Link from 'next/link';
-
-const chartData = [
-  { month: "Jan", revenue: 4500 },
-  { month: "Feb", revenue: 4200 },
-  { month: "Mar", revenue: 5800 },
-  { month: "Apr", revenue: 5000 },
-  { month: "May", revenue: 6200 },
-  { month: "Jun", revenue: 7800 },
-];
+import { OverviewChart } from "./_components/overview-chart";
 
 export default async function Dashboard() {
   const jobs = await getJobs();
@@ -90,13 +80,7 @@ export default async function Dashboard() {
             <CardTitle className="font-headline">Overview</CardTitle>
           </CardHeader>
           <CardContent className="pl-2">
-            <ResponsiveContainer width="100%" height={350}>
-              <BarChart data={chartData}>
-                <XAxis dataKey="month" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `$${value}`} />
-                <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            <OverviewChart />
           </CardContent>
         </Card>
         <Card className="col-span-4 md:col-span-3">
