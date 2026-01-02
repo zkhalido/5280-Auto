@@ -42,14 +42,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <AppLogo />
                 </SidebarHeader>
                 <SidebarContent>
-                    <SidebarMenu>
+                    <SidebarMenu className="flex-1">
                         {navItems.map((item) => (
-                            <SidebarMenuItem key={item.href} className="px-2">
+                            <SidebarMenuItem key={item.href} className="px-2 flex-1">
                                 <SidebarMenuButton
                                     asChild
                                     variant="destructive"
                                     isActive={pathname.startsWith(item.href) && (item.href !== '/dashboard' || pathname === '/dashboard')}
-                                    className="h-11 justify-start font-bold text-black hover:text-white"
+                                    className="h-full justify-start font-bold text-black hover:text-white"
                                 >
                                     <Link href={item.href}>
                                         <item.icon />
