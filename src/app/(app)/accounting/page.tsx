@@ -1,3 +1,5 @@
+'use client';
+import React, { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -13,14 +15,33 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import { getJobs, getCustomers } from "@/lib/data";
-import { DollarSign, FileText } from "lucide-react";
+import { DollarSign, FileText, ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Job } from "@/lib/types";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-export default async function AccountingPage() {
-  const jobs = await getJobs();
-  const customers = await getCustomers();
+export default function AccountingPage() {
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [openRow, setOpenRow] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function fetchData() {
+      const jobsData = await getJobs();
+      const customersData = await getCustomers();
+      setJobs(jobsData);
+      setCustomers(customersData);
+    }
+    fetchData();
+  }, []);
   
   const jobsToShow = jobs.filter(job => job.status !== 'Cancelled');
   const completedJobs = jobs.filter(job => job.status === 'Completed');
@@ -85,6 +106,7 @@ export default async function AccountingPage() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-[48px]"></TableHead>
                 <TableHead>Job ID</TableHead>
                 <TableHead>Customer</TableHead>
                 <TableHead className="hidden md:table-cell">Service</TableHead>
@@ -94,20 +116,64 @@ export default async function AccountingPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {jobsToShow.map((job) => (
-                <TableRow key={job.id}>
-                  <TableCell className="font-medium">{job.id.split('_')[1]}</TableCell>
-                  <TableCell>{getCustomerName(job.customerId)}</TableCell>
-                  <TableCell className="hidden md:table-cell">{job.description}</TableCell>
-                  <TableCell className="hidden md:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
-                  <TableCell>
-                    <Badge variant={getStatusVariant(job.status)}>
-                      {job.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">${job.cost.toFixed(2)}</TableCell>
-                </TableRow>
-              ))}
+              {jobsToShow.map((job) => {
+                const isOpen = openRow === job.id;
+                return (
+                  <Collapsible asChild key={job.id} open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
+                    <>
+                      <TableRow>
+                        <TableCell>
+                          <CollapsibleTrigger asChild>
+                            <Button variant="ghost" size="icon" disabled={job.notes.length === 0}>
+                              <ChevronDown
+                                className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
+                              />
+                              <span className="sr-only">Toggle notes</span>
+                            </Button>
+                          </CollapsibleTrigger>
+                        </TableCell>
+                        <TableCell className="font-medium">{job.id.split('_')[1]}</TableCell>
+                        <TableCell>{getCustomerName(job.customerId)}</TableCell>
+                        <TableCell className="hidden md:table-cell">{job.description}</TableCell>
+                        <TableCell className="hidden md:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
+                        <TableCell>
+                          <Badge variant={getStatusVariant(job.status)}>
+                            {job.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">${job.cost.toFixed(2)}</TableCell>
+                      </TableRow>
+                      <CollapsibleContent asChild>
+                        <TableRow>
+                          <TableCell colSpan={7} className="p-0">
+                            <div className="p-4 bg-muted/50">
+                              <h4 className="font-semibold mb-2">Job Notes</h4>
+                              {job.notes.length > 0 ? (
+                                <div className="space-y-3">
+                                  {job.notes.map((note) => (
+                                    <div key={note.id} className="flex items-start gap-3 text-sm">
+                                      <Avatar className="h-8 w-8">
+                                          <AvatarImage src={`https://picsum.photos/seed/${note.author}/32/32`} />
+                                          <AvatarFallback>{note.author.charAt(0)}</AvatarFallback>
+                                        </Avatar>
+                                      <div>
+                                        <p className="font-semibold">{note.author} <span className="text-xs text-muted-foreground font-normal">{new Date(note.createdAt).toLocaleString()}</span></p>
+                                        <p className="text-muted-foreground">{note.note}</p>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p className="text-sm text-muted-foreground">No notes for this job.</p>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      </CollapsibleContent>
+                    </>
+                  </Collapsible>
+                )
+              })}
             </TableBody>
           </Table>
         </CardContent>

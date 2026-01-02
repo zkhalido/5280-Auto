@@ -1,4 +1,5 @@
 'use client';
+import React, { useEffect, useState } from 'react';
 import {
   Card,
   CardContent,
@@ -14,14 +15,20 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import { Badge } from '@/components/ui/badge';
 import { getJobs, getCustomers, getVehicles } from '@/lib/data';
-import { DollarSign, Wrench, CheckCircle, Trash2, FilePenLine } from 'lucide-react';
+import { DollarSign, Wrench, CheckCircle, Trash2, FilePenLine, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { useEffect, useState } from 'react';
 import type { Job, Customer, Vehicle } from '@/lib/types';
 import { EditJobForm } from '../jobs/_components/edit-job-form';
+import { cn } from '@/lib/utils';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function Dashboard() {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -29,6 +36,7 @@ export default function Dashboard() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [openRow, setOpenRow] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchData() {
@@ -158,6 +166,7 @@ export default function Dashboard() {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-[48px]"></TableHead>
                     <TableHead>Customer</TableHead>
                     <TableHead>Vehicle</TableHead>
                     <TableHead>Status</TableHead>
@@ -170,46 +179,88 @@ export default function Dashboard() {
                 <TableBody>
                   {jobs.map(job => {
                     const { customerName, vehicleName } = getJobDetails(job.id);
+                    const isOpen = openRow === job.id;
                     return (
-                      <TableRow key={job.id}>
-                        <TableCell>
-                          <Link
-                            href={`/jobs/${job.id}`}
-                            className="font-medium hover:underline"
-                          >
-                            {customerName}
-                          </Link>
-                        </TableCell>
-                        <TableCell>{vehicleName}</TableCell>
-                        <TableCell>
-                          <Badge variant={getStatusVariant(job.status)}>
-                            {job.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          ${job.cost.toLocaleString()}
-                        </TableCell>
-                        <TableCell className="flex justify-end space-x-1">
-                           <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleEditClick(job)}
-                            className="h-8 w-8"
-                          >
-                            <FilePenLine className="h-4 w-4" />
-                            <span className="sr-only">Edit job</span>
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleDeleteJob(job.id)}
-                            className="text-destructive hover:text-destructive h-8 w-8"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            <span className="sr-only">Delete job</span>
-                          </Button>
-                        </TableCell>
-                      </TableRow>
+                      <Collapsible asChild key={job.id} open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
+                        <>
+                          <TableRow>
+                            <TableCell>
+                              <CollapsibleTrigger asChild>
+                                <Button variant="ghost" size="icon" disabled={job.notes.length === 0}>
+                                  <ChevronDown
+                                    className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
+                                  />
+                                  <span className="sr-only">Toggle notes</span>
+                                </Button>
+                              </CollapsibleTrigger>
+                            </TableCell>
+                            <TableCell>
+                              <Link
+                                href={`/jobs/${job.id}`}
+                                className="font-medium hover:underline"
+                              >
+                                {customerName}
+                              </Link>
+                            </TableCell>
+                            <TableCell>{vehicleName}</TableCell>
+                            <TableCell>
+                              <Badge variant={getStatusVariant(job.status)}>
+                                {job.status}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              ${job.cost.toLocaleString()}
+                            </TableCell>
+                            <TableCell className="flex justify-end space-x-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleEditClick(job)}
+                                className="h-8 w-8"
+                              >
+                                <FilePenLine className="h-4 w-4" />
+                                <span className="sr-only">Edit job</span>
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleDeleteJob(job.id)}
+                                className="text-destructive hover:text-destructive h-8 w-8"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                                <span className="sr-only">Delete job</span>
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                          <CollapsibleContent asChild>
+                            <TableRow>
+                              <TableCell colSpan={6} className="p-0">
+                                <div className="p-4 bg-muted/50">
+                                  <h4 className="font-semibold mb-2">Job Notes</h4>
+                                  {job.notes.length > 0 ? (
+                                    <div className="space-y-3">
+                                      {job.notes.map((note) => (
+                                        <div key={note.id} className="flex items-start gap-3 text-sm">
+                                           <Avatar className="h-8 w-8">
+                                              <AvatarImage src={`https://picsum.photos/seed/${note.author}/32/32`} />
+                                              <AvatarFallback>{note.author.charAt(0)}</AvatarFallback>
+                                            </Avatar>
+                                          <div>
+                                            <p className="font-semibold">{note.author} <span className="text-xs text-muted-foreground font-normal">{new Date(note.createdAt).toLocaleString()}</span></p>
+                                            <p className="text-muted-foreground">{note.note}</p>
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <p className="text-sm text-muted-foreground">No notes for this job.</p>
+                                  )}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          </CollapsibleContent>
+                        </>
+                      </Collapsible>
                     );
                   })}
                 </TableBody>
