@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { getJobsCollection, getCustomersCollection, getVehiclesCollection, updateJob, deleteJob, addNoteToJob } from '@/lib/data';
-import { DollarSign, Wrench, CheckCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown } from 'lucide-react';
+import { DollarSign, Wrench, CheckCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown, PlusCircle, ListTodo } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import type { Job, Customer, Vehicle, JobNote } from '@/lib/types';
@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import NoteSummary from '../jobs/[id]/_components/note-summary';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { Input } from '@/components/ui/input';
 
 
 type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
@@ -45,6 +46,20 @@ export default function Dashboard() {
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [newNote, setNewNote] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: SortableJobKeys; direction: 'ascending' | 'descending' } | null>({ key: 'createdAt', direction: 'descending' });
+  const [urgentActions, setUrgentActions] = useState<string[]>([]);
+  const [newActionText, setNewActionText] = useState('');
+
+  const handleAddAction = () => {
+    if (newActionText.trim() !== '') {
+      setUrgentActions(prev => [...prev, newActionText.trim()]);
+      setNewActionText('');
+    }
+  };
+
+  const handleRemoveAction = (indexToRemove: number) => {
+    setUrgentActions(prev => prev.filter((_, index) => index !== indexToRemove));
+  };
+
 
   const getJobDetails = (jobId: string) => {
     const job = jobs?.find(j => j.id === jobId);
@@ -216,6 +231,44 @@ export default function Dashboard() {
         </div>
 
         <div className="grid gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Urgent Actions</CardTitle>
+              <CardDescription>A to-do list for important tasks.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex gap-2 mb-4">
+                <Input 
+                  placeholder="Add a new action..."
+                  value={newActionText}
+                  onChange={(e) => setNewActionText(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAddAction()}
+                />
+                <Button onClick={handleAddAction}>
+                  <PlusCircle className="mr-2 h-4 w-4" /> Add
+                </Button>
+              </div>
+              {urgentActions.length > 0 ? (
+                <ul className="space-y-2">
+                  {urgentActions.map((action, index) => (
+                    <li key={index} className="flex items-center justify-between bg-muted/50 p-3 rounded-md">
+                      <div className="flex items-center gap-3">
+                        <ListTodo className="h-5 w-5 text-muted-foreground" />
+                        <span>{action}</span>
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleRemoveAction(index)}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                        <span className="sr-only">Remove action</span>
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground text-center py-4">No urgent actions right now.</p>
+              )}
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle>All Jobs</CardTitle>
