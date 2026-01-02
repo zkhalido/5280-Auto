@@ -60,7 +60,7 @@ export default function CustomerPortalPage() {
         <header className="flex items-center justify-between">
           <h1 className="text-3xl font-bold tracking-tight">Service History</h1>
           <Button asChild variant="outline">
-            <Link href="/">
+            <Link href="/customer-portal">
               <Home className="mr-2 h-4 w-4" />
               Home
             </Link>
