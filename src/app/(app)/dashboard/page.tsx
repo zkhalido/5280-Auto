@@ -297,7 +297,7 @@ export default function Dashboard() {
                     const totalCost = job.partsCost + job.laborCost;
                     return (
                       <Collapsible asChild key={job.id} open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
-                        <>
+                        <React.Fragment>
                           <TableRow className="cursor-pointer">
                             <TableCell>
                               <CollapsibleTrigger asChild>
@@ -395,7 +395,7 @@ export default function Dashboard() {
                                 </TableCell>
                               </TableRow>
                           </CollapsibleContent>
-                        </>
+                        </React.Fragment>
                       </Collapsible>
                     );
                   })}
