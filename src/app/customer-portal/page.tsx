@@ -62,7 +62,6 @@ export default async function CustomerPortalPage() {
 
         <Card>
             <CardHeader>
-                <CardDescription>A list of all service appointments.</CardDescription>
             </CardHeader>
             <CardContent>
                 <Table>
