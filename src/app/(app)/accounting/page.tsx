@@ -20,7 +20,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import { getJobsCollection, getCustomersCollection, addNoteToJob } from "@/lib/data";
+import { getJobsCollection, getCustomersCollection, addNoteToJob, updateJob } from "@/lib/data";
 import { DollarSign, FileText, ChevronDown, Sparkles, ArrowUpDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Job, JobNote, Customer } from "@/lib/types";
@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import NoteSummary from "../jobs/[id]/_components/note-summary";
 import { Textarea } from "@/components/ui/textarea";
 import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type SortableJobKeys = keyof Job | 'customerName' | 'totalCost' | 'revenue';
 
@@ -113,6 +114,27 @@ export default function AccountingPage() {
         return 'default';
     }
   };
+  
+  const handleStatusChange = (job: Job, newStatus: Job['status']) => {
+    if (!db) return;
+
+    const newNote: JobNote = {
+      id: `note_${Date.now()}`,
+      author: 'System',
+      note: `Status changed from ${job.status} to ${newStatus}.`,
+      createdAt: new Date().toISOString(),
+    };
+
+    const updatedJob = {
+      ...job,
+      status: newStatus,
+      notes: [...job.notes, newNote],
+    };
+
+    const { id, ...jobData } = updatedJob;
+    updateJob(db, id, jobData);
+  };
+
 
   const handleAddNote = (jobId: string) => {
     if (!newNote.trim() || !db) return;
@@ -240,9 +262,20 @@ export default function AccountingPage() {
                         <TableCell className="hidden md:table-cell">{job.description}</TableCell>
                         <TableCell className="hidden md:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
                         <TableCell>
-                          <Badge variant={getStatusVariant(job.status)}>
-                            {job.status}
-                          </Badge>
+                          <Select onValueChange={(newStatus) => handleStatusChange(job, newStatus as Job['status'])} value={job.status}>
+                              <SelectTrigger className={cn("w-36 border-none focus:ring-0", `text-${getStatusVariant(job.status)}`)}>
+                                  <Badge variant={getStatusVariant(job.status)}>
+                                    <SelectValue placeholder="Select status" />
+                                  </Badge>
+                              </SelectTrigger>
+                              <SelectContent>
+                                  <SelectItem value="In Progress">In Progress</SelectItem>
+                                  <SelectItem value="Waiting for Parts">Waiting for Parts</SelectItem>
+                                  <SelectItem value="Pending Payment">Pending Payment</SelectItem>
+                                  <SelectItem value="Completed">Completed</SelectItem>
+                                  <SelectItem value="Cancelled">Cancelled</SelectItem>
+                              </SelectContent>
+                          </Select>
                         </TableCell>
                         <TableCell className="text-right">${totalCost.toFixed(2)}</TableCell>
                         <TableCell className="text-right">${revenue.toFixed(2)}</TableCell>
@@ -292,3 +325,5 @@ export default function AccountingPage() {
     </div>
   );
 }
+
+    
