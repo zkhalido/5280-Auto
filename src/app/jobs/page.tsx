@@ -39,7 +39,7 @@ export default async function JobsPage() {
   const getStatusVariant = (status: 'Pending' | 'In Progress' | 'Completed' | 'Cancelled') => {
     switch (status) {
       case 'Completed':
-        return 'default';
+        return 'success';
       case 'In Progress':
         return 'secondary';
       case 'Pending':
