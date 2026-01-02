@@ -162,7 +162,7 @@ export function EstimateHoursDialog({ isOpen, onOpenChange }: EstimateHoursDialo
                     <AlertTriangle className="h-4 w-4" />
                     <AlertTitle>Potential Warnings</AlertTitle>
                     <AlertDescription>
-                        {result.warnings}
+                        <p className="whitespace-pre-line">{result.warnings}</p>
                     </AlertDescription>
                 </Alert>
             </div>
