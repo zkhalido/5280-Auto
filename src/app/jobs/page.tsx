@@ -18,14 +18,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getJobs, getCustomers, getVehicles } from '@/lib/data';
-import { MoreHorizontal, PlusCircle, Trash2 } from 'lucide-react';
+import { PlusCircle, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { useEffect, useState } from 'react';
 import type { Job, Customer, Vehicle } from '@/lib/types';
 
@@ -105,7 +99,7 @@ export default function JobsPage() {
                 <TableHead className="hidden md:table-cell">Service</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Cost</TableHead>
-                <TableHead>
+                <TableHead className="w-[50px] text-right">
                   <span className="sr-only">Actions</span>
                 </TableHead>
               </TableRow>
@@ -136,23 +130,15 @@ export default function JobsPage() {
                       ${job.cost.toFixed(2)}
                     </TableCell>
                     <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <span className="sr-only">Open menu</span>
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={() => handleDeleteJob(job.id)}
-                            className="text-destructive"
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDeleteJob(job.id)}
+                        className="text-destructive hover:text-destructive h-8 w-8"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        <span className="sr-only">Delete job</span>
+                      </Button>
                     </TableCell>
                   </TableRow>
                 );
