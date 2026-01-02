@@ -10,6 +10,7 @@ import {
   query,
   where,
   arrayUnion,
+  writeBatch,
 } from 'firebase/firestore';
 
 import {
@@ -170,12 +171,13 @@ export function getUrgentActionDoc(db: Firestore, actionId: string) {
   return doc(db, 'urgentActions', actionId);
 }
 
-export function addUrgentAction(db: Firestore, action: Omit<UrgentAction, 'id' | 'createdAt'>) {
+export function addUrgentAction(db: Firestore, action: Omit<UrgentAction, 'id' | 'createdAt'>, highestPosition: number) {
   const newActionRef = doc(getUrgentActionsCollection(db));
   const newAction: UrgentAction = {
     ...action,
     id: newActionRef.id,
     createdAt: new Date().toISOString(),
+    position: highestPosition + 1,
   };
   setDocumentNonBlocking(newActionRef, newAction, { merge: false });
   return newAction;
@@ -183,4 +185,16 @@ export function addUrgentAction(db: Firestore, action: Omit<UrgentAction, 'id' |
 
 export function deleteUrgentAction(db: Firestore, actionId: string) {
   deleteDocumentNonBlocking(getUrgentActionDoc(db, actionId));
+}
+
+export function updateUrgentActionsOrder(db: Firestore, actions: UrgentAction[]) {
+    const batch = writeBatch(db);
+    actions.forEach(action => {
+        const docRef = getUrgentActionDoc(db, action.id);
+        batch.update(docRef, { position: action.position });
+    });
+    batch.commit().catch(error => {
+        console.error("Error updating actions order: ", error);
+        // Here you might want to handle the error, e.g., by showing a toast
+    });
 }

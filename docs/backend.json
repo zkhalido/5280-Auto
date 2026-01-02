@@ -206,12 +206,17 @@
           "type": "string",
           "format": "date-time",
           "description": "Timestamp of when the action was created."
+        },
+        "position": {
+            "type": "number",
+            "description": "The order of the action item in the list."
         }
       },
       "required": [
         "id",
         "text",
-        "createdAt"
+        "createdAt",
+        "position"
       ]
     }
   },

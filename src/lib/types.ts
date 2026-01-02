@@ -42,4 +42,5 @@ export type UrgentAction = {
   id: string;
   text: string;
   createdAt: string;
+  position: number;
 };

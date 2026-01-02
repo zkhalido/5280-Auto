@@ -1,5 +1,5 @@
 'use client';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import {
   Card,
   CardContent,
@@ -16,8 +16,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { getJobsCollection, getCustomersCollection, getVehiclesCollection, updateJob, deleteJob, addNoteToJob, getUrgentActionsCollection, addUrgentAction, deleteUrgentAction } from '@/lib/data';
-import { DollarSign, Wrench, CheckCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown, PlusCircle, ListTodo } from 'lucide-react';
+import { getJobsCollection, getCustomersCollection, getVehiclesCollection, updateJob, deleteJob, addNoteToJob, getUrgentActionsCollection, addUrgentAction, deleteUrgentAction, updateUrgentActionsOrder } from '@/lib/data';
+import { DollarSign, Wrench, CheckCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown, PlusCircle, ListTodo, ArrowUp, ArrowDown } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import type { Job, Customer, Vehicle, JobNote, UrgentAction } from '@/lib/types';
@@ -41,9 +41,9 @@ export default function Dashboard() {
   const { data: jobs, isLoading: jobsLoading } = useCollection<Job>(jobsCollection);
   const { data: customers, isLoading: customersLoading } = useCollection<Customer>(customersCollection);
   const { data: vehicles, isLoading: vehiclesLoading } = useCollection<Vehicle>(vehiclesCollection);
-  const { data: urgentActions, isLoading: actionsLoading } = useCollection<UrgentAction>(urgentActionsCollection);
+  const { data: initialUrgentActions, isLoading: actionsLoading } = useCollection<UrgentAction>(urgentActionsCollection);
 
-
+  const [urgentActions, setUrgentActions] = useState<UrgentAction[]>([]);
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
@@ -51,9 +51,17 @@ export default function Dashboard() {
   const [sortConfig, setSortConfig] = useState<{ key: SortableJobKeys; direction: 'ascending' | 'descending' } | null>({ key: 'createdAt', direction: 'descending' });
   const [newActionText, setNewActionText] = useState('');
 
+  useEffect(() => {
+    if (initialUrgentActions) {
+      const sortedActions = [...initialUrgentActions].sort((a, b) => a.position - b.position);
+      setUrgentActions(sortedActions);
+    }
+  }, [initialUrgentActions]);
+
   const handleAddAction = () => {
     if (newActionText.trim() !== '' && db) {
-      addUrgentAction(db, { text: newActionText.trim() });
+      const highestPosition = urgentActions.reduce((max, action) => Math.max(max, action.position), 0);
+      addUrgentAction(db, { text: newActionText.trim() }, highestPosition);
       setNewActionText('');
     }
   };
@@ -62,6 +70,34 @@ export default function Dashboard() {
     if (db) {
       deleteUrgentAction(db, actionId);
     }
+  };
+
+  const handleMoveAction = (index: number, direction: 'up' | 'down') => {
+    if (!db) return;
+
+    const newActions = [...urgentActions];
+    const itemToMove = newActions[index];
+    const swapIndex = direction === 'up' ? index - 1 : index + 1;
+
+    if (swapIndex < 0 || swapIndex >= newActions.length) {
+      return; // Cannot move outside of bounds
+    }
+
+    const itemToSwap = newActions[swapIndex];
+    
+    // Swap items locally for immediate UI feedback
+    newActions[index] = itemToSwap;
+    newActions[swapIndex] = itemToMove;
+
+    // Swap their positions
+    const tempPosition = itemToMove.position;
+    itemToMove.position = itemToSwap.position;
+    itemToSwap.position = tempPosition;
+
+    setUrgentActions(newActions);
+
+    // Update the two affected documents in Firestore
+    updateUrgentActionsOrder(db, [itemToMove, itemToSwap]);
   };
 
 
@@ -255,16 +291,26 @@ export default function Dashboard() {
               {isLoading && <p className="text-sm text-muted-foreground text-center py-4">Loading actions...</p>}
               {!isLoading && urgentActions && urgentActions.length > 0 ? (
                 <ul className="space-y-2">
-                  {urgentActions.map((action) => (
+                  {urgentActions.map((action, index) => (
                     <li key={action.id} className="flex items-center justify-between bg-muted/50 p-3 rounded-md">
                       <div className="flex items-center gap-3">
                         <ListTodo className="h-5 w-5 text-muted-foreground" />
                         <span className="font-bold text-destructive">{action.text}</span>
                       </div>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleRemoveAction(action.id)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                        <span className="sr-only">Remove action</span>
-                      </Button>
+                      <div className="flex items-center">
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleMoveAction(index, 'up')} disabled={index === 0}>
+                            <ArrowUp className="h-4 w-4" />
+                            <span className="sr-only">Move up</span>
+                        </Button>
+                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleMoveAction(index, 'down')} disabled={index === urgentActions.length - 1}>
+                            <ArrowDown className="h-4 w-4" />
+                            <span className="sr-only">Move down</span>
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleRemoveAction(action.id)}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                            <span className="sr-only">Remove action</span>
+                        </Button>
+                      </div>
                     </li>
                   ))}
                 </ul>
