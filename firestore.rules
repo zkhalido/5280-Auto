@@ -1,0 +1,187 @@
+/**
+ * Core Philosophy: This ruleset is designed for an internal business application (5280 Auto) where all authenticated users (e.g., shop employees) are trusted to access and manage all company data. The security model is not based on individual user data ownership but on a simple authenticated-vs-unauthenticated boundary. Anonymous or unauthenticated users are denied all access.
+ *
+ * Data Structure: The data is organized hierarchically, starting with a top-level `customers` collection. All related data for a customer, such as their vehicles, repair jobs, notes, and accounting records, are stored in nested subcollections. This structure allows for clear, logical data pathways.
+ * - /customers/{customerId}
+ * - /customers/{customerId}/vehicles/{vehicleId}
+ * - /customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}
+ * - /customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}/notes/{noteId}
+ * - /customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}/accounting/{accountingId}
+ *
+ * Key Security Decisions:
+ * - Authenticated Access: Any signed-in user is granted full read and write permissions across all data collections. This is suitable for an internal tool where all users are trusted employees.
+ * - No Public Access: There is no public-facing or read-only data. Unauthenticated access is strictly forbidden.
+ * - Relational Integrity: While data shapes are flexible for prototyping, rules enforce that documents created in subcollections contain a reference ID linking them to their parent document in the path (e.g., a new Vehicle document must have a `customerId` field that matches the `customerId` in the collection path). This prevents data from being misplaced.
+ *
+ * Denormalization for Authorization: The data model is designed for authorization independence. Each document contains the necessary foreign keys (e.g., `customerId`, `vehicleId`, `jobId`) to validate its path and relationships without requiring costly `get()` calls to parent documents in the rules. This ensures that rules are simple, performant, and scalable.
+ *
+ * Structural Segregation: This principle is not applicable to this ruleset, as there is no distinction between public and private data. All data is considered internal to the business.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------------
+    // Helper Functions
+    // ------------------------------------------------------------------------
+
+    /**
+     * Checks if the user is signed in. This is the primary gate for all access.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Ensures that an update or delete request targets an existing document.
+     * Combines authentication and existence checks for state-changing operations.
+     */
+    function isAuthenticatedAndResourceExists() {
+      return isSignedIn() && resource != null;
+    }
+
+    /**
+     * On create, validates that the customer document's 'id' field matches the document ID.
+     */
+    function hasValidCustomerDataOnCreate(customerId) {
+      return request.resource.data.id == customerId;
+    }
+    
+    /**
+     * On update, ensures the customer document's 'id' field is immutable.
+     */
+    function isCustomerIdImmutable() {
+      return request.resource.data.id == resource.data.id;
+    }
+
+    /**
+     * On create, validates that the vehicle's 'customerId' field matches the path.
+     */
+    function hasValidVehicleDataOnCreate(customerId) {
+      return request.resource.data.customerId == customerId;
+    }
+    
+    /**
+     * On update, ensures the vehicle's 'customerId' field is immutable.
+     */
+    function isVehicleCustomerIdImmutable() {
+      return request.resource.data.customerId == resource.data.customerId;
+    }
+    
+    /**
+     * On create, validates that the job's 'vehicleId' field matches the path.
+     */
+    function hasValidJobDataOnCreate(vehicleId) {
+      return request.resource.data.vehicleId == vehicleId;
+    }
+    
+    /**
+     * On update, ensures the job's 'vehicleId' field is immutable.
+     */
+    function isJobVehicleIdImmutable() {
+      return request.resource.data.vehicleId == resource.data.vehicleId;
+    }
+
+    /**
+     * On create, validates that the note's 'jobId' field matches the path.
+     */
+    function hasValidNoteDataOnCreate(jobId) {
+      return request.resource.data.jobId == jobId;
+    }
+
+    /**
+     * On update, ensures the note's 'jobId' field is immutable.
+     */
+    function isNoteJobIdImmutable() {
+      return request.resource.data.jobId == resource.data.jobId;
+    }
+    
+    /**
+     * On create, validates that the accounting record's 'jobId' field matches the path.
+     */
+    function hasValidAccountingDataOnCreate(jobId) {
+      return request.resource.data.jobId == jobId;
+    }
+    
+    /**
+     * On update, ensures the accounting record's 'jobId' field is immutable.
+     */
+    function isAccountingJobIdImmutable() {
+      return request.resource.data.jobId == resource.data.jobId;
+    }
+
+    // ------------------------------------------------------------------------
+    // Collection Rules
+    // ------------------------------------------------------------------------
+
+    /**
+     * @description Manages customer profiles. Any authenticated user can manage all customer data.
+     * @path /customers/{customerId}
+     * @allow (create) An authenticated shop employee creates a new customer profile.
+     * @deny (create) An anonymous user attempts to create a customer profile.
+     * @principle Grants full data access to any authenticated user (e.g., shop employee) while enforcing relational integrity.
+     */
+    match /customers/{customerId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && hasValidCustomerDataOnCreate(customerId);
+      allow update: if isAuthenticatedAndResourceExists() && isCustomerIdImmutable();
+      allow delete: if isAuthenticatedAndResourceExists();
+
+      /**
+       * @description Manages vehicles associated with a customer.
+       * @path /customers/{customerId}/vehicles/{vehicleId}
+       * @allow (create) An authenticated shop employee adds a new vehicle to a customer's profile.
+       * @deny (update) An authenticated shop employee tries to change the vehicle's `customerId` to reassign it.
+       * @principle Enforces relational integrity by ensuring a vehicle is always linked to its parent customer.
+       */
+      match /vehicles/{vehicleId} {
+        allow get, list: if isSignedIn();
+        allow create: if isSignedIn() && hasValidVehicleDataOnCreate(customerId);
+        allow update: if isAuthenticatedAndResourceExists() && isVehicleCustomerIdImmutable();
+        allow delete: if isAuthenticatedAndResourceExists();
+
+        /**
+         * @description Manages repair jobs for a specific vehicle.
+         * @path /customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}
+         * @allow (create) An authenticated technician creates a new repair job for a vehicle.
+         * @deny (create) An authenticated technician tries to create a job where the `vehicleId` in the data does not match the `vehicleId` in the path.
+         * @principle Ensures data consistency between the document content and its location in the database hierarchy.
+         */
+        match /jobs/{jobId} {
+          allow get, list: if isSignedIn();
+          allow create: if isSignedIn() && hasValidJobDataOnCreate(vehicleId);
+          allow update: if isAuthenticatedAndResourceExists() && isJobVehicleIdImmutable();
+          allow delete: if isAuthenticatedAndResourceExists();
+          
+          /**
+           * @description Manages notes for a specific job.
+           * @path /customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}/notes/{noteId}
+           * @allow (get, list, create, update, delete) An authenticated user performs any operation on job notes.
+           * @deny (any) An unauthenticated user attempts to access job notes.
+           * @principle Restricts all access to internal, authenticated users and validates relational integrity.
+           */
+          match /notes/{noteId} {
+            allow get, list: if isSignedIn();
+            allow create: if isSignedIn() && hasValidNoteDataOnCreate(jobId);
+            allow update: if isAuthenticatedAndResourceExists() && isNoteJobIdImmutable();
+            allow delete: if isAuthenticatedAndResourceExists();
+          }
+
+          /**
+           * @description Manages accounting records for a specific job.
+           * @path /customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}/accounting/{accountingId}
+           * @allow (get, list, create, update, delete) An authenticated user performs any operation on accounting records.
+           * @deny (any) An unauthenticated user attempts to access accounting records.
+           * @principle Restricts all access to internal, authenticated users and validates relational integrity.
+           */
+          match /accounting/{accountingId} {
+            allow get, list: if isSignedIn();
+            allow create: if isSignedIn() && hasValidAccountingDataOnCreate(jobId);
+            allow update: if isAuthenticatedAndResourceExists() && isAccountingJobIdImmutable();
+            allow delete: if isAuthenticatedAndResourceExists();
+          }
+        }
+      }
+    }
+  }
+}

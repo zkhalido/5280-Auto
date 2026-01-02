@@ -1,0 +1,319 @@
+{
+  "entities": {
+    "Customer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Customer",
+      "type": "object",
+      "description": "Represents a customer and their contact information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the customer."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "First name of the customer."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Last name of the customer."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the customer.",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone number of the customer."
+        },
+        "address": {
+          "type": "string",
+          "description": "Address of the customer."
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email",
+        "phone"
+      ]
+    },
+    "Vehicle": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Vehicle",
+      "type": "object",
+      "description": "Represents a vehicle owned by a customer.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the vehicle."
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Reference to Customer. (Relationship: Customer 1:N Vehicle)"
+        },
+        "make": {
+          "type": "string",
+          "description": "Make of the vehicle."
+        },
+        "model": {
+          "type": "string",
+          "description": "Model of the vehicle."
+        },
+        "year": {
+          "type": "number",
+          "description": "Year of the vehicle."
+        },
+        "vin": {
+          "type": "string",
+          "description": "VIN of the vehicle."
+        }
+      },
+      "required": [
+        "id",
+        "customerId",
+        "make",
+        "model",
+        "year",
+        "vin"
+      ]
+    },
+    "Job": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Job",
+      "type": "object",
+      "description": "Represents a repair job for a vehicle.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the job."
+        },
+        "vehicleId": {
+          "type": "string",
+          "description": "Reference to Vehicle. (Relationship: Vehicle 1:N Job)"
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the job."
+        },
+        "assignedTechnician": {
+          "type": "string",
+          "description": "Name or ID of the technician assigned to the job."
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the job (e.g., 'In Progress', 'Completed')."
+        },
+        "jobNotes": {
+          "type": "array",
+          "description": "References to Notes. (Relationship: Job 1:N Note)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "vehicleId",
+        "description",
+        "status"
+      ]
+    },
+    "Note": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Note",
+      "type": "object",
+      "description": "Represents a note associated with a job.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the note."
+        },
+        "jobId": {
+          "type": "string",
+          "description": "Reference to Job. (Relationship: Job 1:N Note)"
+        },
+        "content": {
+          "type": "string",
+          "description": "Content of the note."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp of when the note was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "jobId",
+        "content",
+        "timestamp"
+      ]
+    },
+    "Accounting": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Accounting",
+      "type": "object",
+      "description": "Represents accounting information for a completed job.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the accounting record."
+        },
+        "jobId": {
+          "type": "string",
+          "description": "Reference to Job. (Relationship: Job 1:1 Accounting)"
+        },
+        "costs": {
+          "type": "number",
+          "description": "Costs associated with the job."
+        },
+        "revenue": {
+          "type": "number",
+          "description": "Revenue generated by the job."
+        },
+        "dateCompleted": {
+          "type": "string",
+          "description": "Date when the job was completed.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "jobId",
+        "costs",
+        "revenue",
+        "dateCompleted"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/customers/{customerId}",
+        "definition": {
+          "entityName": "Customer",
+          "schema": {
+            "$ref": "#/backend/entities/Customer"
+          },
+          "description": "Stores customer data. CustomerId used for ownership.",
+          "params": [
+            {
+              "name": "customerId",
+              "description": "Unique identifier for the customer."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/customers/{customerId}/vehicles/{vehicleId}",
+        "definition": {
+          "entityName": "Vehicle",
+          "schema": {
+            "$ref": "#/backend/entities/Vehicle"
+          },
+          "description": "Stores vehicles owned by a specific customer. Includes denormalized 'customerId' for authorization independence.",
+          "params": [
+            {
+              "name": "customerId",
+              "description": "Unique identifier for the customer."
+            },
+            {
+              "name": "vehicleId",
+              "description": "Unique identifier for the vehicle."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}",
+        "definition": {
+          "entityName": "Job",
+          "schema": {
+            "$ref": "#/backend/entities/Job"
+          },
+          "description": "Stores jobs for a specific vehicle. Includes denormalized 'vehicleId' for authorization independence.",
+          "params": [
+            {
+              "name": "customerId",
+              "description": "Unique identifier for the customer."
+            },
+            {
+              "name": "vehicleId",
+              "description": "Unique identifier for the vehicle."
+            },
+            {
+              "name": "jobId",
+              "description": "Unique identifier for the job."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}/notes/{noteId}",
+        "definition": {
+          "entityName": "Note",
+          "schema": {
+            "$ref": "#/backend/entities/Note"
+          },
+          "description": "Stores notes related to a job. Includes denormalized 'jobId' for authorization independence.",
+          "params": [
+            {
+              "name": "customerId",
+              "description": "Unique identifier for the customer."
+            },
+            {
+              "name": "vehicleId",
+              "description": "Unique identifier for the vehicle."
+            },
+            {
+              "name": "jobId",
+              "description": "Unique identifier for the job."
+            },
+            {
+              "name": "noteId",
+              "description": "Unique identifier for the note."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}/accounting/{accountingId}",
+        "definition": {
+          "entityName": "Accounting",
+          "schema": {
+            "$ref": "#/backend/entities/Accounting"
+          },
+          "description": "Stores accounting data for a job. Includes denormalized 'jobId' for authorization independence.",
+          "params": [
+            {
+              "name": "customerId",
+              "description": "Unique identifier for the customer."
+            },
+            {
+              "name": "vehicleId",
+              "description": "Unique identifier for the vehicle."
+            },
+            {
+              "name": "jobId",
+              "description": "Unique identifier for the job."
+            },
+            {
+              "name": "accountingId",
+              "description": "Unique identifier for the accounting record."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to support the 5280 Auto application, focusing on customer and vehicle management, job tracking, and accounting. The structure prioritizes Authorization Independence and follows a hierarchical path-based ownership model where appropriate. Customers are stored at the root level. Vehicles are stored as a subcollection of Customers, Jobs as a subcollection of Vehicles, Notes as a subcollection of Jobs, and Accounting as a subcollection of Jobs. This enables easy querying and management of related data. This design enforces Authorization Independence; all child collections can be secured without `get()` calls to parent documents.\n\n**Authorization Independence:** The design avoids hierarchical authorization dependencies. For example, security rules for the `vehicles` subcollection do not need to `get()` data from the parent `/customers/{customerId}` document to validate access. The `customerId` is explicitly part of the `Vehicle` document. Similarly, `vehicleId` is included in the `Job` document, ensuring each document contains the necessary context for authorization, which eliminates the need for complex `get()` calls in security rules.\n\n**QAPs (Rules are not Filters):** This structure facilitates secure `list` operations (QAPs) by using path-based ownership. Listing vehicles is done within the scope of a customer (`/customers/{customerId}/vehicles`). The rules can simply check `request.auth.uid == customerId` for listing vehicles, without needing to filter based on document content. The same applies to other collections.\n\n**Structure overview:**\n\n*   `/customers/{customerId}`: Stores customer data.\n*   `/customers/{customerId}/vehicles/{vehicleId}`: Stores vehicles owned by a specific customer.\n*   `/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}`: Stores jobs for a specific vehicle.\n*   `/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}/notes/{noteId}`: Stores notes related to a job.\n*   `/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}/accounting/{accountingId}`: Stores accounting data for a job."
+  }
+}
