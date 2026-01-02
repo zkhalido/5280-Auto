@@ -30,7 +30,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import NoteSummary from "../jobs/[id]/_components/note-summary";
 import { Textarea } from "@/components/ui/textarea";
 
-type SortableJobKeys = keyof Job | 'customerName';
+type SortableJobKeys = keyof Job | 'customerName' | 'totalCost';
 
 export default function AccountingPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -63,6 +63,9 @@ export default function AccountingPage() {
         if (sortConfig.key === 'customerName') {
           aValue = getCustomerName(a.customerId);
           bValue = getCustomerName(b.customerId);
+        } else if (sortConfig.key === 'totalCost') {
+            aValue = a.partsCost + a.laborCost;
+            bValue = b.partsCost + b.laborCost;
         } else {
           aValue = a[sortConfig.key as keyof Job];
           bValue = b[sortConfig.key as keyof Job];
@@ -91,7 +94,7 @@ export default function AccountingPage() {
 
   const jobsToShow = sortedJobs.filter(job => job.status !== 'Cancelled');
   const completedJobs = jobs.filter(job => job.status === 'Completed');
-  const totalRevenue = completedJobs.reduce((acc, job) => acc + job.cost, 0);
+  const totalRevenue = completedJobs.reduce((acc, job) => acc + job.partsCost + job.laborCost, 0);
 
 
   const getStatusVariant = (
@@ -205,7 +208,7 @@ export default function AccountingPage() {
                   </Button>
                 </TableHead>
                 <TableHead className="text-right">
-                  <Button variant="ghost" onClick={() => requestSort('cost')}>
+                  <Button variant="ghost" onClick={() => requestSort('totalCost')}>
                     Amount
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
@@ -215,6 +218,7 @@ export default function AccountingPage() {
             <TableBody>
               {jobsToShow.map((job) => {
                 const isOpen = openRow === job.id;
+                const totalCost = job.partsCost + job.laborCost;
                 return (
                   <React.Fragment key={job.id}>
                     <TableRow onClick={() => setOpenRow(isOpen ? null : job.id)} className="cursor-pointer">
@@ -235,7 +239,7 @@ export default function AccountingPage() {
                           {job.status}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-right">${job.cost.toFixed(2)}</TableCell>
+                      <TableCell className="text-right">${totalCost.toFixed(2)}</TableCell>
                     </TableRow>
                     <Collapsible asChild open={isOpen}>
                       <CollapsibleContent asChild>

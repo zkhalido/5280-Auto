@@ -24,7 +24,8 @@ const jobs: Job[] = [
     assignedTechnician: 'Mike L.',
     technicianAvatarUrl: 'https://picsum.photos/seed/tech1/40/40',
     status: 'Pending Payment',
-    cost: 120.50,
+    partsCost: 45.50,
+    laborCost: 75.00,
     createdAt: '2024-06-15',
     notes: [
         { id: 'note_1', author: 'Mike L.', note: 'Customer reported a slight pull to the right. Alignment check recommended.', createdAt: '2024-06-15T10:00:00Z'},
@@ -40,7 +41,8 @@ const jobs: Job[] = [
     assignedTechnician: 'Sarah P.',
     technicianAvatarUrl: 'https://picsum.photos/seed/tech2/40/40',
     status: 'In Progress',
-    cost: 450.00,
+    partsCost: 200.00,
+    laborCost: 250.00,
     createdAt: '2024-07-20',
     notes: [
         { id: 'note_3', author: 'Sarah P.', note: 'Front rotors are warped and need replacement. Waiting for customer approval.', createdAt: '2024-07-20T09:15:00Z'},
@@ -54,7 +56,8 @@ const jobs: Job[] = [
     assignedTechnician: 'Tom H.',
     technicianAvatarUrl: 'https://picsum.photos/seed/tech3/40/40',
     status: 'Waiting for Parts',
-    cost: 75.00,
+    partsCost: 0,
+    laborCost: 75.00,
     createdAt: '2024-07-22',
     notes: [
         { id: 'note_4', author: 'Front Desk', note: 'Vehicle dropped off after hours. Keys in drop box.', createdAt: '2024-07-21T19:00:00Z'},
@@ -70,7 +73,8 @@ const jobs: Job[] = [
     assignedTechnician: 'Mike L.',
     technicianAvatarUrl: 'https://picsum.photos/seed/tech1/40/40',
     status: 'Completed',
-    cost: 50.00,
+    partsCost: 0.00,
+    laborCost: 50.00,
     createdAt: '2024-05-10',
     notes: []
   },
@@ -82,7 +86,8 @@ const jobs: Job[] = [
     assignedTechnician: 'Sarah P.',
     technicianAvatarUrl: 'https://picsum.photos/seed/tech2/40/40',
     status: 'Cancelled',
-    cost: 0.00,
+    partsCost: 0.00,
+    laborCost: 0.00,
     createdAt: '2024-07-18',
     notes: [
         { id: 'note_5', author: 'Front Desk', note: 'Customer called to cancel, will reschedule next month.', createdAt: '2024-07-18T14:00:00Z'},

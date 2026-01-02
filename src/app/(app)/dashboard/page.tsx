@@ -32,7 +32,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Textarea } from '@/components/ui/textarea';
 import NoteSummary from '../jobs/[id]/_components/note-summary';
 
-type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName';
+type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
 
 export default function Dashboard() {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -82,7 +82,11 @@ export default function Dashboard() {
         } else if (sortConfig.key === 'vehicleName') {
           aValue = getJobDetails(a.id).vehicleName;
           bValue = getJobDetails(b.id).vehicleName;
-        } else {
+        } else if (sortConfig.key === 'totalCost') {
+          aValue = a.partsCost + a.laborCost;
+          bValue = b.partsCost + b.laborCost;
+        }
+         else {
           aValue = a[sortConfig.key as keyof Job];
           bValue = b[sortConfig.key as keyof Job];
         }
@@ -111,7 +115,7 @@ export default function Dashboard() {
   const completedJobs = jobs.filter(j => j.status === 'Completed').length;
   const totalRevenue = jobs
     .filter(j => j.status === 'Completed')
-    .reduce((acc, job) => acc + job.cost, 0);
+    .reduce((acc, job) => acc + job.partsCost + job.laborCost, 0);
 
   const getStatusVariant = (
     status: Job['status']
@@ -260,7 +264,7 @@ export default function Dashboard() {
                       </Button>
                     </TableHead>
                     <TableHead className="text-right">
-                      <Button variant="ghost" onClick={() => requestSort('cost')}>
+                      <Button variant="ghost" onClick={() => requestSort('totalCost')}>
                         Cost
                         <ArrowUpDown className="ml-2 h-4 w-4" />
                       </Button>
@@ -274,6 +278,7 @@ export default function Dashboard() {
                   {sortedJobs.map(job => {
                     const { customerName, vehicleName } = getJobDetails(job.id);
                     const isOpen = openRow === job.id;
+                    const totalCost = job.partsCost + job.laborCost;
                     return (
                       <React.Fragment key={job.id}>
                         <TableRow onClick={() => setOpenRow(isOpen ? null : job.id)} className="cursor-pointer">
@@ -302,7 +307,7 @@ export default function Dashboard() {
                           </TableCell>
                           <TableCell>{new Date(job.createdAt).toLocaleDateString()}</TableCell>
                           <TableCell className="text-right">
-                            ${job.cost.toLocaleString()}
+                            ${totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </TableCell>
                           <TableCell className="flex justify-end space-x-1">
                             <Button

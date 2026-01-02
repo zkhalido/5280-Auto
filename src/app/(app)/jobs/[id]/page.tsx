@@ -77,9 +77,12 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
       case 'In Progress': return 'secondary';
       case 'Cancelled': return 'destructive';
       case 'Waiting for Parts': return 'warning';
+      case 'Pending Payment': return 'pending';
       default: return 'default';
     }
   };
+
+  const totalCost = job.partsCost + job.laborCost;
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -115,6 +118,21 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                       </Avatar>
                       <span>{job.assignedTechnician}</span>
                     </div>
+                  </div>
+                </div>
+                 <Separator />
+                 <div className="grid grid-cols-3 gap-4">
+                  <div className="grid gap-3">
+                    <div className="font-semibold">Parts Cost</div>
+                    <p className="text-sm text-muted-foreground">${job.partsCost.toFixed(2)}</p>
+                  </div>
+                  <div className="grid gap-3">
+                    <div className="font-semibold">Labor Cost</div>
+                    <p className="text-sm text-muted-foreground">${job.laborCost.toFixed(2)}</p>
+                  </div>
+                  <div className="grid gap-3">
+                    <div className="font-semibold">Total Cost</div>
+                    <p className="text-sm font-bold">${totalCost.toFixed(2)}</p>
                   </div>
                 </div>
               </div>
