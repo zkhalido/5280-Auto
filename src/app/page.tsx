@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 import { getJobs, getCustomers, getVehicles } from "@/lib/data";
 import { DollarSign, Wrench, CheckCircle } from "lucide-react";
 import Link from 'next/link';
@@ -37,9 +38,19 @@ export default async function Dashboard() {
     };
   };
 
+  const getStatusVariant = (status: 'Pending' | 'In Progress' | 'Completed' | 'Cancelled') => {
+    switch (status) {
+      case 'Completed': return 'default';
+      case 'In Progress': return 'secondary';
+      case 'Pending': return 'outline';
+      case 'Cancelled': return 'destructive';
+      default: return 'default';
+    }
+  };
+
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-      <h2 className="text-3xl font-bold tracking-tight font-headline">Dashboard</h2>
+      <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -76,8 +87,8 @@ export default async function Dashboard() {
       <div className="grid gap-4">
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Recent Jobs</CardTitle>
-            <CardDescription>A list of the most recent jobs.</CardDescription>
+            <CardTitle>All Jobs</CardTitle>
+            <CardDescription>A list of all jobs and their status.</CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
@@ -85,11 +96,12 @@ export default async function Dashboard() {
                 <TableRow>
                   <TableHead>Customer</TableHead>
                   <TableHead>Vehicle</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead className="text-right">Cost</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {jobs.slice(0, 5).map((job) => {
+                {jobs.map((job) => {
                   const { customerName, vehicleName } = getJobDetails(job.id);
                   return (
                     <TableRow key={job.id}>
@@ -97,6 +109,9 @@ export default async function Dashboard() {
                         <Link href={`/jobs/${job.id}`} className="font-medium hover:underline">{customerName}</Link>
                       </TableCell>
                       <TableCell>{vehicleName}</TableCell>
+                      <TableCell>
+                        <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
+                      </TableCell>
                       <TableCell className="text-right">${job.cost.toLocaleString()}</TableCell>
                     </TableRow>
                   );
