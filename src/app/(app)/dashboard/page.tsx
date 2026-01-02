@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   Card,
   CardContent,
@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/collapsible';
 import { Badge } from '@/components/ui/badge';
 import { getJobs, getCustomers, getVehicles } from '@/lib/data';
-import { DollarSign, Wrench, CheckCircle, Trash2, FilePenLine, ChevronDown } from 'lucide-react';
+import { DollarSign, Wrench, CheckCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import type { Job, Customer, Vehicle, JobNote } from '@/lib/types';
@@ -32,6 +32,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Textarea } from '@/components/ui/textarea';
 import NoteSummary from '../jobs/[id]/_components/note-summary';
 
+type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName';
+
 export default function Dashboard() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -40,6 +42,7 @@ export default function Dashboard() {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [newNote, setNewNote] = useState('');
+  const [sortConfig, setSortConfig] = useState<{ key: SortableJobKeys; direction: 'ascending' | 'descending' } | null>({ key: 'createdAt', direction: 'descending' });
 
   useEffect(() => {
     async function fetchData() {
@@ -55,12 +58,6 @@ export default function Dashboard() {
     fetchData();
   }, []);
 
-  const jobsInProgress = jobs.filter(j => j.status === 'In Progress').length;
-  const completedJobs = jobs.filter(j => j.status === 'Completed').length;
-  const totalRevenue = jobs
-    .filter(j => j.status === 'Completed')
-    .reduce((acc, job) => acc + job.cost, 0);
-
   const getJobDetails = (jobId: string) => {
     const job = jobs.find(j => j.id === jobId);
     if (!job) return { customerName: 'N/A', vehicleName: 'N/A' };
@@ -71,6 +68,50 @@ export default function Dashboard() {
       vehicleName: vehicle ? `${vehicle.make} ${vehicle.model}` : 'N/A',
     };
   };
+
+  const sortedJobs = useMemo(() => {
+    let sortableItems = [...jobs];
+    if (sortConfig !== null) {
+      sortableItems.sort((a, b) => {
+        let aValue: any;
+        let bValue: any;
+
+        if (sortConfig.key === 'customerName') {
+          aValue = getJobDetails(a.id).customerName;
+          bValue = getJobDetails(b.id).customerName;
+        } else if (sortConfig.key === 'vehicleName') {
+          aValue = getJobDetails(a.id).vehicleName;
+          bValue = getJobDetails(b.id).vehicleName;
+        } else {
+          aValue = a[sortConfig.key as keyof Job];
+          bValue = b[sortConfig.key as keyof Job];
+        }
+        
+        if (aValue < bValue) {
+          return sortConfig.direction === 'ascending' ? -1 : 1;
+        }
+        if (aValue > bValue) {
+          return sortConfig.direction === 'ascending' ? 1 : -1;
+        }
+        return 0;
+      });
+    }
+    return sortableItems;
+  }, [jobs, customers, vehicles, sortConfig]);
+
+  const requestSort = (key: SortableJobKeys) => {
+    let direction: 'ascending' | 'descending' = 'ascending';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
+      direction = 'descending';
+    }
+    setSortConfig({ key, direction });
+  };
+
+  const jobsInProgress = jobs.filter(j => j.status === 'In Progress').length;
+  const completedJobs = jobs.filter(j => j.status === 'Completed').length;
+  const totalRevenue = jobs
+    .filter(j => j.status === 'Completed')
+    .reduce((acc, job) => acc + job.cost, 0);
 
   const getStatusVariant = (
     status: Job['status']
@@ -192,74 +233,102 @@ export default function Dashboard() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-[48px]"></TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead>Vehicle</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Cost</TableHead>
+                    <TableHead>
+                      <Button variant="ghost" onClick={() => requestSort('customerName')}>
+                        Customer
+                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                      </Button>
+                    </TableHead>
+                    <TableHead>
+                      <Button variant="ghost" onClick={() => requestSort('vehicleName')}>
+                        Vehicle
+                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                      </Button>
+                    </TableHead>
+                    <TableHead>
+                      <Button variant="ghost" onClick={() => requestSort('status')}>
+                        Status
+                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                      </Button>
+                    </TableHead>
+                    <TableHead>
+                       <Button variant="ghost" onClick={() => requestSort('createdAt')}>
+                        Date
+                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                      </Button>
+                    </TableHead>
+                    <TableHead className="text-right">
+                      <Button variant="ghost" onClick={() => requestSort('cost')}>
+                        Cost
+                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                      </Button>
+                    </TableHead>
                     <TableHead className="w-[100px] text-right">
                       Actions
                     </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {jobs.map(job => {
+                  {sortedJobs.map(job => {
                     const { customerName, vehicleName } = getJobDetails(job.id);
                     const isOpen = openRow === job.id;
                     return (
-                      <Collapsible asChild key={job.id} open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
-                        <React.Fragment>
-                          <TableRow>
-                            <TableCell>
-                              <CollapsibleTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                  <ChevronDown
-                                    className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
-                                  />
-                                  <span className="sr-only">Toggle notes</span>
-                                </Button>
-                              </CollapsibleTrigger>
-                            </TableCell>
-                            <TableCell>
-                              <Link
-                                href={`/jobs/${job.id}`}
-                                className="font-medium hover:underline"
-                              >
-                                {customerName}
-                              </Link>
-                            </TableCell>
-                            <TableCell>{vehicleName}</TableCell>
-                            <TableCell>
-                              <Badge variant={getStatusVariant(job.status)}>
-                                {job.status}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-right">
-                              ${job.cost.toLocaleString()}
-                            </TableCell>
-                            <TableCell className="flex justify-end space-x-1">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => handleEditClick(job)}
-                                className="h-8 w-8"
-                              >
-                                <FilePenLine className="h-4 w-4" />
-                                <span className="sr-only">Edit job</span>
+                      <React.Fragment key={job.id}>
+                        <TableRow onClick={() => setOpenRow(isOpen ? null : job.id)} className="cursor-pointer">
+                          <TableCell>
+                            <CollapsibleTrigger asChild>
+                              <Button variant="ghost" size="icon">
+                                <ChevronDown
+                                  className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
+                                />
+                                <span className="sr-only">Toggle notes</span>
                               </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => handleDeleteJob(job.id)}
-                                className="text-destructive hover:text-destructive h-8 w-8"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                                <span className="sr-only">Delete job</span>
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                           <CollapsibleContent asChild>
+                            </CollapsibleTrigger>
+                          </TableCell>
+                          <TableCell>
+                            <Link
+                              href={`/jobs/${job.id}`}
+                              className="font-medium hover:underline"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              {customerName}
+                            </Link>
+                          </TableCell>
+                          <TableCell>{vehicleName}</TableCell>
+                          <TableCell>
+                            <Badge variant={getStatusVariant(job.status)}>
+                              {job.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>{new Date(job.createdAt).toLocaleDateString()}</TableCell>
+                          <TableCell className="text-right">
+                            ${job.cost.toLocaleString()}
+                          </TableCell>
+                          <TableCell className="flex justify-end space-x-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={(e) => { e.stopPropagation(); handleEditClick(job); }}
+                              className="h-8 w-8"
+                            >
+                              <FilePenLine className="h-4 w-4" />
+                              <span className="sr-only">Edit job</span>
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={(e) => { e.stopPropagation(); handleDeleteJob(job.id); }}
+                              className="text-destructive hover:text-destructive h-8 w-8"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              <span className="sr-only">Delete job</span>
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                         <Collapsible asChild open={isOpen}>
+                          <CollapsibleContent asChild>
                             <tr>
-                              <TableCell colSpan={6} className="p-0">
+                              <TableCell colSpan={7} className="p-0">
                                 <div className="p-4 bg-muted/50">
                                   <div className="flex justify-between items-center mb-2">
                                     <h4 className="font-semibold">Job Notes</h4>
@@ -288,15 +357,16 @@ export default function Dashboard() {
                                         placeholder="Add a new note..."
                                         value={openRow === job.id ? newNote : ''}
                                         onChange={(e) => setNewNote(e.target.value)}
+                                        onClick={(e) => e.stopPropagation()}
                                       />
-                                      <Button onClick={() => handleAddNote(job.id)} size="sm" className="self-start">Add Note</Button>
+                                      <Button onClick={(e) => { e.stopPropagation(); handleAddNote(job.id); }} size="sm" className="self-start">Add Note</Button>
                                   </div>
                                 </div>
                               </TableCell>
                             </tr>
                           </CollapsibleContent>
-                        </React.Fragment>
-                      </Collapsible>
+                        </Collapsible>
+                      </React.Fragment>
                     );
                   })}
                 </TableBody>

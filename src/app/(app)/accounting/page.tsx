@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Card,
   CardContent,
@@ -21,7 +21,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { getJobs, getCustomers } from "@/lib/data";
-import { DollarSign, FileText, ChevronDown, Sparkles } from "lucide-react";
+import { DollarSign, FileText, ChevronDown, Sparkles, ArrowUpDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Job, JobNote } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -30,11 +30,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import NoteSummary from "../jobs/[id]/_components/note-summary";
 import { Textarea } from "@/components/ui/textarea";
 
+type SortableJobKeys = keyof Job | 'customerName';
+
 export default function AccountingPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [customers, setCustomers] = useState<any[]>([]);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [newNote, setNewNote] = useState('');
+  const [sortConfig, setSortConfig] = useState<{ key: SortableJobKeys; direction: 'ascending' | 'descending' } | null>({ key: 'createdAt', direction: 'descending' });
 
   useEffect(() => {
     async function fetchData() {
@@ -46,13 +49,50 @@ export default function AccountingPage() {
     fetchData();
   }, []);
   
-  const jobsToShow = jobs.filter(job => job.status !== 'Cancelled');
-  const completedJobs = jobs.filter(job => job.status === 'Completed');
-  const totalRevenue = completedJobs.reduce((acc, job) => acc + job.cost, 0);
-
   const getCustomerName = (customerId: string) => {
     return customers.find(c => c.id === customerId)?.name || 'N/A';
   };
+
+  const sortedJobs = useMemo(() => {
+    let sortableItems = [...jobs];
+    if (sortConfig !== null) {
+      sortableItems.sort((a, b) => {
+        let aValue: any;
+        let bValue: any;
+
+        if (sortConfig.key === 'customerName') {
+          aValue = getCustomerName(a.customerId);
+          bValue = getCustomerName(b.customerId);
+        } else {
+          aValue = a[sortConfig.key as keyof Job];
+          bValue = b[sortConfig.key as keyof Job];
+        }
+
+        if (aValue < bValue) {
+          return sortConfig.direction === 'ascending' ? -1 : 1;
+        }
+        if (aValue > bValue) {
+          return sortConfig.direction === 'ascending' ? 1 : -1;
+        }
+        return 0;
+      });
+    }
+    return sortableItems;
+  }, [jobs, customers, sortConfig]);
+
+  const requestSort = (key: SortableJobKeys) => {
+    let direction: 'ascending' | 'descending' = 'ascending';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
+      direction = 'descending';
+    }
+    setSortConfig({ key, direction });
+  };
+
+
+  const jobsToShow = sortedJobs.filter(job => job.status !== 'Cancelled');
+  const completedJobs = jobs.filter(job => job.status === 'Completed');
+  const totalRevenue = completedJobs.reduce((acc, job) => acc + job.cost, 0);
+
 
   const getStatusVariant = (
     status: Job['status']
@@ -132,42 +172,72 @@ export default function AccountingPage() {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[48px]"></TableHead>
-                <TableHead>Job ID</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead className="hidden md:table-cell">Service</TableHead>
-                <TableHead className="hidden md:table-cell">Date</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
+                <TableHead>
+                  <Button variant="ghost" onClick={() => requestSort('id')}>
+                    Job ID
+                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </TableHead>
+                <TableHead>
+                  <Button variant="ghost" onClick={() => requestSort('customerName')}>
+                    Customer
+                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </TableHead>
+                <TableHead className="hidden md:table-cell">
+                   <Button variant="ghost" onClick={() => requestSort('description')}>
+                    Service
+                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </TableHead>
+                <TableHead className="hidden md:table-cell">
+                   <Button variant="ghost" onClick={() => requestSort('createdAt')}>
+                    Date
+                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </TableHead>
+                <TableHead>
+                   <Button variant="ghost" onClick={() => requestSort('status')}>
+                    Status
+                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </TableHead>
+                <TableHead className="text-right">
+                  <Button variant="ghost" onClick={() => requestSort('cost')}>
+                    Amount
+                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {jobsToShow.map((job) => {
                 const isOpen = openRow === job.id;
                 return (
-                  <Collapsible asChild key={job.id} open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
-                    <React.Fragment>
-                      <TableRow>
-                        <TableCell>
-                          <CollapsibleTrigger asChild>
-                            <Button variant="ghost" size="icon">
-                              <ChevronDown
-                                className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
-                              />
-                              <span className="sr-only">Toggle notes</span>
-                            </Button>
-                          </CollapsibleTrigger>
-                        </TableCell>
-                        <TableCell className="font-medium">{job.id.split('_')[1]}</TableCell>
-                        <TableCell>{getCustomerName(job.customerId)}</TableCell>
-                        <TableCell className="hidden md:table-cell">{job.description}</TableCell>
-                        <TableCell className="hidden md:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
-                        <TableCell>
-                          <Badge variant={getStatusVariant(job.status)}>
-                            {job.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">${job.cost.toFixed(2)}</TableCell>
-                      </TableRow>
+                  <React.Fragment key={job.id}>
+                    <TableRow onClick={() => setOpenRow(isOpen ? null : job.id)} className="cursor-pointer">
+                      <TableCell>
+                        <CollapsibleTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <ChevronDown
+                              className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
+                            />
+                            <span className="sr-only">Toggle notes</span>
+                          </Button>
+                        </CollapsibleTrigger>
+                      </TableCell>
+                      <TableCell className="font-medium">{job.id.split('_')[1]}</TableCell>
+                      <TableCell>{getCustomerName(job.customerId)}</TableCell>
+                      <TableCell className="hidden md:table-cell">{job.description}</TableCell>
+                      <TableCell className="hidden md:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell>
+                        <Badge variant={getStatusVariant(job.status)}>
+                          {job.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">${job.cost.toFixed(2)}</TableCell>
+                    </TableRow>
+                    <Collapsible asChild open={isOpen}>
                       <CollapsibleContent asChild>
                         <tr>
                           <TableCell colSpan={7} className="p-0">
@@ -206,8 +276,8 @@ export default function AccountingPage() {
                           </TableCell>
                         </tr>
                       </CollapsibleContent>
-                    </React.Fragment>
-                  </Collapsible>
+                    </Collapsible>
+                  </React.Fragment>
                 )
               })}
             </TableBody>
