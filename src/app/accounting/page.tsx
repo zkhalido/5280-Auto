@@ -73,7 +73,7 @@ export default async function AccountingPage() {
             <TableBody>
               {completedJobs.map((job) => (
                 <TableRow key={job.id}>
-                  <TableCell className="font-medium">{job.id}</TableCell>
+                  <TableCell className="font-medium">{job.id.split('_')[1]}</TableCell>
                   <TableCell>{getCustomerName(job.customerId)}</TableCell>
                   <TableCell className="hidden md:table-cell">{job.description}</TableCell>
                   <TableCell className="hidden md:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
