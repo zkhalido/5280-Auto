@@ -47,6 +47,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             <SidebarMenuItem key={item.href} className="px-2">
                                 <SidebarMenuButton
                                     asChild
+                                    variant="destructive"
                                     isActive={pathname.startsWith(item.href) && (item.href !== '/dashboard' || pathname === '/dashboard')}
                                     className="h-11 justify-start"
                                 >
