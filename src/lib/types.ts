@@ -13,7 +13,7 @@ export type Vehicle = {
   model: string;
   year: number;
   vin: string;
-  ownerId: string;
+  customerId: string;
   serviceHistory: { date: string; service: string; cost: number }[];
 };
 

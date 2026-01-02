@@ -20,41 +20,37 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import { getJobs, getCustomers } from "@/lib/data";
+import { getJobsCollection, getCustomersCollection, addNoteToJob } from "@/lib/data";
 import { DollarSign, FileText, ChevronDown, Sparkles, ArrowUpDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { Job, JobNote } from "@/lib/types";
+import type { Job, JobNote, Customer } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import NoteSummary from "../jobs/[id]/_components/note-summary";
 import { Textarea } from "@/components/ui/textarea";
+import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 
 type SortableJobKeys = keyof Job | 'customerName' | 'totalCost';
 
 export default function AccountingPage() {
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [customers, setCustomers] = useState<any[]>([]);
+  const db = useFirestore();
+  const jobsCollection = useMemoFirebase(() => db ? getJobsCollection(db) : null, [db]);
+  const customersCollection = useMemoFirebase(() => db ? getCustomersCollection(db) : null, [db]);
+  
+  const { data: jobs, isLoading: jobsLoading } = useCollection<Job>(jobsCollection);
+  const { data: customers, isLoading: customersLoading } = useCollection<Customer>(customersCollection);
+
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [newNote, setNewNote] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: SortableJobKeys; direction: 'ascending' | 'descending' } | null>({ key: 'createdAt', direction: 'descending' });
 
-  useEffect(() => {
-    async function fetchData() {
-      const jobsData = await getJobs();
-      const customersData = await getCustomers();
-      setJobs(jobsData);
-      setCustomers(customersData);
-    }
-    fetchData();
-  }, []);
-  
   const getCustomerName = (customerId: string) => {
-    return customers.find(c => c.id === customerId)?.name || 'N/A';
+    return customers?.find(c => c.id === customerId)?.name || 'N/A';
   };
 
   const sortedJobs = useMemo(() => {
-    let sortableItems = [...jobs];
+    let sortableItems = [...(jobs || [])];
     if (sortConfig !== null) {
       sortableItems.sort((a, b) => {
         let aValue: any;
@@ -93,7 +89,7 @@ export default function AccountingPage() {
 
 
   const jobsToShow = sortedJobs.filter(job => job.status !== 'Cancelled');
-  const completedJobs = jobs.filter(job => job.status === 'Completed');
+  const completedJobs = jobs?.filter(job => job.status === 'Completed') || [];
   const totalRevenue = completedJobs.reduce((acc, job) => acc + job.partsCost + job.laborCost, 0);
 
 
@@ -117,7 +113,10 @@ export default function AccountingPage() {
   };
 
   const handleAddNote = (jobId: string) => {
-    if (!newNote.trim()) return;
+    if (!newNote.trim() || !db) return;
+
+    const job = jobs?.find(j => j.id === jobId);
+    if (!job) return;
 
     const noteToAdd: JobNote = {
       id: `note_${Date.now()}`,
@@ -125,20 +124,13 @@ export default function AccountingPage() {
       note: newNote,
       createdAt: new Date().toISOString(),
     };
-
-    const updatedJobs = jobs.map(j => {
-      if (j.id === jobId) {
-        return {
-          ...j,
-          notes: [...j.notes, noteToAdd],
-        };
-      }
-      return j;
-    });
-
-    setJobs(updatedJobs);
+    
+    const updatedNotes = [...job.notes, noteToAdd];
+    addNoteToJob(db, jobId, updatedNotes);
     setNewNote('');
   };
+
+  const isLoading = jobsLoading || customersLoading;
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -216,34 +208,37 @@ export default function AccountingPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {jobsToShow.map((job) => {
+              {isLoading && <TableRow><TableCell colSpan={7} className="text-center">Loading...</TableCell></TableRow>}
+              {!isLoading && jobsToShow.map((job) => {
                 const isOpen = openRow === job.id;
                 const totalCost = job.partsCost + job.laborCost;
                 return (
-                  <React.Fragment key={job.id}>
-                    <TableRow onClick={() => setOpenRow(isOpen ? null : job.id)} className="cursor-pointer">
-                      <TableCell>
-                        <Button variant="ghost" size="icon">
-                          <ChevronDown
-                            className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
-                          />
-                          <span className="sr-only">Toggle notes</span>
-                        </Button>
-                      </TableCell>
-                      <TableCell className="font-medium">{job.id.split('_')[1]}</TableCell>
-                      <TableCell>{getCustomerName(job.customerId)}</TableCell>
-                      <TableCell className="hidden md:table-cell">{job.description}</TableCell>
-                      <TableCell className="hidden md:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
-                      <TableCell>
-                        <Badge variant={getStatusVariant(job.status)}>
-                          {job.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">${totalCost.toFixed(2)}</TableCell>
-                    </TableRow>
-                    <Collapsible asChild open={isOpen}>
+                  <Collapsible asChild key={job.id} open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
+                    <>
+                      <TableRow className="cursor-pointer">
+                        <TableCell>
+                          <CollapsibleTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <ChevronDown
+                                className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
+                              />
+                              <span className="sr-only">Toggle notes</span>
+                            </Button>
+                          </CollapsibleTrigger>
+                        </TableCell>
+                        <TableCell className="font-medium">{job.id.substring(0, 7)}</TableCell>
+                        <TableCell>{getCustomerName(job.customerId)}</TableCell>
+                        <TableCell className="hidden md:table-cell">{job.description}</TableCell>
+                        <TableCell className="hidden md:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
+                        <TableCell>
+                          <Badge variant={getStatusVariant(job.status)}>
+                            {job.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">${totalCost.toFixed(2)}</TableCell>
+                      </TableRow>
                       <CollapsibleContent asChild>
-                        <tr>
+                        <TableRow>
                           <TableCell colSpan={7} className="p-0">
                             <div className="p-4 bg-muted/50">
                                 <div className="flex justify-between items-center mb-2">
@@ -278,10 +273,10 @@ export default function AccountingPage() {
                                 </div>
                             </div>
                           </TableCell>
-                        </tr>
+                        </TableRow>
                       </CollapsibleContent>
-                    </Collapsible>
-                  </React.Fragment>
+                    </>
+                  </Collapsible>
                 )
               })}
             </TableBody>

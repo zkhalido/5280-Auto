@@ -17,30 +17,31 @@ import {
 } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { getCustomers } from '@/lib/data';
+import { getCustomers, deleteCustomer, addCustomer } from '@/lib/data';
 import { PlusCircle, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import type { Customer } from '@/lib/types';
 import { AddCustomerForm } from './_components/add-customer-form';
+import { useFirestore, useCollection } from '@/firebase';
+import { getCustomersCollection } from '@/lib/data';
 
 export default function CustomersPage() {
-  const [customers, setCustomers] = useState<Customer[]>([]);
+  const db = useFirestore();
+  const customersCollection = useMemoFirebase(() => db ? getCustomersCollection(db) : null, [db]);
+  const { data: customers, isLoading } = useCollection<Customer>(customersCollection);
+  
   const [isAddModalOpen, setAddModalOpen] = useState(false);
 
-  useEffect(() => {
-    async function fetchData() {
-      const data = await getCustomers();
-      setCustomers(data);
-    }
-    fetchData();
-  }, []);
-
   const handleDeleteCustomer = (customerId: string) => {
-    setCustomers(customers.filter(customer => customer.id !== customerId));
+    if (db) {
+        deleteCustomer(db, customerId);
+    }
   };
   
-  const handleAddCustomer = (newCustomer: Customer) => {
-    setCustomers(prevCustomers => [newCustomer, ...prevCustomers]);
+  const handleAddCustomer = (newCustomer: Omit<Customer, 'id'>) => {
+    if (db) {
+      addCustomer(db, newCustomer);
+    }
   };
 
   return (
@@ -76,7 +77,8 @@ export default function CustomersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {customers.map(customer => (
+                {isLoading && <TableRow><TableCell colSpan={5} className="text-center">Loading...</TableCell></TableRow>}
+                {!isLoading && customers?.map(customer => (
                   <TableRow key={customer.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">

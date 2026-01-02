@@ -21,7 +21,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { Badge } from '@/components/ui/badge';
-import { getJobs, getCustomers, getVehicles } from '@/lib/data';
+import { getJobsCollection, getCustomersCollection, getVehiclesCollection, updateJob, deleteJob, addNoteToJob } from '@/lib/data';
 import { DollarSign, Wrench, CheckCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -31,38 +31,31 @@ import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Textarea } from '@/components/ui/textarea';
 import NoteSummary from '../jobs/[id]/_components/note-summary';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 
 type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
 
 export default function Dashboard() {
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const db = useFirestore();
+  const jobsCollection = useMemoFirebase(() => db ? getJobsCollection(db) : null, [db]);
+  const customersCollection = useMemoFirebase(() => db ? getCustomersCollection(db) : null, [db]);
+  const vehiclesCollection = useMemoFirebase(() => db ? getVehiclesCollection(db) : null, [db]);
+
+  const { data: jobs, isLoading: jobsLoading } = useCollection<Job>(jobsCollection);
+  const { data: customers, isLoading: customersLoading } = useCollection<Customer>(customersCollection);
+  const { data: vehicles, isLoading: vehiclesLoading } = useCollection<Vehicle>(vehiclesCollection);
+
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [newNote, setNewNote] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: SortableJobKeys; direction: 'ascending' | 'descending' } | null>({ key: 'createdAt', direction: 'descending' });
 
-  useEffect(() => {
-    async function fetchData() {
-      const [jobsData, customersData, vehiclesData] = await Promise.all([
-        getJobs(),
-        getCustomers(),
-        getVehicles(),
-      ]);
-      setJobs(jobsData);
-      setCustomers(customersData);
-      setVehicles(vehiclesData);
-    }
-    fetchData();
-  }, []);
-
   const getJobDetails = (jobId: string) => {
-    const job = jobs.find(j => j.id === jobId);
+    const job = jobs?.find(j => j.id === jobId);
     if (!job) return { customerName: 'N/A', vehicleName: 'N/A' };
-    const customer = customers.find(c => c.id === job.customerId);
-    const vehicle = vehicles.find(v => v.id === job.vehicleId);
+    const customer = customers?.find(c => c.id === job.customerId);
+    const vehicle = vehicles?.find(v => v.id === job.vehicleId);
     return {
       customerName: customer?.name || 'N/A',
       vehicleName: vehicle ? `${vehicle.make} ${vehicle.model}` : 'N/A',
@@ -70,7 +63,7 @@ export default function Dashboard() {
   };
 
   const sortedJobs = useMemo(() => {
-    let sortableItems = [...jobs];
+    let sortableItems = [...(jobs || [])];
     if (sortConfig !== null) {
       sortableItems.sort((a, b) => {
         let aValue: any;
@@ -111,11 +104,11 @@ export default function Dashboard() {
     setSortConfig({ key, direction });
   };
 
-  const jobsInProgress = jobs.filter(j => j.status === 'In Progress').length;
-  const completedJobs = jobs.filter(j => j.status === 'Completed').length;
+  const jobsInProgress = jobs?.filter(j => j.status === 'In Progress').length || 0;
+  const completedJobs = jobs?.filter(j => j.status === 'Completed').length || 0;
   const totalRevenue = jobs
-    .filter(j => j.status === 'Completed')
-    .reduce((acc, job) => acc + job.partsCost + job.laborCost, 0);
+    ?.filter(j => j.status === 'Completed')
+    .reduce((acc, job) => acc + job.partsCost + job.laborCost, 0) || 0;
 
   const getStatusVariant = (
     status: Job['status']
@@ -142,15 +135,23 @@ export default function Dashboard() {
   };
 
   const handleDeleteJob = (jobId: string) => {
-    setJobs(jobs.filter(job => job.id !== jobId));
+    if (db) {
+      deleteJob(db, jobId);
+    }
   };
   
   const handleUpdateJob = (updatedJob: Job) => {
-    setJobs(jobs.map(job => (job.id === updatedJob.id ? updatedJob : job)));
+    if (db) {
+      const { id, ...jobData } = updatedJob;
+      updateJob(db, id, jobData);
+    }
   };
 
   const handleAddNote = (jobId: string) => {
-    if (!newNote.trim()) return;
+    if (!newNote.trim() || !db) return;
+
+    const job = jobs?.find(j => j.id === jobId);
+    if (!job) return;
 
     const noteToAdd: JobNote = {
       id: `note_${Date.now()}`,
@@ -159,19 +160,12 @@ export default function Dashboard() {
       createdAt: new Date().toISOString(),
     };
 
-    const updatedJobs = jobs.map(j => {
-      if (j.id === jobId) {
-        return {
-          ...j,
-          notes: [...j.notes, noteToAdd],
-        };
-      }
-      return j;
-    });
-
-    setJobs(updatedJobs);
+    const updatedNotes = [...job.notes, noteToAdd];
+    addNoteToJob(db, jobId, updatedNotes);
     setNewNote('');
   };
+
+  const isLoading = jobsLoading || customersLoading || vehiclesLoading;
 
   return (
     <>
@@ -275,103 +269,106 @@ export default function Dashboard() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {sortedJobs.map(job => {
+                  {isLoading && <TableRow><TableCell colSpan={7} className="text-center">Loading...</TableCell></TableRow>}
+                  {!isLoading && sortedJobs.map(job => {
                     const { customerName, vehicleName } = getJobDetails(job.id);
                     const isOpen = openRow === job.id;
                     const totalCost = job.partsCost + job.laborCost;
                     return (
-                      <React.Fragment key={job.id}>
-                        <TableRow onClick={() => setOpenRow(isOpen ? null : job.id)} className="cursor-pointer">
-                          <TableCell>
-                            <Button variant="ghost" size="icon">
-                              <ChevronDown
-                                className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
-                              />
-                              <span className="sr-only">Toggle notes</span>
-                            </Button>
-                          </TableCell>
-                          <TableCell>
-                            <Link
-                              href={`/jobs/${job.id}`}
-                              className="font-medium hover:underline"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {customerName}
-                            </Link>
-                          </TableCell>
-                          <TableCell>{vehicleName}</TableCell>
-                          <TableCell>
-                            <Badge variant={getStatusVariant(job.status)}>
-                              {job.status}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>{new Date(job.createdAt).toLocaleDateString()}</TableCell>
-                          <TableCell className="text-right">
-                            ${totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </TableCell>
-                          <TableCell className="flex justify-end space-x-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => { e.stopPropagation(); handleEditClick(job); }}
-                              className="h-8 w-8"
-                            >
-                              <FilePenLine className="h-4 w-4" />
-                              <span className="sr-only">Edit job</span>
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => { e.stopPropagation(); handleDeleteJob(job.id); }}
-                              className="text-destructive hover:text-destructive h-8 w-8"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                              <span className="sr-only">Delete job</span>
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                         <Collapsible asChild open={isOpen}>
+                      <Collapsible asChild key={job.id} open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
+                        <>
+                          <TableRow className="cursor-pointer">
+                            <TableCell>
+                              <CollapsibleTrigger asChild>
+                                <Button variant="ghost" size="icon">
+                                  <ChevronDown
+                                    className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
+                                  />
+                                  <span className="sr-only">Toggle notes</span>
+                                </Button>
+                              </CollapsibleTrigger>
+                            </TableCell>
+                            <TableCell>
+                              <Link
+                                href={`/jobs/${job.id}`}
+                                className="font-medium hover:underline"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {customerName}
+                              </Link>
+                            </TableCell>
+                            <TableCell>{vehicleName}</TableCell>
+                            <TableCell>
+                              <Badge variant={getStatusVariant(job.status)}>
+                                {job.status}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>{new Date(job.createdAt).toLocaleDateString()}</TableCell>
+                            <TableCell className="text-right">
+                              ${totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </TableCell>
+                            <TableCell className="flex justify-end space-x-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={(e) => { e.stopPropagation(); handleEditClick(job); }}
+                                className="h-8 w-8"
+                              >
+                                <FilePenLine className="h-4 w-4" />
+                                <span className="sr-only">Edit job</span>
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={(e) => { e.stopPropagation(); handleDeleteJob(job.id); }}
+                                className="text-destructive hover:text-destructive h-8 w-8"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                                <span className="sr-only">Delete job</span>
+                              </Button>
+                            </TableCell>
+                          </TableRow>
                           <CollapsibleContent asChild>
-                            <tr>
-                              <TableCell colSpan={7} className="p-0">
-                                <div className="p-4 bg-muted/50">
-                                  <div className="flex justify-between items-center mb-2">
-                                    <h4 className="font-semibold">Job Notes</h4>
-                                    <NoteSummary notes={job.notes} />
-                                  </div>
-                                  {job.notes.length > 0 ? (
-                                    <div className="space-y-3 mb-4">
-                                      {job.notes.map((note) => (
-                                        <div key={note.id} className="flex items-start gap-3 text-sm">
-                                           <Avatar className="h-8 w-8">
-                                              <AvatarImage src={`https://picsum.photos/seed/${note.author}/32/32`} />
-                                              <AvatarFallback>{note.author.charAt(0)}</AvatarFallback>
-                                            </Avatar>
-                                          <div>
-                                            <p className="font-semibold">{note.author} <span className="text-xs text-muted-foreground font-normal">{new Date(note.createdAt).toLocaleString()}</span></p>
-                                            <p className="text-muted-foreground">{note.note}</p>
-                                          </div>
-                                        </div>
-                                      ))}
+                              <TableRow>
+                                <TableCell colSpan={7} className="p-0">
+                                  <div className="p-4 bg-muted/50">
+                                    <div className="flex justify-between items-center mb-2">
+                                      <h4 className="font-semibold">Job Notes</h4>
+                                      <NoteSummary notes={job.notes} />
                                     </div>
-                                  ) : (
-                                    <p className="text-sm text-muted-foreground mb-4">No notes for this job.</p>
-                                  )}
-                                  <div className="flex flex-col gap-2">
-                                      <Textarea
-                                        placeholder="Add a new note..."
-                                        value={openRow === job.id ? newNote : ''}
-                                        onChange={(e) => setNewNote(e.target.value)}
-                                        onClick={(e) => e.stopPropagation()}
-                                      />
-                                      <Button onClick={(e) => { e.stopPropagation(); handleAddNote(job.id); }} size="sm" className="self-start">Add Note</Button>
+                                    {job.notes.length > 0 ? (
+                                      <div className="space-y-3 mb-4">
+                                        {job.notes.map((note) => (
+                                          <div key={note.id} className="flex items-start gap-3 text-sm">
+                                            <Avatar className="h-8 w-8">
+                                                <AvatarImage src={`https://picsum.photos/seed/${note.author}/32/32`} />
+                                                <AvatarFallback>{note.author.charAt(0)}</AvatarFallback>
+                                              </Avatar>
+                                            <div>
+                                              <p className="font-semibold">{note.author} <span className="text-xs text-muted-foreground font-normal">{new Date(note.createdAt).toLocaleString()}</span></p>
+                                              <p className="text-muted-foreground">{note.note}</p>
+                                            </div>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <p className="text-sm text-muted-foreground mb-4">No notes for this job.</p>
+                                    )}
+                                    <div className="flex flex-col gap-2">
+                                        <Textarea
+                                          placeholder="Add a new note..."
+                                          value={openRow === job.id ? newNote : ''}
+                                          onChange={(e) => setNewNote(e.target.value)}
+                                          onClick={(e) => e.stopPropagation()}
+                                        />
+                                        <Button onClick={(e) => { e.stopPropagation(); handleAddNote(job.id); }} size="sm" className="self-start">Add Note</Button>
+                                    </div>
                                   </div>
-                                </div>
-                              </TableCell>
-                            </tr>
+                                </TableCell>
+                              </TableRow>
                           </CollapsibleContent>
-                        </Collapsible>
-                      </React.Fragment>
+                        </>
+                      </Collapsible>
                     );
                   })}
                 </TableBody>
@@ -385,8 +382,8 @@ export default function Dashboard() {
         onOpenChange={setEditModalOpen}
         onJobUpdated={handleUpdateJob}
         job={selectedJob}
-        customers={customers}
-        vehicles={vehicles}
+        customers={customers || []}
+        vehicles={vehicles || []}
       />
     </>
   );

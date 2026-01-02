@@ -1,10 +1,9 @@
-import { getJobs, getCustomers, getVehicle } from "@/lib/data";
+'use client';
+import { getJobsCollection, getCustomersCollection, getVehiclesCollection } from "@/lib/data";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import {
   Table,
@@ -19,13 +18,17 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Home } from "lucide-react";
 import type { Customer, Vehicle, Job } from "@/lib/types";
+import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 
-export default async function CustomerPortalPage() {
-  const allJobs = await getJobs();
-  const allCustomers = await getCustomers();
-  const allVehicles = await Promise.all(
-    allJobs.map(job => getVehicle(job.vehicleId))
-  ).then(vehicles => vehicles.filter((v): v is Vehicle => v !== undefined));
+export default function CustomerPortalPage() {
+  const db = useFirestore();
+  const jobsCollection = useMemoFirebase(() => db ? getJobsCollection(db) : null, [db]);
+  const customersCollection = useMemoFirebase(() => db ? getCustomersCollection(db) : null, [db]);
+  const vehiclesCollection = useMemoFirebase(() => db ? getVehiclesCollection(db) : null, [db]);
+
+  const { data: allJobs, isLoading: jobsLoading } = useCollection<Job>(jobsCollection);
+  const { data: allCustomers, isLoading: customersLoading } = useCollection<Customer>(customersCollection);
+  const { data: allVehicles, isLoading: vehiclesLoading } = useCollection<Vehicle>(vehiclesCollection);
 
   const getStatusVariant = (status: Job['status']): 'success' | 'secondary' | 'destructive' | 'warning' | 'pending' | 'default' => {
     switch (status) {
@@ -39,14 +42,16 @@ export default async function CustomerPortalPage() {
   };
 
   const getVehicleName = (vehicleId: string) => {
-    const vehicle = allVehicles.find(v => v.id === vehicleId);
+    const vehicle = allVehicles?.find(v => v.id === vehicleId);
     return vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : 'N/A';
   }
   
   const getCustomerName = (customerId: string) => {
-    const customer = allCustomers.find(c => c.id === customerId);
+    const customer = allCustomers?.find(c => c.id === customerId);
     return customer ? customer.name : 'N/A';
   }
+
+  const isLoading = jobsLoading || customersLoading || vehiclesLoading;
 
   return (
     <div className="flex justify-center bg-muted/40 p-4 sm:p-8 min-h-screen">
@@ -68,6 +73,7 @@ export default async function CustomerPortalPage() {
                 <Table>
                     <TableHeader>
                         <TableRow>
+                            <TableHead>Customer</TableHead>
                             <TableHead>Vehicle</TableHead>
                             <TableHead>Service</TableHead>
                             <TableHead>Date</TableHead>
@@ -75,8 +81,10 @@ export default async function CustomerPortalPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {allJobs.map(job => (
+                        {isLoading && <TableRow><TableCell colSpan={5} className="text-center">Loading...</TableCell></TableRow>}
+                        {!isLoading && allJobs?.map(job => (
                             <TableRow key={job.id}>
+                                <TableCell>{getCustomerName(job.customerId)}</TableCell>
                                 <TableCell className="font-medium">{getVehicleName(job.vehicleId)}</TableCell>
                                 <TableCell>{job.description}</TableCell>
                                 <TableCell>{new Date(job.createdAt).toLocaleDateString()}</TableCell>
@@ -87,7 +95,7 @@ export default async function CustomerPortalPage() {
                         ))}
                     </TableBody>
                 </Table>
-                {allJobs.length === 0 && (
+                {!isLoading && allJobs?.length === 0 && (
                     <p className="text-muted-foreground text-center p-8">There is no service history yet.</p>
                 )}
             </CardContent>

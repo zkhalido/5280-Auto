@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -21,30 +21,39 @@ import {
 import { Label } from '@/components/ui/label';
 import type { Customer, Vehicle, Job } from '@/lib/types';
 import { Textarea } from '@/components/ui/textarea';
+import { useFirestore } from '@/firebase';
+import { getVehiclesByCustomer } from '@/lib/data';
 
 type CreateJobFormProps = {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onJobCreated: (job: Job) => void;
+  onJobCreated: (job: Omit<Job, 'id'>) => void;
   customers: Customer[];
-  vehicles: Vehicle[];
+  vehicles: Vehicle[]; // Pass all vehicles, we will filter
 };
 
-export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers, vehicles }: CreateJobFormProps) {
+export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }: CreateJobFormProps) {
+  const db = useFirestore();
   const [selectedCustomer, setSelectedCustomer] = useState<string>('');
   const [selectedVehicle, setSelectedVehicle] = useState<string>('');
   const [description, setDescription] = useState('');
   const [partsCost, setPartsCost] = useState('');
   const [laborCost, setLaborCost] = useState('');
+  const [customerVehicles, setCustomerVehicles] = useState<Vehicle[]>([]);
 
-  const customerVehicles = vehicles.filter(v => v.ownerId === selectedCustomer);
+  useEffect(() => {
+    if (selectedCustomer && db) {
+      getVehiclesByCustomer(db, selectedCustomer).then(setCustomerVehicles);
+    } else {
+      setCustomerVehicles([]);
+    }
+  }, [selectedCustomer, db]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCustomer || !selectedVehicle || !description) return;
     
-    const newJob: Job = {
-        id: `job_${Date.now()}`,
+    const newJob: Omit<Job, 'id'> = {
         customerId: selectedCustomer,
         vehicleId: selectedVehicle,
         description,

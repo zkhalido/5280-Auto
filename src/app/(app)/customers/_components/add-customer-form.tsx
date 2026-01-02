@@ -17,7 +17,7 @@ import type { Customer } from '@/lib/types';
 type AddCustomerFormProps = {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onCustomerAdded: (customer: Customer) => void;
+  onCustomerAdded: (customer: Omit<Customer, 'id'>) => void;
 };
 
 export function AddCustomerForm({ isOpen, onOpenChange, onCustomerAdded }: AddCustomerFormProps) {
@@ -36,8 +36,7 @@ export function AddCustomerForm({ isOpen, onOpenChange, onCustomerAdded }: AddCu
     e.preventDefault();
     if (!name || !email) return;
     
-    const newCustomer: Customer = {
-        id: `cus_${Date.now()}`,
+    const newCustomer: Omit<Customer, 'id'> = {
         name,
         email,
         phone,

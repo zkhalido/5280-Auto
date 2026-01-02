@@ -1,6 +1,6 @@
 'use client';
 
-import { getJob, getCustomer, getVehicle } from "@/lib/data";
+import { getJobDoc, getCustomerDoc, getVehicleDoc, addNoteToJob } from "@/lib/data";
 import { notFound } from "next/navigation";
 import {
   Card,
@@ -18,7 +18,8 @@ import { Button } from "@/components/ui/button";
 import NoteSummary from "./_components/note-summary";
 import { User, Car, Wrench, Calendar, DollarSign } from "lucide-react";
 import type { Job, Customer, Vehicle, JobNote } from "@/lib/types";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
+import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 
 type JobDetailPageProps = {
   params: {
@@ -27,34 +28,34 @@ type JobDetailPageProps = {
 };
 
 export default function JobDetailPage({ params }: JobDetailPageProps) {
-  const [job, setJob] = useState<Job | null>(null);
-  const [customer, setCustomer] = useState<Customer | null>(null);
-  const [vehicle, setVehicle] = useState<Vehicle | null>(null);
+  const db = useFirestore();
   const [newNote, setNewNote] = useState('');
 
-  useEffect(() => {
-    async function fetchData() {
-      const jobData = await getJob(params.id);
-      if (!jobData) {
-        notFound();
-      }
-      setJob(jobData);
+  const jobRef = useMemoFirebase(() => db ? getJobDoc(db, params.id) : null, [db, params.id]);
+  const { data: job, isLoading: jobLoading, error } = useDoc<Job>(jobRef);
 
-      const customerData = await getCustomer(jobData.customerId);
-      if(customerData) setCustomer(customerData);
-      
-      const vehicleData = await getVehicle(jobData.vehicleId);
-      if(vehicleData) setVehicle(vehicleData);
-    }
-    fetchData();
-  }, [params.id]);
+  const customerRef = useMemoFirebase(() => (db && job) ? getCustomerDoc(db, job.customerId) : null, [db, job]);
+  const { data: customer, isLoading: customerLoading } = useDoc<Customer>(customerRef);
+  
+  const vehicleRef = useMemoFirebase(() => (db && job) ? getVehicleDoc(db, job.vehicleId) : null, [db, job]);
+  const { data: vehicle, isLoading: vehicleLoading } = useDoc<Vehicle>(vehicleRef);
+  
+  if (error) {
+    notFound();
+  }
 
-  if (!job) {
+  const isLoading = jobLoading || customerLoading || vehicleLoading;
+  
+  if (isLoading) {
     return <div>Loading...</div>; // Or a skeleton loader
+  }
+  
+  if (!job) {
+      return notFound();
   }
 
   const handleAddNote = () => {
-    if (!newNote.trim()) return;
+    if (!newNote.trim() || !db) return;
 
     const noteToAdd: JobNote = {
       id: `note_${Date.now()}`,
@@ -63,13 +64,10 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
       createdAt: new Date().toISOString(),
     };
 
-    setJob({
-      ...job,
-      notes: [...job.notes, noteToAdd],
-    });
+    const updatedNotes = [...job.notes, noteToAdd];
+    addNoteToJob(db, job.id, updatedNotes);
     setNewNote('');
   };
-
 
   const getStatusVariant = (status: Job['status']) => {
     switch (status) {
@@ -87,7 +85,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <h2 className="text-3xl font-bold tracking-tight">
-        Job Details: {job.id}
+        Job Details: {job.id.substring(0,7)}
       </h2>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <div className="lg:col-span-2 grid auto-rows-max items-start gap-4">

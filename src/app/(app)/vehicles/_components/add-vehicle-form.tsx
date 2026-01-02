@@ -24,7 +24,7 @@ import type { Customer, Vehicle } from '@/lib/types';
 type AddVehicleFormProps = {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onVehicleAdded: (vehicle: Vehicle) => void;
+  onVehicleAdded: (vehicle: Omit<Vehicle, 'id'>) => void;
   customers: Customer[];
 };
 
@@ -33,19 +33,18 @@ export function AddVehicleForm({ isOpen, onOpenChange, onVehicleAdded, customers
   const [model, setModel] = useState('');
   const [year, setYear] = useState('');
   const [vin, setVin] = useState('');
-  const [ownerId, setOwnerId] = useState('');
+  const [customerId, setCustomerId] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!make || !model || !year || !ownerId) return;
+    if (!make || !model || !year || !customerId) return;
     
-    const newVehicle: Vehicle = {
-        id: `veh_${Date.now()}`,
+    const newVehicle: Omit<Vehicle, 'id'> = {
         make,
         model,
         year: parseInt(year),
         vin,
-        ownerId,
+        customerId,
         serviceHistory: [],
     };
     
@@ -56,7 +55,7 @@ export function AddVehicleForm({ isOpen, onOpenChange, onVehicleAdded, customers
     setModel('');
     setYear('');
     setVin('');
-    setOwnerId('');
+    setCustomerId('');
   };
 
   return (
@@ -74,7 +73,7 @@ export function AddVehicleForm({ isOpen, onOpenChange, onVehicleAdded, customers
               <Label htmlFor="owner" className="text-right">
                 Owner
               </Label>
-              <Select onValueChange={setOwnerId} value={ownerId} required>
+              <Select onValueChange={setCustomerId} value={customerId} required>
                 <SelectTrigger className="col-span-3">
                   <SelectValue placeholder="Select an owner" />
                 </SelectTrigger>

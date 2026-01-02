@@ -16,50 +16,46 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { getVehicles, getCustomers, getJobs } from '@/lib/data';
+import {
+  getVehicles,
+  getCustomers,
+  deleteVehicle,
+  addVehicle,
+} from '@/lib/data';
 import { PlusCircle, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import type { Vehicle, Customer, Job } from '@/lib/types';
+import { useEffect, useState, useMemo } from 'react';
+import type { Vehicle, Customer } from '@/lib/types';
 import { AddVehicleForm } from './_components/add-vehicle-form';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { getVehiclesCollection, getCustomersCollection } from '@/lib/data';
 
 export default function VehiclesPage() {
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [jobs, setJobs] = useState<Job[]>([]);
+  const db = useFirestore();
+  const vehiclesCollection = useMemoFirebase(() => db ? getVehiclesCollection(db) : null, [db]);
+  const customersCollection = useMemoFirebase(() => db ? getCustomersCollection(db) : null, [db]);
+
+  const { data: vehicles, isLoading: vehiclesLoading } = useCollection<Vehicle>(vehiclesCollection);
+  const { data: customers, isLoading: customersLoading } = useCollection<Customer>(customersCollection);
+
   const [isAddModalOpen, setAddModalOpen] = useState(false);
 
-  useEffect(() => {
-    async function fetchData() {
-      const [vehiclesData, customersData, jobsData] = await Promise.all([
-        getVehicles(),
-        getCustomers(),
-        getJobs(),
-      ]);
-      setVehicles(vehiclesData);
-      setCustomers(customersData);
-      setJobs(jobsData);
-    }
-    fetchData();
-  }, []);
-
   const getOwnerName = (ownerId: string) => {
-    return customers.find(c => c.id === ownerId)?.name || 'N/A';
+    return customers?.find(c => c.id === ownerId)?.name || 'N/A';
   };
 
   const handleDeleteVehicle = (vehicleId: string) => {
-    setVehicles(vehicles.filter(vehicle => vehicle.id !== vehicleId));
-    setJobs(jobs.filter(job => job.vehicleId !== vehicleId));
+    if (db) {
+      deleteVehicle(db, vehicleId);
+    }
   };
   
-  const handleAddVehicle = (newVehicle: Vehicle) => {
-    setVehicles(prevVehicles => [newVehicle, ...prevVehicles]);
-    // Also update the customer's vehicle list
-    setCustomers(prevCustomers => prevCustomers.map(c => 
-      c.id === newVehicle.ownerId 
-        ? { ...c, vehicleIds: [...c.vehicleIds, newVehicle.id] }
-        : c
-    ));
+  const handleAddVehicle = (newVehicle: Omit<Vehicle, 'id'>) => {
+    if (db) {
+      addVehicle(db, newVehicle);
+    }
   };
+
+  const isLoading = vehiclesLoading || customersLoading;
 
   return (
     <>
@@ -69,7 +65,7 @@ export default function VehiclesPage() {
             Vehicles
           </h2>
           <div className="flex items-center space-x-2">
-            <Button onClick={() => setAddModalOpen(true)}>
+            <Button onClick={() => setAddModalOpen(true)} disabled={isLoading}>
               <PlusCircle className="mr-2 h-4 w-4" />
               Add Vehicle
             </Button>
@@ -95,7 +91,8 @@ export default function VehiclesPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {vehicles.map(vehicle => (
+                {isLoading && <TableRow><TableCell colSpan={6} className="text-center">Loading...</TableCell></TableRow>}
+                {!isLoading && vehicles?.map(vehicle => (
                   <TableRow key={vehicle.id}>
                     <TableCell className="font-medium">{vehicle.make}</TableCell>
                     <TableCell>{vehicle.model}</TableCell>
@@ -104,7 +101,7 @@ export default function VehiclesPage() {
                       {vehicle.vin}
                     </TableCell>
                     <TableCell className="text-right">
-                      {getOwnerName(vehicle.ownerId)}
+                      {getOwnerName(vehicle.customerId)}
                     </TableCell>
                     <TableCell>
                       <Button
@@ -128,7 +125,7 @@ export default function VehiclesPage() {
         isOpen={isAddModalOpen}
         onOpenChange={setAddModalOpen}
         onVehicleAdded={handleAddVehicle}
-        customers={customers}
+        customers={customers || []}
       />
     </>
   );
