@@ -16,7 +16,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { getVehicles, getCustomers } from '@/lib/data';
+import { getVehicles, getCustomers, getJobs } from '@/lib/data';
 import { MoreHorizontal, PlusCircle, Trash2 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -25,20 +25,23 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useEffect, useState } from 'react';
-import type { Vehicle, Customer } from '@/lib/types';
+import type { Vehicle, Customer, Job } from '@/lib/types';
 
 export default function VehiclesPage() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [jobs, setJobs] = useState<Job[]>([]);
 
   useEffect(() => {
     async function fetchData() {
-      const [vehiclesData, customersData] = await Promise.all([
+      const [vehiclesData, customersData, jobsData] = await Promise.all([
         getVehicles(),
         getCustomers(),
+        getJobs(),
       ]);
       setVehicles(vehiclesData);
       setCustomers(customersData);
+      setJobs(jobsData);
     }
     fetchData();
   }, []);
@@ -49,6 +52,7 @@ export default function VehiclesPage() {
 
   const handleDeleteVehicle = (vehicleId: string) => {
     setVehicles(vehicles.filter(vehicle => vehicle.id !== vehicleId));
+    setJobs(jobs.filter(job => job.vehicleId !== vehicleId));
   };
 
   return (
