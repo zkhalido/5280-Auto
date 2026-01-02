@@ -275,90 +275,94 @@ export default function Dashboard() {
                     const isOpen = openRow === job.id;
                     const totalCost = job.partsCost + job.laborCost;
                     return (
-                      <React.Fragment key={job.id}>
-                        <TableRow className="cursor-pointer" onClick={() => setOpenRow(isOpen ? null : job.id)}>
-                          <TableCell>
-                            <Button variant="ghost" size="icon">
-                              <ChevronDown
-                                className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
-                              />
-                              <span className="sr-only">Toggle notes</span>
-                            </Button>
-                          </TableCell>
-                          <TableCell>
-                            <Link
-                              href={`/jobs/${job.id}`}
-                              className="font-medium hover:underline"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {customerName}
-                            </Link>
-                          </TableCell>
-                          <TableCell>{vehicleName}</TableCell>
-                          <TableCell>
-                              <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
-                          </TableCell>
-                          <TableCell>{new Date(job.createdAt).toLocaleDateString()}</TableCell>
-                          <TableCell className="text-right">
-                            ${totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </TableCell>
-                          <TableCell className="flex justify-end space-x-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => { e.stopPropagation(); handleEditClick(job); }}
-                              className="h-8 w-8"
-                            >
-                              <FilePenLine className="h-4 w-4" />
-                              <span className="sr-only">Edit job</span>
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => { e.stopPropagation(); handleDeleteJob(job.id); }}
-                              className="text-destructive hover:text-destructive h-8 w-8"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                              <span className="sr-only">Delete job</span>
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                        {isOpen && (
-                          <TableRow>
-                            <TableCell colSpan={7} className="p-0">
-                              <div className="p-4 bg-muted/50">
-                                <div className="flex justify-between items-center mb-2">
-                                  <h4 className="font-semibold">Job Notes</h4>
-                                  <NoteSummary notes={job.notes} />
-                                </div>
-                                {job.notes.length > 0 ? (
-                                  <div className="space-y-3 mb-4">
-                                    {job.notes.map((note) => (
-                                      <div key={note.id} className="flex items-start gap-3 text-sm">
-                                        <div>
-                                          <p className="font-semibold">{note.author} <span className="text-xs text-muted-foreground font-normal">{new Date(note.createdAt).toLocaleString()}</span></p>
-                                          <p className="text-muted-foreground">{note.note}</p>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                ) : (
-                                  <p className="text-sm text-muted-foreground mb-4">No notes for this job.</p>
-                                )}
-                                <div className="flex flex-col gap-2">
-                                    <Textarea
-                                      placeholder="Add a new note..."
-                                      value={openRow === job.id ? newNote : ''}
-                                      onChange={(e) => setNewNote(e.target.value)}
-                                      onClick={(e) => e.stopPropagation()}
-                                    />
-                                    <Button onClick={(e) => { e.stopPropagation(); handleAddNote(job.id); }} size="sm" className="self-start">Add Note</Button>
-                                </div>
-                              </div>
+                      <Collapsible asChild key={job.id} open={isOpen} onOpenChange={() => setOpenRow(isOpen ? null : job.id)}>
+                        <>
+                          <TableRow className="cursor-pointer">
+                            <TableCell>
+                              <CollapsibleTrigger asChild>
+                                <Button variant="ghost" size="icon">
+                                  <ChevronDown
+                                    className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")}
+                                  />
+                                  <span className="sr-only">Toggle notes</span>
+                                </Button>
+                              </CollapsibleTrigger>
+                            </TableCell>
+                            <TableCell>
+                              <Link
+                                href={`/jobs/${job.id}`}
+                                className="font-medium hover:underline"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {customerName}
+                              </Link>
+                            </TableCell>
+                            <TableCell>{vehicleName}</TableCell>
+                            <TableCell>
+                                <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
+                            </TableCell>
+                            <TableCell>{new Date(job.createdAt).toLocaleDateString()}</TableCell>
+                            <TableCell className="text-right">
+                              ${totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </TableCell>
+                            <TableCell className="flex justify-end space-x-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={(e) => { e.stopPropagation(); handleEditClick(job); }}
+                                className="h-8 w-8"
+                              >
+                                <FilePenLine className="h-4 w-4" />
+                                <span className="sr-only">Edit job</span>
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={(e) => { e.stopPropagation(); handleDeleteJob(job.id); }}
+                                className="text-destructive hover:text-destructive h-8 w-8"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                                <span className="sr-only">Delete job</span>
+                              </Button>
                             </TableCell>
                           </TableRow>
-                        )}
-                      </React.Fragment>
+                          <CollapsibleContent asChild>
+                            <TableRow>
+                              <TableCell colSpan={7} className="p-0">
+                                <div className="p-4 bg-muted/50">
+                                  <div className="flex justify-between items-center mb-2">
+                                    <h4 className="font-semibold">Job Notes</h4>
+                                    <NoteSummary notes={job.notes} />
+                                  </div>
+                                  {job.notes.length > 0 ? (
+                                    <div className="space-y-3 mb-4">
+                                      {job.notes.map((note) => (
+                                        <div key={note.id} className="flex items-start gap-3 text-sm">
+                                          <div>
+                                            <p className="font-semibold">{note.author} <span className="text-xs text-muted-foreground font-normal">{new Date(note.createdAt).toLocaleString()}</span></p>
+                                            <p className="text-muted-foreground">{note.note}</p>
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <p className="text-sm text-muted-foreground mb-4">No notes for this job.</p>
+                                  )}
+                                  <div className="flex flex-col gap-2">
+                                      <Textarea
+                                        placeholder="Add a new note..."
+                                        value={openRow === job.id ? newNote : ''}
+                                        onChange={(e) => setNewNote(e.target.value)}
+                                        onClick={(e) => e.stopPropagation()}
+                                      />
+                                      <Button onClick={(e) => { e.stopPropagation(); handleAddNote(job.id); }} size="sm" className="self-start">Add Note</Button>
+                                  </div>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          </CollapsibleContent>
+                        </>
+                      </Collapsible>
                     );
                   })}
                 </TableBody>
