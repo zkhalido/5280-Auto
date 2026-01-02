@@ -9,6 +9,7 @@ import {
   Firestore,
   query,
   where,
+  arrayUnion,
 } from 'firebase/firestore';
 
 import {
@@ -46,9 +47,15 @@ export async function getCustomer(db: Firestore, id: string): Promise<Customer |
 export function addCustomer(db: Firestore, customer: Omit<Customer, 'id'>) {
     const newCustomerRef = doc(getCustomersCollection(db));
     const newCustomer = { ...customer, id: newCustomerRef.id };
-    addDocumentNonBlocking(getCustomersCollection(db), newCustomer);
+    // Use setDoc via the non-blocking helper
+    setDocumentNonBlocking(newCustomerRef, newCustomer, { merge: false });
     return newCustomer;
 }
+
+export function updateCustomer(db: Firestore, customerId: string, updatedData: Partial<Omit<Customer, 'id'>>) {
+    updateDocumentNonBlocking(getCustomerDoc(db, customerId), updatedData);
+}
+
 
 export function deleteCustomer(db: Firestore, customerId: string) {
     deleteDocumentNonBlocking(getCustomerDoc(db, customerId));
@@ -87,11 +94,22 @@ export async function getVehiclesByCustomer(db: Firestore, customerId: string): 
 export function addVehicle(db: Firestore, vehicle: Omit<Vehicle, 'id'>) {
     const newVehicleRef = doc(getVehiclesCollection(db));
     const newVehicle = { ...vehicle, id: newVehicleRef.id };
-    addDocumentNonBlocking(getVehiclesCollection(db), newVehicle);
+
+    // Create the vehicle document
+    setDocumentNonBlocking(newVehicleRef, newVehicle, { merge: false });
+
+    // Update the customer's vehicleIds array
+    const customerRef = getCustomerDoc(db, newVehicle.customerId);
+    updateDocumentNonBlocking(customerRef, {
+        vehicleIds: arrayUnion(newVehicle.id)
+    });
+
     return newVehicle;
 }
 
 export function deleteVehicle(db: Firestore, vehicleId: string) {
+    // Note: This doesn't remove the vehicleId from the customer's array.
+    // A more robust implementation would use a cloud function for that.
     deleteDocumentNonBlocking(getVehicleDoc(db, vehicleId));
 }
 
@@ -122,7 +140,7 @@ export async function getJob(db: Firestore, id: string): Promise<Job | undefined
 export function addJob(db: Firestore, job: Omit<Job, 'id'>) {
     const newJobRef = doc(getJobsCollection(db));
     const newJob = { ...job, id: newJobRef.id };
-    addDocumentNonBlocking(getJobsCollection(db), newJob);
+    setDocumentNonBlocking(newJobRef, newJob, { merge: false });
     return newJob;
 }
 

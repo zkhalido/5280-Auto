@@ -16,11 +16,12 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { deleteCustomer, addCustomer } from '@/lib/data';
-import { PlusCircle, Trash2 } from 'lucide-react';
+import { deleteCustomer, addCustomer, updateCustomer } from '@/lib/data';
+import { PlusCircle, Trash2, FilePenLine } from 'lucide-react';
 import { useState } from 'react';
 import type { Customer } from '@/lib/types';
 import { AddCustomerForm } from './_components/add-customer-form';
+import { EditCustomerForm } from './_components/edit-customer-form';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { getCustomersCollection } from '@/lib/data';
 
@@ -30,6 +31,8 @@ export default function CustomersPage() {
   const { data: customers, isLoading } = useCollection<Customer>(customersCollection);
   
   const [isAddModalOpen, setAddModalOpen] = useState(false);
+  const [isEditModalOpen, setEditModalOpen] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
 
   const handleDeleteCustomer = (customerId: string) => {
     if (db) {
@@ -40,6 +43,18 @@ export default function CustomersPage() {
   const handleAddCustomer = (newCustomer: Omit<Customer, 'id'>) => {
     if (db) {
       addCustomer(db, newCustomer);
+    }
+  };
+
+  const handleEditClick = (customer: Customer) => {
+    setSelectedCustomer(customer);
+    setEditModalOpen(true);
+  }
+
+  const handleUpdateCustomer = (updatedCustomer: Customer) => {
+    if (db) {
+      const { id, ...customerData } = updatedCustomer;
+      updateCustomer(db, id, customerData);
     }
   };
 
@@ -70,8 +85,8 @@ export default function CustomersPage() {
                   <TableHead className="hidden md:table-cell">Email</TableHead>
                   <TableHead className="hidden md:table-cell">Phone</TableHead>
                   <TableHead className="text-right">Vehicles</TableHead>
-                  <TableHead className="w-[50px] text-right">
-                    <span className="sr-only">Actions</span>
+                  <TableHead className="w-[100px] text-right">
+                    Actions
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -91,9 +106,18 @@ export default function CustomersPage() {
                       {customer.phone}
                     </TableCell>
                     <TableCell className="text-right">
-                      {customer.vehicleIds.length}
+                      {customer.vehicleIds?.length ?? 0}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="flex justify-end space-x-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleEditClick(customer)}
+                        className="h-8 w-8"
+                      >
+                        <FilePenLine className="h-4 w-4" />
+                        <span className="sr-only">Edit customer</span>
+                      </Button>
                       <Button
                         variant="ghost"
                         size="icon"
@@ -115,6 +139,12 @@ export default function CustomersPage() {
         isOpen={isAddModalOpen}
         onOpenChange={setAddModalOpen}
         onCustomerAdded={handleAddCustomer}
+      />
+      <EditCustomerForm
+        isOpen={isEditModalOpen}
+        onOpenChange={setEditModalOpen}
+        onCustomerUpdated={handleUpdateCustomer}
+        customer={selectedCustomer}
       />
     </>
   );
