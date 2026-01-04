@@ -167,7 +167,7 @@ export default function AccountingPage() {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[48px]"></TableHead>
-                <TableHead>
+                <TableHead className="hidden sm:table-cell">
                   <Button variant="ghost" onClick={() => requestSort('id')}>
                     Job ID
                     <ArrowUpDown className="ml-2 h-4 w-4" />

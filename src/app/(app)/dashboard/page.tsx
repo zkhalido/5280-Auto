@@ -232,21 +232,22 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        <div className="grid grid-cols-1 gap-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-8">
           <Card>
             <CardHeader>
               <CardTitle>Urgent Actions</CardTitle>
               <CardDescription>A to-do list for important tasks.</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex gap-2 mb-4">
+              <div className="flex flex-col sm:flex-row gap-2 mb-4">
                 <Input 
                   placeholder="Add a new action..."
                   value={newActionText}
                   onChange={(e) => setNewActionText(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleAddAction()}
+                  className="flex-grow"
                 />
-                <Button onClick={handleAddAction}>
+                <Button onClick={handleAddAction} className="w-full sm:w-auto">
                   <PlusCircle className="mr-2 h-4 w-4" /> Add
                 </Button>
               </div>
@@ -254,12 +255,12 @@ export default function Dashboard() {
               {!isLoading && urgentActions && urgentActions.length > 0 ? (
                 <ul className="space-y-2">
                   {urgentActions.map((action, index) => (
-                    <li key={action.id} className="flex items-center justify-between bg-muted/50 p-3 rounded-md">
+                    <li key={action.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-muted/50 p-3 rounded-md gap-2">
                       <div className="flex items-center gap-3">
-                        <ListTodo className="h-5 w-5 text-muted-foreground" />
-                        <span className="font-bold text-destructive">{action.text}</span>
+                        <ListTodo className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+                        <span className="font-bold text-destructive break-words">{action.text}</span>
                       </div>
-                      <div className="flex items-center">
+                      <div className="flex items-center self-end sm:self-center">
                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleMoveAction(index, 'up')} disabled={index === 0}>
                             <ArrowUp className="h-4 w-4" />
                             <span className="sr-only">Move up</span>
@@ -311,7 +312,7 @@ export default function Dashboard() {
                         <ArrowUpDown className="ml-2 h-4 w-4" />
                       </Button>
                     </TableHead>
-                    <TableHead className="hidden md:table-cell">
+                    <TableHead className="hidden lg:table-cell">
                       <Button variant="ghost" onClick={() => requestSort('createdAt')}>
                         Date
                         <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -323,7 +324,7 @@ export default function Dashboard() {
                         <ArrowUpDown className="ml-2 h-4 w-4" />
                       </Button>
                     </TableHead>
-                    <TableHead className="text-right">
+                    <TableHead className="text-right hidden sm:table-cell">
                       <Button variant="ghost" onClick={() => requestSort('totalCost')}>
                         Total Price
                         <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -349,11 +350,11 @@ export default function Dashboard() {
                           </TableCell>
                           <TableCell className="hidden sm:table-cell">{vehicleName}</TableCell>
                           <TableCell className="hidden md:table-cell">{job.description}</TableCell>
-                           <TableCell className="hidden md:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
+                           <TableCell className="hidden lg:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
                           <TableCell>
                               <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
                           </TableCell>
-                          <TableCell className="text-right">${totalCost.toFixed(2)}</TableCell>
+                          <TableCell className="text-right hidden sm:table-cell">${totalCost.toFixed(2)}</TableCell>
                           <TableCell className="flex justify-end space-x-1">
                             <Button
                               variant="ghost"

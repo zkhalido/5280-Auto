@@ -169,18 +169,18 @@ export default function JobsPage() {
   return (
     <>
       <div className="flex h-full flex-col space-y-4 p-4 md:p-8 pt-6">
-        <div className="flex items-center justify-between space-y-2">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <h2 className="text-3xl font-bold tracking-tight">Jobs</h2>
-          <div className="flex items-center space-x-2">
-            <Button variant="outline" onClick={() => setLookupPartNumberModalOpen(true)}>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <Button variant="outline" onClick={() => setLookupPartNumberModalOpen(true)} className="w-full sm:w-auto justify-center">
               <Shapes className="mr-2 h-4 w-4" />
               Lookup Part
             </Button>
-            <Button variant="default" onClick={() => setEstimateModalOpen(true)}>
+            <Button variant="default" onClick={() => setEstimateModalOpen(true)} className="w-full sm:w-auto justify-center">
               <Sparkles className="mr-2 h-4 w-4" />
               Estimate Hours
             </Button>
-            <Button onClick={() => setCreateModalOpen(true)} disabled={isLoading}>
+            <Button onClick={() => setCreateModalOpen(true)} disabled={isLoading} className="w-full sm:w-auto justify-center">
               <PlusCircle className="mr-2 h-4 w-4" />
               Create Job
             </Button>
@@ -202,7 +202,7 @@ export default function JobsPage() {
                       <ArrowUpDown className="ml-2 h-4 w-4" />
                     </Button>
                   </TableHead>
-                  <TableHead>
+                  <TableHead className="hidden sm:table-cell">
                      <Button variant="ghost" onClick={() => requestSort('vehicleName')}>
                       Vehicle
                       <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -214,7 +214,7 @@ export default function JobsPage() {
                       <ArrowUpDown className="ml-2 h-4 w-4" />
                     </Button>
                   </TableHead>
-                   <TableHead>
+                   <TableHead className="hidden lg:table-cell">
                     <Button variant="ghost" onClick={() => requestSort('createdAt')}>
                       Date
                       <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -226,7 +226,7 @@ export default function JobsPage() {
                       <ArrowUpDown className="ml-2 h-4 w-4" />
                     </Button>
                   </TableHead>
-                  <TableHead className="text-right">
+                  <TableHead className="text-right hidden md:table-cell">
                     <Button variant="ghost" onClick={() => requestSort('totalCost')}>
                       Total Price
                       <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -263,17 +263,17 @@ export default function JobsPage() {
                             {customerName}
                           </Link>
                         </TableCell>
-                        <TableCell>{vehicleName}</TableCell>
+                        <TableCell className="hidden sm:table-cell">{vehicleName}</TableCell>
                         <TableCell className="hidden md:table-cell">
                           {job.description}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="hidden lg:table-cell">
                           {new Date(job.createdAt).toLocaleDateString()}
                         </TableCell>
                         <TableCell>
                           <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right hidden md:table-cell">
                           ${totalCost.toFixed(2)}
                         </TableCell>
                         <TableCell className="flex justify-end space-x-1">

@@ -3,9 +3,14 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { User, Wrench, MapPin, Phone, Mail, Copy, Check, Calculator, ChevronDown } from 'lucide-react';
+import { User, Wrench, MapPin, Phone, Mail, Copy, Check, Calculator, ChevronDown, Menu } from 'lucide-react';
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/sheet"
 
 const services = [
   {
@@ -33,6 +38,7 @@ export default function LandingPage() {
   const [phoneCopied, setPhoneCopied] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
   const [showScroll, setShowScroll] = useState(true);
+  const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -69,7 +75,8 @@ export default function LandingPage() {
       <header
         className='fixed top-4 left-0 right-0 px-4 z-50 flex items-center justify-between'
       >
-        <div className="flex items-center gap-2">
+        {/* Desktop Menu */}
+        <div className="hidden md:flex items-center gap-2">
            <Button asChild variant="outline" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 text-white hover:text-white">
               <Link href="/estimator-redirect">
                 <Calculator className="mr-2 h-4 w-4" />
@@ -82,7 +89,7 @@ export default function LandingPage() {
               </Link>
             </Button>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="hidden md:flex items-center gap-2">
             <Button asChild variant="outline" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 text-white hover:text-white">
               <Link href="/employee-login">
                 <Wrench className="mr-2 h-4 w-4" />
@@ -95,6 +102,34 @@ export default function LandingPage() {
                 Customer Portal
               </Link>
             </Button>
+        </div>
+        
+        {/* Mobile Menu */}
+        <div className="md:hidden flex items-center justify-between w-full">
+            <Sheet open={isMobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+              <SheetTrigger asChild>
+                 <Button variant="outline" size="icon" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 text-white hover:text-white">
+                  <Menu className="h-6 w-6" />
+                  <span className="sr-only">Open menu</span>
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="bg-black/80 backdrop-blur-md border-r-white/20 text-white">
+                <nav className="flex flex-col gap-4 mt-8">
+                  <Link href="/estimator-redirect" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 text-lg font-semibold py-2">
+                    <Calculator className="mr-2 h-5 w-5" /> Get an Estimate
+                  </Link>
+                   <Link href="#contact" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 text-lg font-semibold py-2">
+                    Contact Us
+                  </Link>
+                  <Link href="/employee-login" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 text-lg font-semibold py-2">
+                     <Wrench className="mr-2 h-5 w-5" /> Employee Portal
+                  </Link>
+                  <Link href="/customer-portal" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 text-lg font-semibold py-2">
+                     <User className="mr-2 h-5 w-5" /> Customer Portal
+                  </Link>
+                </nav>
+              </SheetContent>
+            </Sheet>
         </div>
       </header>
 
