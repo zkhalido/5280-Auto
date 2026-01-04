@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -31,21 +32,25 @@ export default function LandingPage() {
 
   useEffect(() => {
     const handleScroll = () => {
-      const scrollContainer = scrollContainerRef.current;
-      if (!scrollContainer) return;
-      
-      const { top: containerTop } = scrollContainer.getBoundingClientRect();
-      const featureHeight = window.innerHeight;
       const scrollY = window.scrollY;
-
+      
+      // Toggle portal buttons based on scroll position
       if (scrollY > 50) {
         setShowPortals(false);
       } else {
         setShowPortals(true);
       }
       
-      const newActiveIndex = Math.floor(scrollY / featureHeight);
-      if (newActiveIndex !== activeIndex && newActiveIndex < services.length) {
+      let newActiveIndex = 0;
+      for (let i = featureRefs.current.length - 1; i >= 0; i--) {
+        const feature = featureRefs.current[i];
+        if (feature && feature.offsetTop <= scrollY + window.innerHeight / 2) {
+            newActiveIndex = i;
+            break;
+        }
+      }
+
+      if (newActiveIndex !== activeIndex) {
         setActiveIndex(newActiveIndex);
       }
     };
@@ -62,7 +67,7 @@ export default function LandingPage() {
           showPortals ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
       >
-        <Button asChild variant="outline" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 hover:text-white">
+        <Button asChild variant="outline" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 text-white hover:text-white">
           <Link href="/employee-login">
             <Wrench className="mr-2 h-4 w-4" />
             Employee Portal
@@ -76,10 +81,18 @@ export default function LandingPage() {
         </Button>
       </header>
 
-      <main ref={scrollContainerRef}>
-        <div style={{ height: `${services.length * 100}vh` }}>
-          <div className="sticky top-0 h-screen flex flex-col justify-center items-center">
-            
+      <main>
+        <div ref={scrollContainerRef} className="relative z-10">
+          {services.map((service, index) => (
+            <div
+              key={service.id}
+              ref={el => (featureRefs.current[index] = el)}
+              className="h-screen" // Each section is a trigger
+            />
+          ))}
+        </div>
+
+        <div className="sticky top-0 h-screen flex flex-col justify-center items-center">
             {/* Image Layers */}
             {services.map((service, index) => (
               service.image && (
@@ -104,19 +117,15 @@ export default function LandingPage() {
             ))}
 
             {/* Text Layers */}
-            <div className="relative z-20 text-center p-4">
+            <div className="relative z-20 text-center p-4 w-full">
               {services.map((service, index) => (
                 <div
                   key={service.id}
                   className={cn(
-                    'absolute inset-0 flex flex-col justify-center items-center transition-opacity duration-1000',
-                    activeIndex === index ? 'opacity-100' : 'opacity-0',
-                    'transform',
-                    activeIndex === index ? 'translate-y-0' : (index > activeIndex ? 'translate-y-10' : '-translate-y-10')
+                    'absolute inset-0 flex flex-col justify-center items-center transition-all duration-700 ease-in-out',
+                    activeIndex === index ? 'opacity-100 translate-y-0' : 'opacity-0',
+                    index > activeIndex ? 'translate-y-8' : '-translate-y-8'
                   )}
-                  style={{
-                    top: `calc(50% - (1rem * ${index}))` // Adjust this to prevent text overlap if needed
-                  }}
                 >
                   <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter mb-4">
                     {service.title}
@@ -131,11 +140,10 @@ export default function LandingPage() {
             {/* Scroll Down Arrow */}
             <div className={cn(
                 "absolute bottom-10 z-20 transition-opacity duration-500",
-                activeIndex > 0 ? "opacity-0" : "opacity-100"
+                showPortals ? "opacity-100" : "opacity-0"
             )}>
               <ChevronDown className="h-12 w-12 text-white animate-bounce" />
             </div>
-          </div>
         </div>
       </main>
     </div>
