@@ -52,20 +52,27 @@ export default function LandingPage() {
   return (
     <div className="bg-black text-white min-h-screen font-sans">
       <header
-        className='fixed top-4 right-4 z-50 flex items-center gap-2'
+        className='fixed top-4 left-0 right-0 px-4 z-50 flex items-center justify-between'
       >
         <Button asChild variant="outline" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 text-white hover:text-white">
-          <Link href="/employee-login">
-            <Wrench className="mr-2 h-4 w-4" />
-            Employee Portal
+          <Link href="#contact">
+            Contact Us
           </Link>
         </Button>
-        <Button asChild variant="secondary" className="bg-black/50 backdrop-blur-sm border-white/20 text-white hover:bg-white/10 hover:text-white">
-          <Link href="/customer-portal">
-            <User className="mr-2 h-4 w-4" />
-            Customer Portal
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2">
+            <Button asChild variant="outline" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 text-white hover:text-white">
+              <Link href="/employee-login">
+                <Wrench className="mr-2 h-4 w-4" />
+                Employee Portal
+              </Link>
+            </Button>
+            <Button asChild variant="secondary" className="bg-black/50 backdrop-blur-sm border-white/20 text-white hover:bg-white/10 hover:text-white">
+              <Link href="/customer-portal">
+                <User className="mr-2 h-4 w-4" />
+                Customer Portal
+              </Link>
+            </Button>
+        </div>
       </header>
 
       <main>
@@ -95,7 +102,7 @@ export default function LandingPage() {
           )
         ))}
 
-        <section className="relative bg-black py-24 px-4 text-center">
+        <section id="contact" className="relative bg-black py-24 px-4 text-center scroll-mt-20">
           <div className="relative z-20 max-w-5xl mx-auto">
               <h2 className="text-5xl md:text-7xl font-extrabold tracking-tighter mb-12">
                   Contact Us
