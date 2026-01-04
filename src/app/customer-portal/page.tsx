@@ -31,6 +31,23 @@ export default function CustomerPortalPage() {
   const { data: allCustomers, isLoading: customersLoading } = useCollection<Customer>(customersCollection);
   const { data: allVehicles, isLoading: vehiclesLoading } = useCollection<Vehicle>(vehiclesCollection);
 
+  const sortedJobs = useMemo(() => {
+    if (!allJobs) return [];
+
+    return [...allJobs].sort((a, b) => {
+      // Primary sort: 'Completed' jobs go to the bottom
+      if (a.status === 'Completed' && b.status !== 'Completed') {
+        return 1;
+      }
+      if (a.status !== 'Completed' && b.status === 'Completed') {
+        return -1;
+      }
+
+      // Secondary sort: for all jobs, sort by most recent date
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  }, [allJobs]);
+
   const getStatusVariant = (status: Job['status']): 'success' | 'secondary' | 'destructive' | 'warning' | 'pending' | 'default' => {
     switch (status) {
       case 'Completed': return 'success';
@@ -55,7 +72,7 @@ export default function CustomerPortalPage() {
   const isLoading = jobsLoading || customersLoading || vehiclesLoading;
 
   return (
-    <div className="flex justify-center bg-muted/40 p-4 sm:p-8 min-h-screen">
+    <div className="dark flex justify-center bg-background p-4 sm:p-8 min-h-screen text-foreground">
       <div className="w-full max-w-6xl space-y-6">
         <header className="flex items-center justify-between">
           <h1 className="text-3xl font-bold tracking-tight">Service History</h1>
@@ -83,7 +100,7 @@ export default function CustomerPortalPage() {
                     </TableHeader>
                     <TableBody>
                         {isLoading && <TableRow><TableCell colSpan={5} className="text-center">Loading...</TableCell></TableRow>}
-                        {!isLoading && allJobs?.map(job => (
+                        {!isLoading && sortedJobs?.map(job => (
                             <TableRow key={job.id}>
                                 <TableCell>{getCustomerName(job.customerId)}</TableCell>
                                 <TableCell className="font-medium">{getVehicleName(job.vehicleId)}</TableCell>
@@ -96,7 +113,7 @@ export default function CustomerPortalPage() {
                         ))}
                     </TableBody>
                 </Table>
-                {!isLoading && allJobs?.length === 0 && (
+                {!isLoading && sortedJobs?.length === 0 && (
                     <p className="text-muted-foreground text-center p-8">There is no service history yet.</p>
                 )}
             </CardContent>
