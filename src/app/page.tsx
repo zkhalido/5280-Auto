@@ -97,7 +97,7 @@ export default function LandingPage() {
                       </div>
                   </div>
                   <div>
-                    <div className="aspect-w-16 aspect-h-9 rounded-lg overflow-hidden border-2 border-primary/50 shadow-2xl shadow-primary/20">
+                    <div className="h-96 rounded-lg overflow-hidden border-2 border-primary/50 shadow-2xl shadow-primary/20">
                         <iframe
                             src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3067.432607149021!2d-104.81093158462419!3d39.7523119794475!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x876c61f2537c3555%3A0x868b3e8a4a58742d!2s332%20Norfolk%20St%20c%2C%20Aurora%2C%20CO%2080011!5e0!3m2!1sen!2sus!4v1684358824982!5m2!1sen!2sus"
                             width="100%"
