@@ -54,7 +54,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                     asChild
                                     variant="destructive"
                                     isActive={pathname === item.href}
-                                    className="h-full justify-start font-bold text-black hover:text-white dark:text-white dark:hover:text-black"
+                                    className="h-full justify-start font-bold"
                                 >
                                     <Link href={item.href}>
                                         <item.icon />
@@ -72,7 +72,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                 asChild
                                 variant="destructive"
                                 isActive={pathname === '/settings'}
-                                className="h-full justify-start font-bold text-black hover:text-white dark:text-white dark:hover:text-black"
+                                className="h-full justify-start font-bold"
                             >
                                 <Link href="/settings">
                                     <Settings />

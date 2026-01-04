@@ -206,8 +206,8 @@ const Sidebar = React.forwardRef<
             }
             side={side}
           >
-            <SheetHeader className="hidden">
-              <SheetTitle>Navigation Menu</SheetTitle>
+            <SheetHeader>
+              <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
             </SheetHeader>
             <div className="flex h-full w-full flex-col">{children}</div>
           </SheetContent>
@@ -522,7 +522,7 @@ const sidebarMenuButtonVariants = cva(
         default: "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
         outline:
           "bg-background shadow-[0_0_0_1px_hsl(var(--sidebar-border))] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_hsl(var(--sidebar-accent))]",
-        destructive: "border border-destructive/50 text-destructive hover:bg-destructive/90 hover:text-destructive-foreground data-[active=true]:bg-destructive data-[active=true]:text-destructive-foreground",
+        destructive: "border border-destructive/50 text-destructive-foreground hover:bg-destructive/90 hover:text-destructive-foreground data-[active=true]:bg-destructive data-[active=true]:text-destructive-foreground",
       },
       size: {
         default: "h-8 text-sm",
