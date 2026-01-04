@@ -9,6 +9,8 @@ import { useState, useEffect } from 'react';
 import {
   Sheet,
   SheetContent,
+  SheetHeader,
+  SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
 
@@ -114,6 +116,9 @@ export default function LandingPage() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="bg-black/80 backdrop-blur-md border-l-white/20 text-white">
+                <SheetHeader>
+                  <SheetTitle className="sr-only">Main Menu</SheetTitle>
+                </SheetHeader>
                 <nav className="flex flex-col gap-4 mt-8">
                   <Link href="/estimator-redirect" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 text-lg font-semibold py-2">
                     <Calculator className="mr-2 h-5 w-5" /> Get an Estimate
