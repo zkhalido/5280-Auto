@@ -15,7 +15,12 @@ const services = [
     subtitle: 'Driving excellence with state-of-the-art service and unmatched expertise.',
     image: PlaceHolderImages.find(img => img.id === 'hero-background'),
   },
-  // More services will be added here as provided
+  {
+    id: 'brakes',
+    title: 'Unmatched Stopping Power',
+    subtitle: 'Precision-engineered for safety and performance.',
+    image: PlaceHolderImages.find(img => img.id === 'service-brakes'),
+  },
 ];
 
 export default function LandingPage() {
@@ -105,8 +110,13 @@ export default function LandingPage() {
                   key={service.id}
                   className={cn(
                     'absolute inset-0 flex flex-col justify-center items-center transition-opacity duration-1000',
-                    activeIndex === index ? 'opacity-100' : 'opacity-0'
+                    activeIndex === index ? 'opacity-100' : 'opacity-0',
+                    'transform',
+                    activeIndex === index ? 'translate-y-0' : (index > activeIndex ? 'translate-y-10' : '-translate-y-10')
                   )}
+                  style={{
+                    top: `calc(50% - (1rem * ${index}))` // Adjust this to prevent text overlap if needed
+                  }}
                 >
                   <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter mb-4">
                     {service.title}
