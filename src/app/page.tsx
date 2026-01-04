@@ -108,7 +108,7 @@ export default function LandingPage() {
                       </div>
                       <div>
                           <h3 className="text-2xl font-bold mb-4 flex items-center gap-3"><Phone /> Phone</h3>
-                          <p className="text-lg text-neutral-300">(303) 555-0123</p>
+                          <p className="text-lg text-neutral-300">(720) 235-9449</p>
                       </div>
                       <div>
                           <h3 className="text-2xl font-bold mb-4 flex items-center gap-3"><Mail /> Email</h3>
