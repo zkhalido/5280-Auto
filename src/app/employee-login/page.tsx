@@ -7,7 +7,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -17,7 +16,6 @@ import { AppLogo } from '@/components/app-logo';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 
 export default function EmployeeLoginPage() {
@@ -95,14 +93,6 @@ export default function EmployeeLoginPage() {
             </Button>
           </form>
         </CardContent>
-         <CardFooter className="flex-col text-sm">
-            <p>
-              Need to create an account?
-              <Button asChild variant="link" className="px-1">
-                <Link href="/employee-signup">Sign up</Link>
-              </Button>
-            </p>
-        </CardFooter>
       </Card>
     </div>
   );
