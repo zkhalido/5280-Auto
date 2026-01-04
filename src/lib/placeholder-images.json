@@ -25,18 +25,6 @@
       "imageHint": "woman face"
     },
     {
-      "id": "tech-avatar-1",
-      "description": "Avatar for Mike L.",
-      "imageUrl": "https://images.unsplash.com/photo-1764014353079-08ece464a226?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHx0ZWNobmljaWFuJTIwcG9ydHJhaXR8ZW58MHx8fHwxNzY3NTE3MjU1fDA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "technician portrait"
-    },
-    {
-      "id": "tech-avatar-2",
-      "description": "Avatar for Sarah P.",
-      "imageUrl": "https://images.unsplash.com/photo-1630959305824-a1b5eaf2e188?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxmZW1hbGUlMjB0ZWNobmljaWFufGVufDB8fHx8MTc2NzUxNzI1NXww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "female technician"
-    },
-    {
       "id": "hero-background",
       "description": "A background image of a modern car.",
       "imageUrl": "/images/hero-background.jpeg",
