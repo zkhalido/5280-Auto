@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { User, Wrench, MapPin, Phone, Mail, Copy, Check } from 'lucide-react';
+import { User, Wrench, MapPin, Phone, Mail, Copy, Check, Calculator } from 'lucide-react';
 import Image from 'next/image';
 import { useState } from 'react';
 
@@ -54,11 +54,19 @@ export default function LandingPage() {
       <header
         className='fixed top-4 left-0 right-0 px-4 z-50 flex items-center justify-between'
       >
-        <Button asChild variant="outline" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 text-white hover:text-white">
-          <Link href="#contact">
-            Contact Us
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2">
+           <Button asChild variant="outline" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 text-white hover:text-white">
+              <Link href="/estimator">
+                <Calculator className="mr-2 h-4 w-4" />
+                Get an Estimate
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 text-white hover:text-white">
+              <Link href="#contact">
+                Contact Us
+              </Link>
+            </Button>
+        </div>
         <div className="flex items-center gap-2">
             <Button asChild variant="outline" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 text-white hover:text-white">
               <Link href="/employee-login">
