@@ -112,7 +112,7 @@ export default function LandingPage() {
                       </div>
                       <div>
                           <h3 className="text-2xl font-bold mb-4 flex items-center gap-3"><Mail /> Email</h3>
-                          <p className="text-lg text-neutral-300">contact@5280auto.com</p>
+                          <p className="text-lg text-neutral-300">5280AutoLLC@Gmail.com</p>
                       </div>
                   </div>
                   <div>
