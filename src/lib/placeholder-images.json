@@ -37,10 +37,10 @@
       "imageHint": "female technician"
     },
     {
-      "id": "service-engine",
-      "description": "A close-up of a modern car engine being worked on.",
-      "imageUrl": "/images/engine.jpg",
-      "imageHint": "car engine"
+      "id": "hero-background",
+      "description": "A background image of a modern car.",
+      "imageUrl": "/images/hero-background.jpeg",
+      "imageHint": "modern car"
     },
     {
       "id": "service-brakes",
@@ -49,10 +49,10 @@
       "imageHint": "car brake suspension"
     },
     {
-      "id": "hero-background",
-      "description": "A background image of a modern car.",
-      "imageUrl": "/images/hero-background.jpeg",
-      "imageHint": "modern car"
+      "id": "service-engine",
+      "description": "A close-up of a modern car engine being worked on.",
+      "imageUrl": "/images/engine.jpg",
+      "imageHint": "car engine"
     }
   ]
 }
