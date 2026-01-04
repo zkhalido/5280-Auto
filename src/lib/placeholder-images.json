@@ -45,13 +45,13 @@
     {
       "id": "service-brakes",
       "description": "A close-up of a high-performance brake system on a sports car.",
-      "imageUrl": "/images/service-brakes.jpeg",
+      "imageUrl": "/images/brakeservice.jpg",
       "imageHint": "car brake suspension"
     },
     {
       "id": "hero-background",
       "description": "A background image of a modern car.",
-      "imageUrl": "/images/hero-background.jpeg",
+      "imageUrl": "/images/hero.jpg",
       "imageHint": "modern car"
     }
   ]
