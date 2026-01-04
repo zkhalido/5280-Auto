@@ -1,12 +1,10 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { cn } from '@/lib/utils';
-import { User, Wrench, ChevronDown } from 'lucide-react';
+import { User, Wrench } from 'lucide-react';
 import Image from 'next/image';
 
 const services = [
@@ -69,11 +67,6 @@ export default function LandingPage() {
                 {service.subtitle}
               </p>
             </div>
-            {index === 0 && (
-                 <div className="absolute bottom-10 z-20">
-                    <ChevronDown className="h-12 w-12 text-white animate-bounce" />
-                </div>
-            )}
           </section>
         ))}
       </main>
