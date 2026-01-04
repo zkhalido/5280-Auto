@@ -22,6 +22,7 @@ import {
     Banknote,
     Settings,
 } from "lucide-react";
+import { ThemeToggle } from "./theme-toggle";
 
 const navItems = [
     { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
@@ -38,9 +39,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <SidebarProvider>
             <Sidebar>
                 <SidebarHeader>
-                    <Link href="/">
-                      <AppLogo />
-                    </Link>
+                    <div className="flex items-center justify-between">
+                      <Link href="/">
+                        <AppLogo />
+                      </Link>
+                      <ThemeToggle />
+                    </div>
                 </SidebarHeader>
                 <SidebarContent>
                     <SidebarMenu className="flex-1">
@@ -50,7 +54,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                     asChild
                                     variant="destructive"
                                     isActive={pathname === item.href}
-                                    className="h-full justify-start font-bold text-black hover:text-white"
+                                    className="h-full justify-start font-bold text-black hover:text-white dark:text-white dark:hover:text-black"
                                 >
                                     <Link href={item.href}>
                                         <item.icon />
@@ -68,7 +72,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                 asChild
                                 variant="destructive"
                                 isActive={pathname === '/settings'}
-                                className="h-full justify-start font-bold text-black hover:text-white"
+                                className="h-full justify-start font-bold text-black hover:text-white dark:text-white dark:hover:text-black"
                             >
                                 <Link href="/settings">
                                     <Settings />

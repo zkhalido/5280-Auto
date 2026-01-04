@@ -55,7 +55,7 @@ export default {
           '5': 'hsl(var(--chart-5))',
         },
         sidebar: {
-          DEFAULT: 'hsl(220, 15%, 96%)',
+          DEFAULT: 'hsl(0 0% 100%)',
           foreground: 'hsl(222.2 47.4% 11.2%)',
           primary: 'hsl(var(--primary))',
           'primary-foreground': 'hsl(var(--primary-foreground))',
