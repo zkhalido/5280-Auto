@@ -4,8 +4,9 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { User, Wrench, MapPin, Phone, Mail } from 'lucide-react';
+import { User, Wrench, MapPin, Phone, Mail, Copy, Check } from 'lucide-react';
 import Image from 'next/image';
+import { useState } from 'react';
 
 const services = [
   {
@@ -29,6 +30,16 @@ const services = [
 ];
 
 export default function LandingPage() {
+  const [addressCopied, setAddressCopied] = useState(false);
+
+  const handleCopyAddress = () => {
+    const address = "332 Norfolk St Unit C, Aurora CO 80011";
+    navigator.clipboard.writeText(address);
+    setAddressCopied(true);
+    setTimeout(() => {
+      setAddressCopied(false);
+    }, 2000); // Reset after 2 seconds
+  };
 
   return (
     <div className="bg-black text-white min-h-screen font-sans">
@@ -83,9 +94,17 @@ export default function LandingPage() {
               </h2>
               <div className="grid grid-cols-1 gap-12 text-left items-center">
                   <div className="grid sm:grid-cols-3 gap-8">
-                      <div>
-                          <h3 className="text-2xl font-bold mb-4 flex items-center gap-3"><MapPin /> Address</h3>
-                          <p className="text-lg text-neutral-300">332 Norfolk St Unit C<br/>Aurora CO 80011</p>
+                      <div onClick={handleCopyAddress} className="cursor-pointer group">
+                          <h3 className="text-2xl font-bold mb-4 flex items-center gap-3">
+                            <MapPin />
+                            Address
+                            <span className="transition-opacity duration-300 opacity-0 group-hover:opacity-100">
+                              {addressCopied ? <Check className="text-green-500" /> : <Copy />}
+                            </span>
+                          </h3>
+                          <p className="text-lg text-neutral-300 group-hover:text-primary transition-colors">
+                            {addressCopied ? 'Copied to clipboard!' : <>332 Norfolk St Unit C<br/>Aurora CO 80011</>}
+                          </p>
                       </div>
                       <div>
                           <h3 className="text-2xl font-bold mb-4 flex items-center gap-3"><Phone /> Phone</h3>
@@ -117,4 +136,3 @@ export default function LandingPage() {
     </div>
   );
 }
-
