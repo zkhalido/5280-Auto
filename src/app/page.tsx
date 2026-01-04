@@ -51,7 +51,7 @@ export default function LandingPage() {
 
       <main>
         {services.map((service, index) => (
-          service.image && (
+          service && service.image && (
             <section key={service.id} className="relative h-screen flex flex-col justify-center items-center text-center p-4">
                 <>
                   <div className="absolute inset-0 bg-black/60 z-10" />
@@ -85,7 +85,7 @@ export default function LandingPage() {
                   <div className="space-y-8">
                       <div>
                           <h3 className="text-2xl font-bold mb-4 flex items-center gap-3"><MapPin /> Address</h3>
-                          <p className="text-lg text-neutral-300">1234 Auto Row<br/>Denver, CO 80202</p>
+                          <p className="text-lg text-neutral-300">332 Norfolk St Unit C<br/>Aurora CO 80011</p>
                       </div>
                       <div>
                           <h3 className="text-2xl font-bold mb-4 flex items-center gap-3"><Phone /> Phone</h3>
@@ -99,14 +99,14 @@ export default function LandingPage() {
                   <div>
                     <div className="aspect-w-16 aspect-h-9 rounded-lg overflow-hidden border-2 border-primary/50 shadow-2xl shadow-primary/20">
                         <iframe
-                            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d12269.89725251412!2d-104.99404192301989!3d39.75010041139483!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x876c78c861350a31%3A0x8797741e7a634f64!2sDenver%2C%20CO!5e0!3m2!1sen!2sus!4v1684358824982!5m2!1sen!2sus"
+                            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3067.432607149021!2d-104.81093158462419!3d39.7523119794475!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x876c61f2537c3555%3A0x868b3e8a4a58742d!2s332%20Norfolk%20St%20c%2C%20Aurora%2C%20CO%2080011!5e0!3m2!1sen!2sus!4v1684358824982!5m2!1sen!2sus"
                             width="100%"
                             height="100%"
                             style={{ border: 0 }}
                             allowFullScreen={false}
                             loading="lazy"
                             referrerPolicy="no-referrer-when-downgrade"
-                            title="Google Map of Denver, CO"
+                            title="Google Map of 332 Norfolk St, Aurora, CO"
                         ></iframe>
                     </div>
                   </div>
@@ -117,3 +117,4 @@ export default function LandingPage() {
     </div>
   );
 }
+
