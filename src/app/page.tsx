@@ -105,7 +105,7 @@ export default function LandingPage() {
         </div>
         
         {/* Mobile Menu */}
-        <div className="md:hidden flex items-center justify-between w-full">
+        <div className="md:hidden flex items-center justify-end w-full">
             <Sheet open={isMobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
                  <Button variant="outline" size="icon" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 text-white hover:text-white">
@@ -113,7 +113,7 @@ export default function LandingPage() {
                   <span className="sr-only">Open menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="bg-black/80 backdrop-blur-md border-r-white/20 text-white">
+              <SheetContent side="right" className="bg-black/80 backdrop-blur-md border-l-white/20 text-white">
                 <nav className="flex flex-col gap-4 mt-8">
                   <Link href="/estimator-redirect" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 text-lg font-semibold py-2">
                     <Calculator className="mr-2 h-5 w-5" /> Get an Estimate
