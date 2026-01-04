@@ -93,7 +93,7 @@ export default function CustomerPortalPage() {
                         <TableRow>
                             <TableHead>Customer</TableHead>
                             <TableHead>Vehicle</TableHead>
-                            <TableHead>Service</TableHead>
+                            <TableHead className="hidden sm:table-cell">Service</TableHead>
                             <TableHead>Date</TableHead>
                             <TableHead>Status</TableHead>
                         </TableRow>
@@ -104,7 +104,7 @@ export default function CustomerPortalPage() {
                             <TableRow key={job.id}>
                                 <TableCell>{getCustomerName(job.customerId)}</TableCell>
                                 <TableCell className="font-medium">{getVehicleName(job.vehicleId)}</TableCell>
-                                <TableCell>{job.description}</TableCell>
+                                <TableCell className="hidden sm:table-cell">{job.description}</TableCell>
                                 <TableCell>{new Date(job.createdAt).toLocaleDateString()}</TableCell>
                                 <TableCell>
                                     <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
