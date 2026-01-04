@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -124,7 +123,7 @@ export default function LandingPage() {
               </div>
                {index === 0 && (
                 <div className={`absolute bottom-10 left-1/2 -translate-x-1/2 z-20 transition-opacity duration-500 ${showScroll ? 'opacity-100' : 'opacity-0'}`}>
-                  <ChevronDown className="h-10 w-10 text-white animate-bob" />
+                  <ChevronDown className="h-16 w-16 text-white animate-bob" />
                 </div>
               )}
             </section>
