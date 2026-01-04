@@ -45,26 +45,14 @@
     {
       "id": "service-brakes",
       "description": "An image of car brakes.",
-      "imageUrl": "https://images.unsplash.com/photo-1613214150384-14921ff659b2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjYXIlMjBicmFrZXN8ZW58MHx8fHwxNzY3NTE3MjU1fDA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "car brakes"
+      "imageUrl": "https://images.unsplash.com/photo-1627042634316-5125d2b384f9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjYXIlMjBicmFrZSUyMHJvdG9yfGVufDB8fHx8MTc2NzY5ODc0OXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "car brake"
     },
     {
       "id": "service-suspension",
       "description": "An image of car suspension.",
       "imageUrl": "https://images.unsplash.com/photo-1656232976683-7b688560e427?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxjYXIlMjBzdXNwZW5zaW9ufGVufDB8fHx8MTc2NzUxNzI1NXww&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "car suspension"
-    },
-    {
-      "id": "service-transmission",
-      "description": "An image of a car transmission.",
-      "imageUrl": "https://images.unsplash.com/photo-1686082207936-21e1e120e895?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxjYXIlMjB0cmFuc21pc3Npb258ZW58MHx8fHwxNzY3NTE3MjU1fDA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "car transmission"
-    },
-    {
-      "id": "service-electrical",
-      "description": "An image of car electrical systems.",
-      "imageUrl": "https://images.unsplash.com/photo-1619913387719-a43ee8859d9c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxjYXIlMjBlbGVjdHJpY2FsfGVufDB8fHx8MTc2NzUxNzI1NXww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "car electrical"
     },
     {
       "id": "hero-background",
