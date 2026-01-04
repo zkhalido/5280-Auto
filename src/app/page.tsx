@@ -41,15 +41,18 @@ export default function LandingPage() {
       const scrollPosition = window.scrollY;
       const windowHeight = window.innerHeight;
       
-      const serviceSectionStart = windowHeight * 0.8; // Start transitions a bit earlier
+      // Start the service section transitions when the user has scrolled about 80% of the first screen's height
+      const serviceSectionStart = windowHeight * 0.8;
+      
+      // The height of each "service" section is one full viewport height
       const sectionHeight = windowHeight;
 
-      let currentActiveIndex = Math.floor((scrollPosition - serviceSectionStart) / sectionHeight);
-      
-      if (scrollPosition < serviceSectionStart) {
-        currentActiveIndex = -1;
-      } else {
-        currentActiveIndex = Math.max(0, Math.min(services.length - 1, currentActiveIndex));
+      let currentActiveIndex = -1;
+      if (scrollPosition >= serviceSectionStart) {
+          // Calculate which service should be active based on scroll position
+          currentActiveIndex = Math.floor((scrollPosition - serviceSectionStart) / sectionHeight);
+          // Clamp the index to the bounds of the services array
+          currentActiveIndex = Math.max(0, Math.min(services.length - 1, currentActiveIndex));
       }
 
       setActiveServiceIndex(currentActiveIndex);
@@ -109,41 +112,53 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* This container defines the total scrollable height for all services */}
         <div className="relative z-30" style={{ height: `${services.length * 100}vh` }}>
-          <div className="sticky top-0 h-screen flex items-center justify-center">
-            <div className="absolute inset-0">
-                 {services.map((service, index) => {
-                  const image = PlaceHolderImages.find(img => img.id === service.imageId);
-                  return (
-                    <div
-                      key={service.imageId}
-                      className={cn(
-                        'absolute inset-0 transition-opacity duration-1000',
-                        activeServiceIndex === index ? 'opacity-100' : 'opacity-0'
-                      )}
-                    >
-                      <div className="absolute inset-0 bg-black/60 z-10" />
-                      {image && (
-                         <Image
-                            src={image.imageUrl}
-                            alt={image.description}
-                            fill
-                            className="object-cover"
-                            data-ai-hint={image.imageHint}
-                          />
-                      )}
-                       <div className="relative z-20 flex flex-col items-center justify-center h-full text-center p-8">
-                         <h3 className="text-4xl md:text-5xl font-bold tracking-tight text-primary mb-4">
-                          {service.title}
-                        </h3>
-                        <p className="mt-2 text-lg md:text-xl max-w-2xl text-neutral-200">
-                          {service.description}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
+          {/* This is the sticky container that holds the animated content */}
+          <div className="sticky top-0 h-screen flex items-center justify-center overflow-hidden">
+            
+            {/* Render all service images, but control their opacity */}
+            {services.map((service, index) => {
+              const image = PlaceHolderImages.find(img => img.id === service.imageId);
+              return (
+                <div
+                  key={service.imageId}
+                  className={cn(
+                    'absolute inset-0 transition-opacity duration-1000',
+                    activeServiceIndex === index ? 'opacity-100' : 'opacity-0'
+                  )}
+                >
+                  <div className="absolute inset-0 bg-black/60 z-10" />
+                  {image && (
+                      <Image
+                        src={image.imageUrl}
+                        alt={image.description}
+                        fill
+                        className="object-cover"
+                        data-ai-hint={image.imageHint}
+                      />
+                  )}
+                </div>
+              );
+            })}
+
+            {/* Render all service text overlays, but control their opacity */}
+            {services.map((service, index) => (
+               <div
+                  key={service.title}
+                  className={cn(
+                    'absolute inset-0 z-20 flex flex-col items-center justify-center h-full text-center p-8 transition-opacity duration-1000',
+                     activeServiceIndex === index ? 'opacity-100' : 'opacity-0'
+                  )}
+                >
+                  <h3 className="text-4xl md:text-5xl font-bold tracking-tight text-primary mb-4">
+                    {service.title}
+                  </h3>
+                  <p className="mt-2 text-lg md:text-xl max-w-2xl text-neutral-200">
+                    {service.description}
+                  </p>
+                </div>
+            ))}
           </div>
         </div>
       </main>
