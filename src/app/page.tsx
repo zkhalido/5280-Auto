@@ -81,8 +81,8 @@ export default function LandingPage() {
               <h2 className="text-5xl md:text-7xl font-extrabold tracking-tighter mb-12">
                   Contact Us
               </h2>
-              <div className="grid md:grid-cols-2 gap-12 text-left items-center">
-                  <div className="space-y-8">
+              <div className="grid grid-cols-1 gap-12 text-left items-center">
+                  <div className="grid sm:grid-cols-3 gap-8">
                       <div>
                           <h3 className="text-2xl font-bold mb-4 flex items-center gap-3"><MapPin /> Address</h3>
                           <p className="text-lg text-neutral-300">332 Norfolk St Unit C<br/>Aurora CO 80011</p>
@@ -97,7 +97,7 @@ export default function LandingPage() {
                       </div>
                   </div>
                   <div>
-                    <div className="h-96 rounded-lg overflow-hidden border-2 border-primary/50 shadow-2xl shadow-primary/20">
+                    <div className="h-[500px] rounded-lg overflow-hidden border-2 border-primary/50 shadow-2xl shadow-primary/20">
                         <iframe
                             src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3067.432607149021!2d-104.81093158462419!3d39.7523119794475!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x876c61f2537c3555%3A0x868b3e8a4a58742d!2s332%20Norfolk%20St%20c%2C%20Aurora%2C%20CO%2080011!5e0!3m2!1sen!2sus!4v1684358824982!5m2!1sen!2sus"
                             width="100%"
