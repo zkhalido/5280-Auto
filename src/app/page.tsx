@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { User, Wrench } from 'lucide-react';
+import { User, Wrench, MapPin, Phone, Mail } from 'lucide-react';
 import Image from 'next/image';
 
 const services = [
@@ -51,8 +51,8 @@ export default function LandingPage() {
 
       <main>
         {services.map((service, index) => (
-          <section key={service.id} className="relative h-screen flex flex-col justify-center items-center text-center p-4">
-            {service.image && (
+          service.image && (
+            <section key={service.id} className="relative h-screen flex flex-col justify-center items-center text-center p-4">
                 <>
                   <div className="absolute inset-0 bg-black/60 z-10" />
                   <Image
@@ -64,17 +64,55 @@ export default function LandingPage() {
                     priority={index === 0}
                   />
                 </>
-            )}
-            <div className="relative z-20">
-              <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter mb-4">
-                {service.title}
-              </h1>
-              <p className="text-lg md:text-xl max-w-2xl mx-auto text-neutral-300">
-                {service.subtitle}
-              </p>
-            </div>
-          </section>
+              <div className="relative z-20">
+                <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter mb-4">
+                  {service.title}
+                </h1>
+                <p className="text-lg md:text-xl max-w-2xl mx-auto text-neutral-300">
+                  {service.subtitle}
+                </p>
+              </div>
+            </section>
+          )
         ))}
+
+        <section className="relative bg-black py-24 px-4 text-center">
+          <div className="relative z-20 max-w-5xl mx-auto">
+              <h2 className="text-5xl md:text-7xl font-extrabold tracking-tighter mb-12">
+                  Contact Us
+              </h2>
+              <div className="grid md:grid-cols-2 gap-12 text-left items-center">
+                  <div className="space-y-8">
+                      <div>
+                          <h3 className="text-2xl font-bold mb-4 flex items-center gap-3"><MapPin /> Address</h3>
+                          <p className="text-lg text-neutral-300">1234 Auto Row<br/>Denver, CO 80202</p>
+                      </div>
+                      <div>
+                          <h3 className="text-2xl font-bold mb-4 flex items-center gap-3"><Phone /> Phone</h3>
+                          <p className="text-lg text-neutral-300">(303) 555-0123</p>
+                      </div>
+                      <div>
+                          <h3 className="text-2xl font-bold mb-4 flex items-center gap-3"><Mail /> Email</h3>
+                          <p className="text-lg text-neutral-300">contact@5280auto.com</p>
+                      </div>
+                  </div>
+                  <div>
+                    <div className="aspect-w-16 aspect-h-9 rounded-lg overflow-hidden border-2 border-primary/50 shadow-2xl shadow-primary/20">
+                        <iframe
+                            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d12269.89725251412!2d-104.99404192301989!3d39.75010041139483!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x876c78c861350a31%3A0x8797741e7a634f64!2sDenver%2C%20CO!5e0!3m2!1sen!2sus!4v1684358824982!5m2!1sen!2sus"
+                            width="100%"
+                            height="100%"
+                            style={{ border: 0 }}
+                            allowFullScreen={false}
+                            loading="lazy"
+                            referrerPolicy="no-referrer-when-downgrade"
+                            title="Google Map of Denver, CO"
+                        ></iframe>
+                    </div>
+                  </div>
+              </div>
+          </div>
+        </section>
       </main>
     </div>
   );
