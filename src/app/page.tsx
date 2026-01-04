@@ -108,7 +108,7 @@ export default function LandingPage() {
             )}
           <div className="relative z-20 text-center p-4">
             <h1 className="text-5xl md:text-7xl font-extrabold tracking-tighter mb-4">
-              Precision Auto Care
+              In Excellence We Strive
             </h1>
             <p className="text-lg md:text-xl max-w-2xl mx-auto text-neutral-300">
               Driving excellence with state-of-the-art service and unmatched expertise.
