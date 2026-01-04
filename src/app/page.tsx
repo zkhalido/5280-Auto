@@ -56,10 +56,10 @@ export default function LandingPage() {
       >
         <div className="flex items-center gap-2">
            <Button asChild variant="outline" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 text-white hover:text-white">
-              <Link href="/estimator">
+              <a href="https://repairpal.com/estimator" target="_blank" rel="noopener noreferrer">
                 <Calculator className="mr-2 h-4 w-4" />
                 Get an Estimate
-              </Link>
+              </a>
             </Button>
             <Button asChild variant="outline" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 text-white hover:text-white">
               <Link href="#contact">
