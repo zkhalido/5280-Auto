@@ -85,7 +85,7 @@ export default function LandingPage() {
             Employee Portal
           </Link>
         </Button>
-        <Button asChild variant="secondary" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 hover:text-white">
+        <Button asChild variant="secondary" className="bg-black/50 backdrop-blur-sm border-white/20 text-white hover:bg-white/10 hover:text-white">
           <Link href="/customer-portal">
             <User className="mr-2 h-4 w-4" />
             Customer Portal
