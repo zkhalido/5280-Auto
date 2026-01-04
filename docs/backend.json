@@ -10,6 +10,10 @@
           "type": "string",
           "description": "Unique identifier for the customer."
         },
+        "name": {
+          "type": "string",
+          "description": "Full name of the customer."
+        },
         "firstName": {
           "type": "string",
           "description": "First name of the customer."
@@ -34,10 +38,8 @@
       },
       "required": [
         "id",
-        "firstName",
-        "lastName",
-        "email",
-        "phone"
+        "name",
+        "email"
       ]
     },
     "Vehicle": {
