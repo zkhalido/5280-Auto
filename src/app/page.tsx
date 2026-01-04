@@ -119,7 +119,7 @@ export default function LandingPage() {
                     <Calculator className="mr-2 h-5 w-5" /> Get an Estimate
                   </Link>
                    <Link href="#contact" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 text-lg font-semibold py-2">
-                    Contact Us
+                    📞 Contact Us
                   </Link>
                   <Link href="/employee-login" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 text-lg font-semibold py-2">
                      <Wrench className="mr-2 h-5 w-5" /> Employee Portal
