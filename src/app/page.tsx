@@ -24,16 +24,6 @@ const services = [
     description: 'From wheel alignments to shock and strut replacement, we ensure your ride is smooth and your handling is precise.',
     imageId: 'service-suspension',
   },
-  {
-    title: 'Transmission Repair',
-    description: 'Expert service for both automatic and manual transmissions to keep your vehicle shifting smoothly.',
-    imageId: 'service-transmission',
-  },
-  {
-    title: 'Electrical Systems',
-    description: 'Advanced troubleshooting for all your vehicle\'s electrical needs, from battery issues to complex wiring problems.',
-    imageId: 'service-electrical',
-  },
 ];
 
 export default function LandingPage() {
