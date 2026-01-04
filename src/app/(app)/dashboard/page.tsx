@@ -336,12 +336,15 @@ export default function Dashboard() {
                     <TableHead className="hidden md:table-cell">Service</TableHead>
                     <TableHead className="hidden md:table-cell">Date</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Total Price</TableHead>
+                    <TableHead className="w-[100px] text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {isLoading && <TableRow><TableCell colSpan={5} className="text-center">Loading...</TableCell></TableRow>}
+                  {isLoading && <TableRow><TableCell colSpan={7} className="text-center">Loading...</TableCell></TableRow>}
                   {!isLoading && sortedJobs.slice(0,5).map(job => {
                     const { customerName, vehicleName } = getJobDetails(job.id);
+                    const totalCost = job.partsCost + job.laborCost;
                     return (
                        <TableRow key={job.id}>
                           <TableCell>
@@ -357,6 +360,27 @@ export default function Dashboard() {
                            <TableCell className="hidden md:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
                           <TableCell>
                               <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
+                          </TableCell>
+                          <TableCell className="text-right">${totalCost.toFixed(2)}</TableCell>
+                          <TableCell className="flex justify-end space-x-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleEditClick(job)}
+                              className="h-8 w-8"
+                            >
+                              <FilePenLine className="h-4 w-4" />
+                              <span className="sr-only">Edit job</span>
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleDeleteJob(job.id)}
+                              className="text-destructive hover:text-destructive h-8 w-8"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              <span className="sr-only">Delete job</span>
+                            </Button>
                           </TableCell>
                         </TableRow>
                     );
@@ -378,5 +402,3 @@ export default function Dashboard() {
     </>
   );
 }
-
-    
