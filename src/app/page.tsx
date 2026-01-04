@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { cn } from '@/lib/utils';
-import { User, Wrench } from 'lucide-react';
+import { User, Wrench, ArrowDown } from 'lucide-react';
 import Image from 'next/image';
 
 const services = [
@@ -113,6 +113,9 @@ export default function LandingPage() {
             <p className="text-lg md:text-xl max-w-2xl mx-auto text-neutral-300">
               Driving excellence with state-of-the-art service and unmatched expertise.
             </p>
+          </div>
+          <div className="absolute bottom-10 z-20">
+            <ArrowDown className="h-8 w-8 text-white animate-bounce" />
           </div>
         </section>
 
