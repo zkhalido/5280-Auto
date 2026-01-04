@@ -17,14 +17,11 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { getJobsCollection, getCustomersCollection, getVehiclesCollection, updateJob, deleteJob, addNoteToJob, getUrgentActionsCollection, addUrgentAction, deleteUrgentAction, updateUrgentActionsOrder } from '@/lib/data';
-import { DollarSign, Wrench, CheckCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown, PlusCircle, ListTodo, ArrowUp, ArrowDown } from 'lucide-react';
+import { DollarSign, Wrench, Trash2, FilePenLine, ArrowUpDown, PlusCircle, ListTodo, ArrowUp, ArrowDown } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import type { Job, Customer, Vehicle, JobNote, UrgentAction } from '@/lib/types';
 import { EditJobForm } from '../jobs/_components/edit-job-form';
-import { cn } from '@/lib/utils';
-import { Textarea } from '@/components/ui/textarea';
-import NoteSummary from '../jobs/[id]/_components/note-summary';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { Input } from '@/components/ui/input';
 
@@ -46,8 +43,6 @@ export default function Dashboard() {
   const [urgentActions, setUrgentActions] = useState<UrgentAction[]>([]);
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
-  const [openRow, setOpenRow] = useState<string | null>(null);
-  const [newNote, setNewNote] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: SortableJobKeys; direction: 'ascending' | 'descending' } | null>({ key: 'createdAt', direction: 'descending' });
   const [newActionText, setNewActionText] = useState('');
 
@@ -155,7 +150,6 @@ export default function Dashboard() {
   };
 
   const jobsInProgress = jobs?.filter(j => j.status === 'In Progress').length || 0;
-  const completedJobsCount = jobs?.filter(j => j.status === 'Completed').length || 0;
   const totalRevenue = jobs
     ?.filter(j => j.status === 'Completed')
     .reduce((acc, job) => acc + job.laborCost, 0) || 0;
@@ -197,24 +191,6 @@ export default function Dashboard() {
     }
   };
 
-  const handleAddNote = (jobId: string) => {
-    if (!newNote.trim() || !db) return;
-
-    const job = jobs?.find(j => j.id === jobId);
-    if (!job) return;
-
-    const noteToAdd: JobNote = {
-      id: `note_${Date.now()}`,
-      author: 'Admin', // Assuming the logged in user is Admin
-      note: newNote,
-      createdAt: new Date().toISOString(),
-    };
-
-    const updatedNotes = [...job.notes, noteToAdd];
-    addNoteToJob(db, jobId, updatedNotes);
-    setNewNote('');
-  };
-
   const isLoading = jobsLoading || customersLoading || vehiclesLoading || actionsLoading;
 
   return (
@@ -223,7 +199,7 @@ export default function Dashboard() {
         <h2 className="text-3xl font-bold tracking-tight">
           Dashboard
         </h2>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
@@ -251,20 +227,6 @@ export default function Dashboard() {
               <div className="text-2xl font-bold">{jobsInProgress}</div>
               <p className="text-xs text-muted-foreground">
                 Currently active jobs
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Completed This Month
-              </CardTitle>
-              <CheckCircle className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">+{completedJobsCount}</div>
-              <p className="text-xs text-muted-foreground">
-                Jobs finished recently
               </p>
             </CardContent>
           </Card>
