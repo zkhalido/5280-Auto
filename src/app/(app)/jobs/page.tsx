@@ -264,7 +264,7 @@ export default function JobsPage() {
                           </Link>
                         </TableCell>
                         <TableCell>{vehicleName}</TableCell>
-                        <TableCell className="hidden md:table-cell truncate max-w-xs">
+                        <TableCell className="hidden md:table-cell">
                           {job.description}
                         </TableCell>
                         <TableCell>
