@@ -108,7 +108,7 @@ export default function Dashboard() {
     const vehicle = vehicles?.find(v => v.id === job.vehicleId);
     return {
       customerName: customer?.name || 'N/A',
-      vehicleName: vehicle ? `${vehicle.make} ${vehicle.model}` : 'N/A',
+      vehicleName: vehicle ? `${vehicle.make} ${vehicle.model}` : 'N_A',
     };
   };
 
@@ -334,11 +334,12 @@ export default function Dashboard() {
                     <TableHead>Customer</TableHead>
                     <TableHead className="hidden sm:table-cell">Vehicle</TableHead>
                     <TableHead className="hidden md:table-cell">Service</TableHead>
+                    <TableHead className="hidden md:table-cell">Date</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {isLoading && <TableRow><TableCell colSpan={4} className="text-center">Loading...</TableCell></TableRow>}
+                  {isLoading && <TableRow><TableCell colSpan={5} className="text-center">Loading...</TableCell></TableRow>}
                   {!isLoading && sortedJobs.slice(0,5).map(job => {
                     const { customerName, vehicleName } = getJobDetails(job.id);
                     return (
@@ -353,6 +354,7 @@ export default function Dashboard() {
                           </TableCell>
                           <TableCell className="hidden sm:table-cell">{vehicleName}</TableCell>
                           <TableCell className="hidden md:table-cell">{job.description}</TableCell>
+                           <TableCell className="hidden md:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
                           <TableCell>
                               <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
                           </TableCell>
@@ -376,3 +378,5 @@ export default function Dashboard() {
     </>
   );
 }
+
+    
