@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 
 export default function EstimatorRedirectPage() {
-  const [countdown, setCountdown] = useState(10);
+  const [countdown, setCountdown] = useState(8);
   const externalUrl = 'https://repairpal.com/estimator';
 
   useEffect(() => {
