@@ -20,6 +20,12 @@ const services = [
     subtitle: 'Precision-engineered for safety and performance.',
     image: PlaceHolderImages.find(img => img.id === 'service-brakes'),
   },
+  {
+    id: 'engine',
+    title: 'Advanced Engine Diagnostics',
+    subtitle: 'Peak performance and reliability starts here.',
+    image: PlaceHolderImages.find(img => img.id === 'service-engine'),
+  },
 ];
 
 export default function LandingPage() {
