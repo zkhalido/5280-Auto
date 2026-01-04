@@ -270,8 +270,8 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-          <Card className="lg:col-span-4">
+        <div className="grid gap-4">
+          <Card>
             <CardHeader>
               <CardTitle>Urgent Actions</CardTitle>
               <CardDescription>A to-do list for important tasks.</CardDescription>
@@ -320,7 +320,7 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card className="lg:col-span-3">
+          <Card>
             <CardHeader>
               <CardTitle>Recent Jobs</CardTitle>
               <CardDescription>
