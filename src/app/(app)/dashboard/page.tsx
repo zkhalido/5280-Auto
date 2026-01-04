@@ -322,9 +322,9 @@ export default function Dashboard() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Recent Jobs</CardTitle>
+              <CardTitle>All Jobs</CardTitle>
               <CardDescription>
-                A list of the 5 most recent jobs.
+                A list of all jobs.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -342,7 +342,7 @@ export default function Dashboard() {
                 </TableHeader>
                 <TableBody>
                   {isLoading && <TableRow><TableCell colSpan={7} className="text-center">Loading...</TableCell></TableRow>}
-                  {!isLoading && sortedJobs.slice(0,5).map(job => {
+                  {!isLoading && sortedJobs.map(job => {
                     const { customerName, vehicleName } = getJobDetails(job.id);
                     const totalCost = job.partsCost + job.laborCost;
                     return (
