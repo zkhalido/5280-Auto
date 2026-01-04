@@ -44,8 +44,8 @@
     },
     {
       "id": "service-brakes",
-      "description": "An image of car brakes.",
-      "imageUrl": "https://images.unsplash.com/photo-1589912015638-e6a88b8d6543?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxicmVtYm8lMjBicmFrZXN8ZW58MHx8fHwxNzcyNTc2MDE0fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "description": "A close-up of a high-performance gold Brembo brake caliper on a slotted disc.",
+      "imageUrl": "https://storage.googleapis.com/project-starlight-public/gallery/user-provided/6f4d36e2-2621-4f9e-a89c-0164c8d55a3c.jpeg",
       "imageHint": "car brake"
     },
     {
