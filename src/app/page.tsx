@@ -31,15 +31,23 @@ const services = [
 
 export default function LandingPage() {
   const [addressCopied, setAddressCopied] = useState(false);
+  const [phoneCopied, setPhoneCopied] = useState(false);
+  const [emailCopied, setEmailCopied] = useState(false);
 
-  const handleCopyAddress = () => {
-    const address = "332 Norfolk St Unit C, Aurora CO 80011";
-    navigator.clipboard.writeText(address);
-    setAddressCopied(true);
-    setTimeout(() => {
-      setAddressCopied(false);
-    }, 2000); // Reset after 2 seconds
+  const handleCopy = (textToCopy: string, type: 'address' | 'phone' | 'email') => {
+    navigator.clipboard.writeText(textToCopy);
+    if (type === 'address') {
+      setAddressCopied(true);
+      setTimeout(() => setAddressCopied(false), 2000);
+    } else if (type === 'phone') {
+      setPhoneCopied(true);
+      setTimeout(() => setPhoneCopied(false), 2000);
+    } else if (type === 'email') {
+      setEmailCopied(true);
+      setTimeout(() => setEmailCopied(false), 2000);
+    }
   };
+
 
   return (
     <div className="bg-black text-white min-h-screen font-sans">
@@ -94,7 +102,7 @@ export default function LandingPage() {
               </h2>
               <div className="grid grid-cols-1 gap-12 text-left items-center">
                   <div className="grid sm:grid-cols-3 gap-8">
-                      <div onClick={handleCopyAddress} className="cursor-pointer group">
+                      <div onClick={() => handleCopy("332 Norfolk St Unit C, Aurora CO 80011", "address")} className="cursor-pointer group">
                           <h3 className="text-2xl font-bold mb-4 flex items-center gap-3">
                             <MapPin />
                             Address
@@ -106,13 +114,29 @@ export default function LandingPage() {
                             {addressCopied ? 'Copied to clipboard!' : <>332 Norfolk St Unit C<br/>Aurora CO 80011</>}
                           </p>
                       </div>
-                      <div>
-                          <h3 className="text-2xl font-bold mb-4 flex items-center gap-3"><Phone /> Phone</h3>
-                          <p className="text-lg text-neutral-300">(720) 235-9449</p>
+                      <div onClick={() => handleCopy("(720) 235-9449", "phone")} className="cursor-pointer group">
+                          <h3 className="text-2xl font-bold mb-4 flex items-center gap-3">
+                            <Phone /> 
+                            Phone
+                            <span className="transition-opacity duration-300 opacity-0 group-hover:opacity-100">
+                              {phoneCopied ? <Check className="text-green-500" /> : <Copy />}
+                            </span>
+                          </h3>
+                          <p className="text-lg text-neutral-300 group-hover:text-primary transition-colors">
+                            {phoneCopied ? 'Copied to clipboard!' : "(720) 235-9449"}
+                          </p>
                       </div>
-                      <div>
-                          <h3 className="text-2xl font-bold mb-4 flex items-center gap-3"><Mail /> Email</h3>
-                          <p className="text-lg text-neutral-300">5280AutoLLC@Gmail.com</p>
+                      <div onClick={() => handleCopy("5280AutoLLC@Gmail.com", "email")} className="cursor-pointer group">
+                          <h3 className="text-2xl font-bold mb-4 flex items-center gap-3">
+                            <Mail /> 
+                            Email
+                             <span className="transition-opacity duration-300 opacity-0 group-hover:opacity-100">
+                              {emailCopied ? <Check className="text-green-500" /> : <Copy />}
+                            </span>
+                          </h3>
+                          <p className="text-lg text-neutral-300 group-hover:text-primary transition-colors">
+                            {emailCopied ? 'Copied to clipboard!' : "5280AutoLLC@Gmail.com"}
+                          </p>
                       </div>
                   </div>
                   <div>
