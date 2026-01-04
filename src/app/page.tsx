@@ -4,9 +4,9 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { User, Wrench, MapPin, Phone, Mail, Copy, Check, Calculator } from 'lucide-react';
+import { User, Wrench, MapPin, Phone, Mail, Copy, Check, Calculator, ChevronDown } from 'lucide-react';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 const services = [
   {
@@ -33,6 +33,22 @@ export default function LandingPage() {
   const [addressCopied, setAddressCopied] = useState(false);
   const [phoneCopied, setPhoneCopied] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
+  const [showScroll, setShowScroll] = useState(true);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      // Hide the scroll arrow if user has scrolled down a bit
+      if (window.scrollY > 50) {
+        setShowScroll(false);
+      } else {
+        setShowScroll(true);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
 
   const handleCopy = (textToCopy: string, type: 'address' | 'phone' | 'email') => {
     navigator.clipboard.writeText(textToCopy);
@@ -106,6 +122,11 @@ export default function LandingPage() {
                   {service.subtitle}
                 </p>
               </div>
+               {index === 0 && (
+                <div className={`absolute bottom-10 left-1/2 -translate-x-1/2 z-20 transition-opacity duration-500 ${showScroll ? 'opacity-100' : 'opacity-0'}`}>
+                  <ChevronDown className="h-10 w-10 text-white animate-bob" />
+                </div>
+              )}
             </section>
           )
         ))}
