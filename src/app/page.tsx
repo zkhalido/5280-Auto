@@ -37,31 +37,27 @@ const services = [
 ];
 
 export default function LandingPage() {
-  const [activeServiceIndex, setActiveServiceIndex] = useState(0);
+  const [activeServiceIndex, setActiveServiceIndex] = useState(-1);
   const [showPortals, setShowPortals] = useState(true);
 
   useEffect(() => {
     const handleScroll = () => {
-      // Handle portal buttons visibility
       if (window.scrollY > 50) {
         setShowPortals(false);
       } else {
         setShowPortals(true);
       }
 
-      // Handle active service highlighting
       const scrollPosition = window.scrollY;
       const windowHeight = window.innerHeight;
       
-      // We start counting sections after the hero (100vh)
-      const serviceSectionStart = windowHeight; 
+      const serviceSectionStart = windowHeight * 0.8; // Start transitions a bit earlier
       const sectionHeight = windowHeight;
 
       let currentActiveIndex = Math.floor((scrollPosition - serviceSectionStart) / sectionHeight);
       
-      // Clamp the index within bounds of our services
       if (scrollPosition < serviceSectionStart) {
-        currentActiveIndex = -1; // Before services start
+        currentActiveIndex = -1;
       } else {
         currentActiveIndex = Math.max(0, Math.min(services.length - 1, currentActiveIndex));
       }
@@ -98,7 +94,7 @@ export default function LandingPage() {
       </header>
 
       <main>
-        <section className="h-screen flex flex-col justify-center items-center sticky top-0 -z-10">
+        <section className="h-screen flex flex-col justify-center items-center sticky top-0">
           <div className="absolute inset-0 bg-black/60 z-10" />
             {heroImage && (
               <Image
@@ -122,49 +118,38 @@ export default function LandingPage() {
 
         <div className="relative z-30" style={{ height: `${services.length * 100}vh` }}>
           <div className="sticky top-0 h-screen flex items-center justify-center">
-            <div className="container mx-auto px-4 grid md:grid-cols-2 gap-16 items-center">
-              <div className="md:order-2">
-                {services.map((service, index) => {
+            <div className="absolute inset-0">
+                 {services.map((service, index) => {
                   const image = PlaceHolderImages.find(img => img.id === service.imageId);
                   return (
                     <div
                       key={service.imageId}
                       className={cn(
-                        'absolute inset-0 transition-opacity duration-500',
+                        'absolute inset-0 transition-opacity duration-1000',
                         activeServiceIndex === index ? 'opacity-100' : 'opacity-0'
                       )}
                     >
+                      <div className="absolute inset-0 bg-black/60 z-10" />
                       {image && (
                          <Image
                             src={image.imageUrl}
                             alt={image.description}
                             fill
-                            className="object-cover rounded-lg"
+                            className="object-cover"
                             data-ai-hint={image.imageHint}
                           />
                       )}
+                       <div className="relative z-20 flex flex-col items-center justify-center h-full text-center p-8">
+                         <h3 className="text-4xl md:text-5xl font-bold tracking-tight text-primary mb-4">
+                          {service.title}
+                        </h3>
+                        <p className="mt-2 text-lg md:text-xl max-w-2xl text-neutral-200">
+                          {service.description}
+                        </p>
+                      </div>
                     </div>
                   );
                 })}
-              </div>
-              <div className="space-y-8 relative text-left">
-                {services.map((service, index) => (
-                  <div
-                    key={service.title}
-                    className={cn(
-                      'transition-opacity duration-300',
-                      activeServiceIndex !== index && 'opacity-30'
-                    )}
-                  >
-                    <h3 className="text-3xl md:text-4xl font-bold tracking-tight text-primary">
-                      {service.title}
-                    </h3>
-                    <p className="mt-2 text-lg text-neutral-300">
-                      {service.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
             </div>
           </div>
         </div>
