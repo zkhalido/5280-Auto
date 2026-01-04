@@ -270,7 +270,7 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <Card>
             <CardHeader>
               <CardTitle>Urgent Actions</CardTitle>
@@ -332,13 +332,15 @@ export default function Dashboard() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Customer</TableHead>
+                    <TableHead className="hidden sm:table-cell">Vehicle</TableHead>
+                    <TableHead className="hidden md:table-cell">Service</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {isLoading && <TableRow><TableCell colSpan={2} className="text-center">Loading...</TableCell></TableRow>}
+                  {isLoading && <TableRow><TableCell colSpan={4} className="text-center">Loading...</TableCell></TableRow>}
                   {!isLoading && sortedJobs.slice(0,5).map(job => {
-                    const { customerName } = getJobDetails(job.id);
+                    const { customerName, vehicleName } = getJobDetails(job.id);
                     return (
                        <TableRow key={job.id}>
                           <TableCell>
@@ -349,6 +351,8 @@ export default function Dashboard() {
                               {customerName}
                             </Link>
                           </TableCell>
+                          <TableCell className="hidden sm:table-cell">{vehicleName}</TableCell>
+                          <TableCell className="hidden md:table-cell">{job.description}</TableCell>
                           <TableCell>
                               <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
                           </TableCell>
