@@ -23,8 +23,8 @@ const services = [
   },
   {
     id: 'brakes',
-    title: 'Unmatched Stopping Power',
-    subtitle: 'Precision-engineered for safety and performance.',
+    title: 'Brake Services for Any Make & Model',
+    subtitle: 'We have the ability to change all brakes for any make and model, ensuring your safety and vehicle performance.',
     image: PlaceHolderImages.find(img => img.id === 'service-brakes'),
   },
   {
