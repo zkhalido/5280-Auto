@@ -52,6 +52,7 @@ export type Job = {
   laborCost: number;
   createdAt: string;
   notes: JobNote[];
+  invoiceId: string;
 };
 
 export type UrgentAction = {

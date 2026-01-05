@@ -17,11 +17,12 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { getJobsCollection, getCustomersCollection, getVehiclesCollection } from '@/lib/data';
+import { getJobsCollection, getCustomersCollection, getVehiclesCollection, updateJob } from '@/lib/data';
 import { FileText, ArrowUpDown } from 'lucide-react';
 import Link from 'next/link';
 import type { Job, Customer, Vehicle } from '@/lib/types';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { EditInvoiceDialog } from './_components/edit-invoice-dialog';
 
 type SortableKeys = keyof Job | 'customerName' | 'vehicleName';
 
@@ -44,6 +45,8 @@ export default function InvoicingPage() {
   const { data: vehicles, isLoading: vehiclesLoading } = useCollection<Vehicle>(vehiclesCollection);
   
   const [sortConfig, setSortConfig] = useState<{ key: SortableKeys; direction: 'ascending' | 'descending' } | null>(null);
+  const [isEditModalOpen, setEditModalOpen] = useState(false);
+  const [selectedJob, setSelectedJob] = useState<Job | null>(null);
 
   const getJobDetails = (jobId: string) => {
     const job = jobs?.find(j => j.id === jobId);
@@ -59,18 +62,15 @@ export default function InvoicingPage() {
   const sortedJobs = useMemo(() => {
     let sortableItems = [...(jobs || [])];
     
-    // Default sort
     if (!sortConfig) {
       sortableItems.sort((a, b) => {
         const statusSort = statusOrder[a.status] - statusOrder[b.status];
         if (statusSort !== 0) return statusSort;
-        // If statuses are the same, sort by most recent date
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       });
       return sortableItems;
     }
     
-    // User-defined sort
     sortableItems.sort((a, b) => {
       let aValue: any;
       let bValue: any;
@@ -126,83 +126,102 @@ export default function InvoicingPage() {
     }
   };
 
+  const handleEditClick = (job: Job) => {
+    setSelectedJob(job);
+    setEditModalOpen(true);
+  };
+
+  const handleUpdateJob = (updatedJob: Job) => {
+    if (db) {
+      const { id, ...jobData } = updatedJob;
+      updateJob(db, id, jobData);
+    }
+    setEditModalOpen(false);
+  };
+
   const isLoading = jobsLoading || customersLoading || vehiclesLoading;
 
   return (
-    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-      <h2 className="text-3xl font-bold tracking-tight">Invoicing</h2>
-      <Card>
-        <CardHeader>
-          <CardTitle>All Jobs / Invoices</CardTitle>
-          <CardDescription>
-            Every job automatically generates an invoice item.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>
-                   <Button variant="ghost" onClick={() => requestSort('customerName')}>
-                    Customer
-                    <ArrowUpDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </TableHead>
-                <TableHead className="hidden sm:table-cell">
-                   <Button variant="ghost" onClick={() => requestSort('vehicleName')}>
-                    Vehicle
-                    <ArrowUpDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </TableHead>
-                <TableHead className="hidden md:table-cell">
-                   <Button variant="ghost" onClick={() => requestSort('description')}>
-                    Service
-                    <ArrowUpDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </TableHead>
-                <TableHead>
-                   <Button variant="ghost" onClick={() => requestSort('createdAt')}>
-                    Date
-                    <ArrowUpDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </TableHead>
-                <TableHead>
-                   <Button variant="ghost" onClick={() => requestSort('status')}>
-                    Status
-                    <ArrowUpDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </TableHead>
-                <TableHead className="w-[100px] text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading && <TableRow><TableCell colSpan={6} className="text-center">Loading invoices...</TableCell></TableRow>}
-              {!isLoading && sortedJobs.map(job => {
-                const { customerName, vehicleName } = getJobDetails(job.id);
-                return (
-                  <TableRow key={job.id}>
-                    <TableCell className="font-medium">{customerName}</TableCell>
-                    <TableCell className="hidden sm:table-cell">{vehicleName}</TableCell>
-                    <TableCell className="hidden md:table-cell">{job.description}</TableCell>
-                    <TableCell>{new Date(job.createdAt).toLocaleDateString()}</TableCell>
-                    <TableCell>
-                      <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button asChild variant="outline" size="sm">
-                        <Link href={`/invoice/${job.id}`}>
-                          <FileText className="mr-2 h-4 w-4" />
-                          View
-                        </Link>
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-    </div>
+    <>
+      <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+        <h2 className="text-3xl font-bold tracking-tight">Invoicing</h2>
+        <Card>
+          <CardHeader>
+            <CardTitle>All Jobs / Invoices</CardTitle>
+            <CardDescription>
+              Every job automatically generates an invoice item. Click View to edit line items.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>
+                    <Button variant="ghost" onClick={() => requestSort('customerName')}>
+                      Customer
+                      <ArrowUpDown className="ml-2 h-4 w-4" />
+                    </Button>
+                  </TableHead>
+                  <TableHead className="hidden sm:table-cell">
+                    <Button variant="ghost" onClick={() => requestSort('vehicleName')}>
+                      Vehicle
+                      <ArrowUpDown className="ml-2 h-4 w-4" />
+                    </Button>
+                  </TableHead>
+                  <TableHead className="hidden md:table-cell">
+                    <Button variant="ghost" onClick={() => requestSort('description')}>
+                      Service
+                      <ArrowUpDown className="ml-2 h-4 w-4" />
+                    </Button>
+                  </TableHead>
+                  <TableHead>
+                    <Button variant="ghost" onClick={() => requestSort('createdAt')}>
+                      Date
+                      <ArrowUpDown className="ml-2 h-4 w-4" />
+                    </Button>
+                  </TableHead>
+                  <TableHead>
+                    <Button variant="ghost" onClick={() => requestSort('status')}>
+                      Status
+                      <ArrowUpDown className="ml-2 h-4 w-4" />
+                    </Button>
+                  </TableHead>
+                  <TableHead className="w-[100px] text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {isLoading && <TableRow><TableCell colSpan={6} className="text-center">Loading invoices...</TableCell></TableRow>}
+                {!isLoading && sortedJobs.map(job => {
+                  const { customerName, vehicleName } = getJobDetails(job.id);
+                  return (
+                    <TableRow key={job.id}>
+                      <TableCell className="font-medium">{customerName}</TableCell>
+                      <TableCell className="hidden sm:table-cell">{vehicleName}</TableCell>
+                      <TableCell className="hidden md:table-cell">{job.description}</TableCell>
+                      <TableCell>{new Date(job.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell>
+                        <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="outline" size="sm" onClick={() => handleEditClick(job)}>
+                            <FileText className="mr-2 h-4 w-4" />
+                            View
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </div>
+       <EditInvoiceDialog
+        isOpen={isEditModalOpen}
+        onOpenChange={setEditModalOpen}
+        job={selectedJob}
+        onJobUpdated={handleUpdateJob}
+      />
+    </>
   );
 }

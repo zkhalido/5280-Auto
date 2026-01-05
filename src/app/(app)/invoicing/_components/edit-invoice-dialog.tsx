@@ -1,0 +1,199 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
+import type { Job, PartLineItem, LaborLineItem } from '@/lib/types';
+import { Trash2, PlusCircle } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
+
+type EditInvoiceDialogProps = {
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  job: Job | null;
+  onJobUpdated: (job: Job) => void;
+};
+
+export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: EditInvoiceDialogProps) {
+  const [parts, setParts] = useState<PartLineItem[]>([]);
+  const [labor, setLabor] = useState<LaborLineItem[]>([]);
+
+  useEffect(() => {
+    if (job) {
+      setParts(job.parts || []);
+      setLabor(job.labor || []);
+    } else {
+      setParts([]);
+      setLabor([]);
+    }
+  }, [job]);
+
+  if (!job) return null;
+
+  const handlePartChange = (index: number, field: keyof PartLineItem, value: string) => {
+    const newParts = [...parts];
+    const numericValue = parseFloat(value);
+    if (field === 'quantity' || field === 'unitCost') {
+      newParts[index] = { ...newParts[index], [field]: isNaN(numericValue) ? 0 : numericValue };
+    } else {
+      newParts[index] = { ...newParts[index], [field]: value };
+    }
+    setParts(newParts);
+  };
+
+  const handleLaborChange = (index: number, field: keyof LaborLineItem, value: string) => {
+    const newLabor = [...labor];
+    const numericValue = parseFloat(value);
+    if (field === 'hours' || field === 'rate') {
+      newLabor[index] = { ...newLabor[index], [field]: isNaN(numericValue) ? 0 : numericValue };
+    } else {
+      newLabor[index] = { ...newLabor[index], [field]: value };
+    }
+    setLabor(newLabor);
+  };
+  
+  const addPart = () => {
+    setParts([...parts, { id: `part_${Date.now()}`, description: '', quantity: 1, unitCost: 0 }]);
+  };
+
+  const addLabor = () => {
+    setLabor([...labor, { id: `labor_${Date.now()}`, description: '', hours: 1, rate: 0 }]);
+  };
+
+  const removePart = (index: number) => {
+    setParts(parts.filter((_, i) => i !== index));
+  };
+
+  const removeLabor = (index: number) => {
+    setLabor(labor.filter((_, i) => i !== index));
+  };
+
+  const handleSubmit = () => {
+    const partsSubtotal = parts.reduce((total, part) => total + (part.quantity * part.unitCost), 0);
+    const laborSubtotal = labor.reduce((total, item) => total + (item.hours * item.rate), 0);
+    
+    const updatedJob = {
+      ...job,
+      parts,
+      labor,
+      partsCost: partsSubtotal,
+      laborCost: laborSubtotal
+    };
+    onJobUpdated(updatedJob);
+  };
+  
+  const partsSubtotal = parts.reduce((total, part) => total + (part.quantity * part.unitCost), 0);
+  const laborSubtotal = labor.reduce((total, item) => total + (item.hours * item.rate), 0);
+  const totalCost = partsSubtotal + laborSubtotal;
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle>Edit Invoice for Job #{job.id.substring(0, 7)}</DialogTitle>
+          <DialogDescription>
+            Add, remove, or edit parts and labor line items.
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="flex-grow overflow-y-auto pr-4 space-y-6">
+          {/* Parts Section */}
+          <div>
+            <div className="flex justify-between items-center mb-2">
+                <h3 className="text-lg font-semibold">Parts</h3>
+                <Button variant="outline" size="sm" onClick={addPart}><PlusCircle className="mr-2 h-4 w-4" /> Add Part</Button>
+            </div>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Description</TableHead>
+                        <TableHead className="w-[100px]">Qty</TableHead>
+                        <TableHead className="w-[120px]">Unit Cost</TableHead>
+                        <TableHead className="w-[120px] text-right">Total</TableHead>
+                        <TableHead className="w-[50px]"></TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {parts.map((part, index) => (
+                        <TableRow key={part.id}>
+                            <TableCell><Input value={part.description} onChange={e => handlePartChange(index, 'description', e.target.value)} placeholder="Part description..." /></TableCell>
+                            <TableCell><Input type="number" value={part.quantity} onChange={e => handlePartChange(index, 'quantity', e.target.value)} /></TableCell>
+                            <TableCell><Input type="number" value={part.unitCost.toFixed(2)} onChange={e => handlePartChange(index, 'unitCost', e.target.value)} /></TableCell>
+                            <TableCell className="text-right">${(part.quantity * part.unitCost).toFixed(2)}</TableCell>
+                            <TableCell><Button variant="ghost" size="icon" onClick={() => removePart(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
+                        </TableRow>
+                    ))}
+                     {parts.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground">No parts added.</TableCell></TableRow>}
+                </TableBody>
+            </Table>
+          </div>
+
+          {/* Labor Section */}
+           <div>
+            <div className="flex justify-between items-center mb-2">
+                <h3 className="text-lg font-semibold">Labor</h3>
+                <Button variant="outline" size="sm" onClick={addLabor}><PlusCircle className="mr-2 h-4 w-4" /> Add Labor</Button>
+            </div>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Description</TableHead>
+                        <TableHead className="w-[100px]">Hours</TableHead>
+                        <TableHead className="w-[120px]">Rate</TableHead>
+                        <TableHead className="w-[120px] text-right">Total</TableHead>
+                        <TableHead className="w-[50px]"></TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {labor.map((item, index) => (
+                        <TableRow key={item.id}>
+                            <TableCell><Input value={item.description} onChange={e => handleLaborChange(index, 'description', e.target.value)} placeholder="Labor description..." /></TableCell>
+                            <TableCell><Input type="number" value={item.hours} onChange={e => handleLaborChange(index, 'hours', e.target.value)} /></TableCell>
+                            <TableCell><Input type="number" value={item.rate.toFixed(2)} onChange={e => handleLaborChange(index, 'rate', e.target.value)} /></TableCell>
+                            <TableCell className="text-right">${(item.hours * item.rate).toFixed(2)}</TableCell>
+                            <TableCell><Button variant="ghost" size="icon" onClick={() => removeLabor(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
+                        </TableRow>
+                    ))}
+                    {labor.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground">No labor items added.</TableCell></TableRow>}
+                </TableBody>
+            </Table>
+          </div>
+        </div>
+        
+        <Separator />
+        
+        <div className="flex justify-end">
+            <div className="w-full max-w-xs space-y-2">
+                <div className="flex justify-between">
+                    <span className="text-muted-foreground">Parts Subtotal:</span>
+                    <span>${partsSubtotal.toFixed(2)}</span>
+                </div>
+                 <div className="flex justify-between">
+                    <span className="text-muted-foreground">Labor Subtotal:</span>
+                    <span>${laborSubtotal.toFixed(2)}</span>
+                </div>
+                 <div className="flex justify-between font-bold text-lg">
+                    <span>Grand Total:</span>
+                    <span>${totalCost.toFixed(2)}</span>
+                </div>
+            </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button onClick={handleSubmit}>Save Changes</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
