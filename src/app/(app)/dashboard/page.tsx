@@ -25,6 +25,13 @@ import type { Job, Customer, Vehicle, JobNote, UrgentAction } from '@/lib/types'
 import { EditJobForm } from '../jobs/_components/edit-job-form';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 
 type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
@@ -211,6 +218,26 @@ export default function Dashboard() {
     }
   };
 
+  const handleStatusChange = (job: Job, newStatus: Job['status']) => {
+    if (db && job.status !== newStatus) {
+      const newNote: JobNote = {
+        id: `note_${Date.now()}`,
+        author: 'System',
+        note: `Status changed from ${job.status} to ${newStatus}.`,
+        createdAt: new Date().toISOString(),
+      };
+      
+      const updatedJob = {
+        ...job,
+        status: newStatus,
+        notes: [...(job.notes || []), newNote],
+      };
+      
+      handleUpdateJob(updatedJob);
+    }
+  };
+
+
   const isLoading = jobsLoading || customersLoading || vehiclesLoading || actionsLoading;
 
   return (
@@ -372,7 +399,27 @@ export default function Dashboard() {
                           <TableCell className="hidden md:table-cell">{job.description}</TableCell>
                            <TableCell className="hidden lg:table-cell">{new Date(job.createdAt).toLocaleDateString()}</TableCell>
                           <TableCell>
-                              <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
+                            <Select 
+                              value={job.status} 
+                              onValueChange={(newStatus: Job['status']) => handleStatusChange(job, newStatus)}
+                            >
+                              <SelectTrigger className={`w-[150px] focus:ring-0 border-none !bg-transparent ${
+                                  job.status === 'Completed' ? 'text-green-500' :
+                                  job.status === 'In Progress' ? 'text-blue-500' :
+                                  job.status === 'Waiting for Parts' ? 'text-yellow-500' :
+                                  job.status === 'Pending Payment' ? 'text-orange-500' :
+                                  'text-red-500'
+                                }`}>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="In Progress">In Progress</SelectItem>
+                                <SelectItem value="Waiting for Parts">Waiting for Parts</SelectItem>
+                                <SelectItem value="Pending Payment">Pending Payment</SelectItem>
+                                <SelectItem value="Completed">Completed</SelectItem>
+                                <SelectItem value="Cancelled">Cancelled</SelectItem>
+                              </SelectContent>
+                            </Select>
                           </TableCell>
                           <TableCell className="text-right hidden sm:table-cell">${totalCost.toFixed(2)}</TableCell>
                           <TableCell className="flex justify-end space-x-1">

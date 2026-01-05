@@ -30,6 +30,13 @@ import { cn } from '@/lib/utils';
 import NoteSummary from './[id]/_components/note-summary';
 import { Textarea } from '@/components/ui/textarea';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
 
@@ -120,25 +127,6 @@ export default function JobsPage() {
     setSortConfig({ key, direction });
   };
 
-  const getStatusVariant = (
-    status: Job['status']
-  ): 'success' | 'secondary' | 'destructive' | 'warning' | 'pending' | 'default' => {
-    switch (status) {
-      case 'Completed':
-        return 'success';
-      case 'In Progress':
-        return 'secondary';
-      case 'Cancelled':
-        return 'destructive';
-      case 'Waiting for Parts':
-        return 'warning';
-      case 'Pending Payment':
-        return 'pending';
-      default:
-        return 'default';
-    }
-  };
-
   const handleEditClick = (job: Job) => {
     setSelectedJob(job);
     setEditModalOpen(true);
@@ -160,6 +148,25 @@ export default function JobsPage() {
     if (db) {
       const { id, ...jobData } = updatedJob;
       updateJob(db, id, jobData);
+    }
+  };
+  
+  const handleStatusChange = (job: Job, newStatus: Job['status']) => {
+    if (db && job.status !== newStatus) {
+      const newNote: JobNote = {
+        id: `note_${Date.now()}`,
+        author: 'System',
+        note: `Status changed from ${job.status} to ${newStatus}.`,
+        createdAt: new Date().toISOString(),
+      };
+      
+      const updatedJob = {
+        ...job,
+        status: newStatus,
+        notes: [...(job.notes || []), newNote],
+      };
+      
+      handleUpdateJob(updatedJob);
     }
   };
 
@@ -287,8 +294,28 @@ export default function JobsPage() {
                         <TableCell className="hidden lg:table-cell">
                           {new Date(job.createdAt).toLocaleDateString()}
                         </TableCell>
-                        <TableCell>
-                          <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
+                        <TableCell onClick={(e) => e.stopPropagation()}>
+                          <Select
+                            value={job.status}
+                            onValueChange={(newStatus: Job['status']) => handleStatusChange(job, newStatus)}
+                          >
+                            <SelectTrigger className={`w-[150px] focus:ring-0 border-none !bg-transparent ${
+                                  job.status === 'Completed' ? 'text-green-500' :
+                                  job.status === 'In Progress' ? 'text-blue-500' :
+                                  job.status === 'Waiting for Parts' ? 'text-yellow-500' :
+                                  job.status === 'Pending Payment' ? 'text-orange-500' :
+                                  'text-red-500'
+                                }`}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="In Progress">In Progress</SelectItem>
+                              <SelectItem value="Waiting for Parts">Waiting for Parts</SelectItem>
+                              <SelectItem value="Pending Payment">Pending Payment</SelectItem>
+                              <SelectItem value="Completed">Completed</SelectItem>
+                              <SelectItem value="Cancelled">Cancelled</SelectItem>
+                            </SelectContent>
+                          </Select>
                         </TableCell>
                         <TableCell className="text-right hidden md:table-cell">
                           ${totalCost.toFixed(2)}
