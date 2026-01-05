@@ -1,5 +1,5 @@
 'use client';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Card,
   CardContent,
@@ -18,10 +18,12 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getJobsCollection, getCustomersCollection, getVehiclesCollection } from '@/lib/data';
-import { FileText } from 'lucide-react';
+import { FileText, ArrowUpDown } from 'lucide-react';
 import Link from 'next/link';
 import type { Job, Customer, Vehicle } from '@/lib/types';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+
+type SortableKeys = keyof Job | 'customerName' | 'vehicleName';
 
 export default function InvoicingPage() {
   const db = useFirestore();
@@ -32,6 +34,8 @@ export default function InvoicingPage() {
   const { data: jobs, isLoading: jobsLoading } = useCollection<Job>(jobsCollection);
   const { data: customers, isLoading: customersLoading } = useCollection<Customer>(customersCollection);
   const { data: vehicles, isLoading: vehiclesLoading } = useCollection<Vehicle>(vehiclesCollection);
+  
+  const [sortConfig, setSortConfig] = useState<{ key: SortableKeys; direction: 'ascending' | 'descending' } | null>({ key: 'createdAt', direction: 'descending' });
 
   const getJobDetails = (jobId: string) => {
     const job = jobs?.find(j => j.id === jobId);
@@ -43,6 +47,45 @@ export default function InvoicingPage() {
       vehicleName: vehicle ? `${vehicle.make} ${vehicle.model}` : 'N/A',
     };
   };
+
+  const sortedJobs = useMemo(() => {
+    let sortableItems = [...(jobs || [])];
+    if (sortConfig !== null) {
+      sortableItems.sort((a, b) => {
+        let aValue: any;
+        let bValue: any;
+
+        if (sortConfig.key === 'customerName') {
+          aValue = getJobDetails(a.id).customerName;
+          bValue = getJobDetails(b.id).customerName;
+        } else if (sortConfig.key === 'vehicleName') {
+            aValue = getJobDetails(a.id).vehicleName;
+            bValue = getJobDetails(b.id).vehicleName;
+        } else {
+          aValue = a[sortConfig.key as keyof Job];
+          bValue = b[sortConfig.key as keyof Job];
+        }
+        
+        if (aValue < bValue) {
+          return sortConfig.direction === 'ascending' ? -1 : 1;
+        }
+        if (aValue > bValue) {
+          return sortConfig.direction === 'ascending' ? 1 : -1;
+        }
+        return 0;
+      });
+    }
+    return sortableItems;
+  }, [jobs, customers, vehicles, sortConfig]);
+
+  const requestSort = (key: SortableKeys) => {
+    let direction: 'ascending' | 'descending' = 'ascending';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
+      direction = 'descending';
+    }
+    setSortConfig({ key, direction });
+  };
+
 
   const getStatusVariant = (
     status: Job['status']
@@ -79,17 +122,42 @@ export default function InvoicingPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Customer</TableHead>
-                <TableHead className="hidden sm:table-cell">Vehicle</TableHead>
-                <TableHead className="hidden md:table-cell">Service</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>
+                   <Button variant="ghost" onClick={() => requestSort('customerName')}>
+                    Customer
+                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </TableHead>
+                <TableHead className="hidden sm:table-cell">
+                   <Button variant="ghost" onClick={() => requestSort('vehicleName')}>
+                    Vehicle
+                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </TableHead>
+                <TableHead className="hidden md:table-cell">
+                   <Button variant="ghost" onClick={() => requestSort('description')}>
+                    Service
+                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </TableHead>
+                <TableHead>
+                   <Button variant="ghost" onClick={() => requestSort('createdAt')}>
+                    Date
+                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </TableHead>
+                <TableHead>
+                   <Button variant="ghost" onClick={() => requestSort('status')}>
+                    Status
+                    <ArrowUpDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </TableHead>
                 <TableHead className="w-[100px] text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading && <TableRow><TableCell colSpan={6} className="text-center">Loading invoices...</TableCell></TableRow>}
-              {!isLoading && jobs?.map(job => {
+              {!isLoading && sortedJobs.map(job => {
                 const { customerName, vehicleName } = getJobDetails(job.id);
                 return (
                   <TableRow key={job.id}>
