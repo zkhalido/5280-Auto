@@ -288,3 +288,5 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
     </Dialog>
   );
 }
+
+    

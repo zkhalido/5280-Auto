@@ -19,13 +19,14 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getJobsCollection, getCustomersCollection, getVehiclesCollection, updateJob, deleteJob, addJob, addNoteToJob } from '@/lib/data';
-import { PlusCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown, Sparkles, Shapes } from 'lucide-react';
+import { PlusCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown, Sparkles, Shapes, FileText, Eye } from 'lucide-react';
 import Link from 'next/link';
 import type { Job, Customer, Vehicle, JobNote } from '@/lib/types';
 import { CreateJobForm } from './_components/create-job-form';
 import { EditJobForm } from './_components/edit-job-form';
 import { EstimateHoursDialog } from './_components/estimate-hours-dialog';
 import { LookupPartNumberDialog } from './_components/lookup-part-number-dialog';
+import { EditInvoiceDialog } from './_components/edit-invoice-dialog';
 import { cn } from '@/lib/utils';
 import NoteSummary from './[id]/_components/note-summary';
 import { Textarea } from '@/components/ui/textarea';
@@ -37,11 +38,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
 
 const TAX_RATE_KEY = '5280-tax-rate';
 const DEFAULT_TAX_RATE = 8;
+const SHOP_ADDRESS_KEY = '5280-shop-address';
+const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
+const SHOP_PHONE_KEY = '5280-shop-phone';
+const DEFAULT_SHOP_PHONE = '(720) 235-9449';
 
 export default function JobsPage() {
   const db = useFirestore();
@@ -57,25 +64,34 @@ export default function JobsPage() {
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [isEstimateModalOpen, setEstimateModalOpen] = useState(false);
   const [isLookupPartNumberModalOpen, setLookupPartNumberModalOpen] = useState(false);
+  const [isEditInvoiceModalOpen, setEditInvoiceModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [newNote, setNewNote] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: SortableJobKeys; direction: 'ascending' | 'descending' } | null>({ key: 'createdAt', direction: 'descending' });
   const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
+  const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
+  const [shopPhone, setShopPhone] = useState(DEFAULT_SHOP_PHONE);
 
   useEffect(() => {
     const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
     setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
+    const savedAddress = localStorage.getItem(SHOP_ADDRESS_KEY);
+    setShopAddress(savedAddress || DEFAULT_SHOP_ADDRESS);
+    const savedPhone = localStorage.getItem(SHOP_PHONE_KEY);
+    setShopPhone(savedPhone || DEFAULT_SHOP_PHONE);
   }, []);
 
   const getJobDetails = (jobId: string) => {
     const job = jobs?.find(j => j.id === jobId);
-    if (!job) return { customerName: 'N/A', vehicleName: 'N/A' };
+    if (!job) return { customerName: 'N/A', vehicleName: 'N/A', customer: null, vehicle: null };
     const customer = customers?.find(c => c.id === job.customerId);
     const vehicle = vehicles?.find(v => v.id === job.vehicleId);
     return {
       customerName: customer?.name || 'N/A',
       vehicleName: vehicle ? `${vehicle.make} ${vehicle.model}` : 'N/A',
+      customer,
+      vehicle,
     };
   };
 
@@ -85,6 +101,131 @@ export default function JobsPage() {
       const taxAmount = job.taxable ? partsSubtotal * (taxRate / 100) : 0;
       return partsSubtotal + laborSubtotal + taxAmount;
   }
+
+  const generateAndShowPdf = (job: Job) => {
+    const { customer, vehicle } = getJobDetails(job.id);
+    if (!job || !customer || !vehicle) return;
+    
+    const partsSubtotal = (job.parts || []).reduce((total, part) => total + (part.quantity * part.unitCost), 0);
+    const laborSubtotal = (job.labor || []).reduce((total, item) => total + (item.hours * item.rate), 0);
+    const taxAmount = job.taxable ? partsSubtotal * (taxRate / 100) : 0;
+    const totalCost = partsSubtotal + laborSubtotal + taxAmount;
+
+
+    const doc = new jsPDF();
+    const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
+    let yPos = 20;
+
+    // Header
+    doc.setFontSize(20);
+    doc.setFont("helvetica", "bold");
+    doc.text("5280 AUTO", 20, yPos);
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(shopAddress.split('\n'), 20, yPos + 5);
+    
+    doc.setFontSize(22);
+    doc.setFont("helvetica", "bold");
+    doc.text("INVOICE", 190, yPos, { align: "right" });
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(`# ${job.id.substring(0, 7).toUpperCase()}`, 190, yPos + 7, { align: "right" });
+    doc.text(`Date: ${new Date(job.createdAt).toLocaleDateString()}`, 190, yPos + 12, { align: "right" });
+    
+    yPos += 30;
+    
+    // Bill To and Vehicle
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "bold");
+    doc.text("BILL TO", 20, yPos);
+    doc.setFont("helvetica", "normal");
+    doc.text(customer.name, 20, yPos + 5);
+    doc.text(customer.phone, 20, yPos + 10);
+
+    doc.setFont("helvetica", "bold");
+    doc.text("VEHICLE", 190, yPos, { align: "right" });
+    doc.setFont("helvetica", "normal");
+    doc.text(`${vehicle.year} ${vehicle.make} ${vehicle.model}`, 190, yPos + 5, { align: "right" });
+    doc.text(`VIN: ${vehicle.vin}`, 190, yPos + 10, { align: "right" });
+    
+    yPos += 25;
+
+    // Parts Table
+    if (job.parts && job.parts.length > 0) {
+        autoTable(doc, {
+            startY: yPos,
+            head: [['Description', 'Quantity', 'Unit Cost', 'Total']],
+            body: job.parts.map(p => [p.description, p.quantity, `$${p.unitCost.toFixed(2)}`, `$${(p.quantity * p.unitCost).toFixed(2)}`]),
+            theme: 'striped',
+            headStyles: { fillColor: [220, 53, 69] },
+            styles: { fontSize: 10 },
+            didDrawPage: (data) => { yPos = data.cursor?.y || yPos },
+            columnStyles: {
+                0: { cellWidth: 'auto' },
+                1: { cellWidth: 25, halign: 'center' },
+                2: { cellWidth: 30, halign: 'right' },
+                3: { cellWidth: 30, halign: 'right' },
+            }
+        });
+        yPos = (doc as any).lastAutoTable.finalY + 10;
+    }
+
+    // Labor Table
+    if (job.labor && job.labor.length > 0) {
+        autoTable(doc, {
+            startY: yPos,
+            head: [['Description', 'Hours', 'Rate', 'Total']],
+            body: job.labor.map(l => [l.description, l.hours.toFixed(2), `$${l.rate.toFixed(2)}`, `$${(l.hours * l.rate).toFixed(2)}`]),
+            theme: 'striped',
+            headStyles: { fillColor: [220, 53, 69] },
+            styles: { fontSize: 10 },
+            didDrawPage: (data) => { yPos = data.cursor?.y || yPos },
+             columnStyles: {
+                0: { cellWidth: 'auto' },
+                1: { cellWidth: 25, halign: 'center' },
+                2: { cellWidth: 30, halign: 'right' },
+                3: { cellWidth: 30, halign: 'right' },
+            }
+        });
+        yPos = (doc as any).lastAutoTable.finalY + 10;
+    }
+
+    // Totals
+    if (yPos > pageHeight - 50) { // Check if there's enough space for totals
+      doc.addPage();
+      yPos = 20;
+    }
+
+    const totalsBody = [
+        ['Parts Subtotal', `$${partsSubtotal.toFixed(2)}`],
+        ['Labor Subtotal', `$${laborSubtotal.toFixed(2)}`],
+    ];
+    if (job.taxable) {
+        totalsBody.push([`Tax (${taxRate.toFixed(2)}%)`, `$${taxAmount.toFixed(2)}`]);
+    }
+    totalsBody.push(['Total', `$${totalCost.toFixed(2)}`]);
+    
+    autoTable(doc, {
+        startY: yPos,
+        body: totalsBody,
+        theme: 'plain',
+        styles: { fontSize: 10 },
+        columnStyles: {
+            0: { halign: 'right', fontStyle: 'bold' },
+            1: { halign: 'right' },
+        },
+        tableWidth: 80,
+        margin: { left: 110 }
+    });
+
+    // Footer
+    const footerY = pageHeight - 20;
+    doc.setFontSize(8);
+    doc.text("Thank you for your business!", doc.internal.pageSize.width / 2, footerY, { align: "center" });
+    doc.text(`5280 Auto | ${shopPhone} | 5280AutoLLC@Gmail.com`, doc.internal.pageSize.width / 2, footerY + 5, { align: "center" });
+
+    doc.output('dataurlnewwindow');
+  };
 
   const sortedJobs = useMemo(() => {
     let sortableItems = [...(jobs || [])];
@@ -131,6 +272,11 @@ export default function JobsPage() {
     setSelectedJob(job);
     setEditModalOpen(true);
   };
+  
+  const handleEditInvoiceClick = (job: Job) => {
+    setSelectedJob(job);
+    setEditInvoiceModalOpen(true);
+  }
 
   const handleDeleteJob = (jobId: string) => {
     if (db) {
@@ -149,6 +295,8 @@ export default function JobsPage() {
       const { id, ...jobData } = updatedJob;
       updateJob(db, id, jobData);
     }
+    // Close the invoice modal if it's open
+    setEditInvoiceModalOpen(false);
   };
   
   const handleStatusChange = (job: Job, newStatus: Job['status']) => {
@@ -256,7 +404,7 @@ export default function JobsPage() {
                       <ArrowUpDown className="ml-2 h-4 w-4" />
                     </Button>
                   </TableHead>
-                  <TableHead className="w-[100px] text-right">
+                  <TableHead className="w-[140px] text-right">
                     Actions
                   </TableHead>
                 </TableRow>
@@ -320,11 +468,19 @@ export default function JobsPage() {
                         <TableCell className="text-right hidden md:table-cell">
                           ${totalCost.toFixed(2)}
                         </TableCell>
-                        <TableCell className="flex justify-end space-x-1">
+                        <TableCell className="flex justify-end space-x-1" onClick={(e) => e.stopPropagation()}>
+                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditInvoiceClick(job)}>
+                              <FileText className="h-4 w-4" />
+                              <span className="sr-only">Edit Invoice</span>
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => generateAndShowPdf(job)}>
+                              <Eye className="h-4 w-4" />
+                              <span className="sr-only">Preview Invoice</span>
+                            </Button>
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={(e) => { e.stopPropagation(); handleEditClick(job); }}
+                            onClick={() => handleEditClick(job)}
                             className="h-8 w-8"
                           >
                             <FilePenLine className="h-4 w-4" />
@@ -333,7 +489,7 @@ export default function JobsPage() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={(e) => { e.stopPropagation(); handleDeleteJob(job.id); }}
+                            onClick={() => handleDeleteJob(job.id)}
                             className="text-destructive hover:text-destructive h-8 w-8"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -407,6 +563,14 @@ export default function JobsPage() {
         isOpen={isLookupPartNumberModalOpen}
         onOpenChange={setLookupPartNumberModalOpen}
       />
+      <EditInvoiceDialog
+        isOpen={isEditInvoiceModalOpen}
+        onOpenChange={setEditInvoiceModalOpen}
+        job={selectedJob}
+        onJobUpdated={handleUpdateJob}
+      />
     </>
   );
 }
+
+    
