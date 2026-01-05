@@ -25,6 +25,8 @@ import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { EditInvoiceDialog } from './_components/edit-invoice-dialog';
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { AppLogo } from '@/components/app-logo';
+import { Icons } from '@/components/icons';
 
 type SortableKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
 
@@ -106,8 +108,10 @@ export default function InvoicingPage() {
 
     // Header
     doc.setFontSize(20);
+    doc.setFont("helvetica", "bold");
     doc.text("5280 AUTO", 20, yPos);
     doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
     doc.text(shopAddress.split('\n'), 20, yPos + 5);
     
     doc.setFontSize(22);
@@ -143,13 +147,14 @@ export default function InvoicingPage() {
             head: [['Description', 'Quantity', 'Unit Cost', 'Total']],
             body: job.parts.map(p => [p.description, p.quantity, `$${p.unitCost.toFixed(2)}`, `$${(p.quantity * p.unitCost).toFixed(2)}`]),
             theme: 'striped',
-            headStyles: { fillColor: [33, 150, 243] },
+            headStyles: { fillColor: [220, 53, 69] },
             styles: { fontSize: 10 },
             didDrawPage: (data) => { yPos = data.cursor?.y || yPos },
             columnStyles: {
-                1: { halign: 'center' },
-                2: { halign: 'right' },
-                3: { halign: 'right' },
+                0: { cellWidth: 'auto' },
+                1: { cellWidth: 25, halign: 'center' },
+                2: { cellWidth: 30, halign: 'right' },
+                3: { cellWidth: 30, halign: 'right' },
             }
         });
         yPos = (doc as any).lastAutoTable.finalY + 10;
@@ -162,19 +167,25 @@ export default function InvoicingPage() {
             head: [['Description', 'Hours', 'Rate', 'Total']],
             body: job.labor.map(l => [l.description, l.hours.toFixed(2), `$${l.rate.toFixed(2)}`, `$${(l.hours * l.rate).toFixed(2)}`]),
             theme: 'striped',
-            headStyles: { fillColor: [33, 150, 243] },
+            headStyles: { fillColor: [220, 53, 69] },
             styles: { fontSize: 10 },
             didDrawPage: (data) => { yPos = data.cursor?.y || yPos },
              columnStyles: {
-                1: { halign: 'center' },
-                2: { halign: 'right' },
-                3: { halign: 'right' },
+                0: { cellWidth: 'auto' },
+                1: { cellWidth: 25, halign: 'center' },
+                2: { cellWidth: 30, halign: 'right' },
+                3: { cellWidth: 30, halign: 'right' },
             }
         });
         yPos = (doc as any).lastAutoTable.finalY + 10;
     }
 
     // Totals
+    if (yPos > pageHeight - 50) { // Check if there's enough space for totals
+      doc.addPage();
+      yPos = 20;
+    }
+
     const totalsBody = [
         ['Parts Subtotal', `$${partsSubtotal.toFixed(2)}`],
         ['Labor Subtotal', `$${laborSubtotal.toFixed(2)}`],
@@ -193,8 +204,8 @@ export default function InvoicingPage() {
             0: { halign: 'right', fontStyle: 'bold' },
             1: { halign: 'right' },
         },
-        tableWidth: 60,
-        margin: { left: 130 }
+        tableWidth: 80,
+        margin: { left: 110 }
     });
 
     // Footer
