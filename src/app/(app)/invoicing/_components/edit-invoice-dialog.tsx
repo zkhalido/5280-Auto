@@ -27,7 +27,7 @@ type EditInvoiceDialogProps = {
 };
 
 const TAX_RATE_KEY = '5280-tax-rate';
-const DEFAULT_TAX_RATE = 8.81;
+const DEFAULT_TAX_RATE = 8;
 
 export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: EditInvoiceDialogProps) {
   const [parts, setParts] = useState<PartLineItem[]>([]);

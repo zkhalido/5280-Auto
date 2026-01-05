@@ -1,3 +1,4 @@
+
 'use client';
 import React, { useMemo, useState, useEffect } from 'react';
 import {
@@ -35,7 +36,7 @@ const statusOrder: Record<Job['status'], number> = {
 };
 
 const TAX_RATE_KEY = '5280-tax-rate';
-const DEFAULT_TAX_RATE = 8.81;
+const DEFAULT_TAX_RATE = 8;
 
 export default function InvoicingPage() {
   const db = useFirestore();

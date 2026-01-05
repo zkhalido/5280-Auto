@@ -1,3 +1,4 @@
+
 'use client';
 import React, { useState, useMemo, useEffect } from "react";
 import {
@@ -29,7 +30,7 @@ import Link from "next/link";
 type SortableJobKeys = keyof Job | 'customerName' | 'totalCost' | 'revenue';
 
 const TAX_RATE_KEY = '5280-tax-rate';
-const DEFAULT_TAX_RATE = 8.81;
+const DEFAULT_TAX_RATE = 8;
 
 export default function AccountingPage() {
   const db = useFirestore();

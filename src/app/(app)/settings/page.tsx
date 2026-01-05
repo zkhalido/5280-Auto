@@ -18,7 +18,7 @@ import { Separator } from '@/components/ui/separator';
 const LABOR_RATE_KEY = '5280-labor-rate';
 const TAX_RATE_KEY = '5280-tax-rate';
 const DEFAULT_LABOR_RATE = 150;
-const DEFAULT_TAX_RATE = 8.81;
+const DEFAULT_TAX_RATE = 8;
 
 export default function SettingsPage() {
   const [laborRate, setLaborRate] = useState<number | string>('');
@@ -100,7 +100,7 @@ export default function SettingsPage() {
               type="number"
               value={taxRate}
               onChange={(e) => setTaxRate(e.target.value)}
-              placeholder="e.g., 8.81"
+              placeholder="e.g., 8.00"
               min="0"
               step="0.01"
             />

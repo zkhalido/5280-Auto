@@ -1,3 +1,4 @@
+
 'use client';
 import { notFound, useParams } from "next/navigation";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
@@ -14,7 +15,7 @@ import './invoice.css';
 
 
 const TAX_RATE_KEY = '5280-tax-rate';
-const DEFAULT_TAX_RATE = 8.81;
+const DEFAULT_TAX_RATE = 8;
 
 export default function InvoicePage() {
     const db = useFirestore();

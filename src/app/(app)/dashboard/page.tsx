@@ -1,3 +1,4 @@
+
 'use client';
 import React, { useMemo, useState, useEffect } from 'react';
 import {
@@ -29,7 +30,7 @@ import { Input } from '@/components/ui/input';
 type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
 
 const TAX_RATE_KEY = '5280-tax-rate';
-const DEFAULT_TAX_RATE = 8.81;
+const DEFAULT_TAX_RATE = 8;
 
 export default function Dashboard() {
   const db = useFirestore();
