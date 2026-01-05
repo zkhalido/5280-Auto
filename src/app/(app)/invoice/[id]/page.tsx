@@ -51,7 +51,7 @@ export default function InvoicePage() {
                     <h1 className="text-xl font-semibold">Invoice</h1>
                     <div className="flex items-center gap-2">
                         <Button variant="outline" asChild>
-                            <Link href="/accounting">Back to Accounting</Link>
+                            <Link href="/jobs">Back to Jobs</Link>
                         </Button>
                         <Button onClick={() => window.print()}>
                             <Printer className="mr-2 h-4 w-4" />
