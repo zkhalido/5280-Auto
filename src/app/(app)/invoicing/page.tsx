@@ -126,8 +126,7 @@ export default function InvoicingPage() {
     doc.text("BILL TO", 20, yPos);
     doc.setFont("helvetica", "normal");
     doc.text(customer.name, 20, yPos + 5);
-    doc.text(customer.email, 20, yPos + 10);
-    doc.text(customer.phone, 20, yPos + 15);
+    doc.text(customer.phone, 20, yPos + 10);
 
     doc.setFont("helvetica", "bold");
     doc.text("VEHICLE", 190, yPos, { align: "right" });
@@ -388,4 +387,6 @@ export default function InvoicingPage() {
     </>
   );
 }
+    
+
     
