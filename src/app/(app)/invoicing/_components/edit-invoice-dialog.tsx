@@ -48,7 +48,7 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
     
     const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
     setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
-  }, [job]);
+  }, [job, isOpen]);
 
   if (!job) return null;
 
@@ -253,7 +253,7 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
             <div className="flex items-center space-x-2">
                 <Checkbox id="taxable" checked={isTaxable} onCheckedChange={(checked) => setIsTaxable(checked as boolean)} />
                 <Label htmlFor="taxable" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Apply Tax to Parts ({taxRate}%)
+                    Apply Tax to Parts ({taxRate.toFixed(2)}%)
                 </Label>
             </div>
             <div className="w-full max-w-xs space-y-2">
@@ -267,7 +267,7 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
                 </div>
                 {isTaxable && (
                   <div className="flex justify-between">
-                      <span className="text-muted-foreground">Tax ({taxRate}%):</span>
+                      <span className="text-muted-foreground">Tax ({taxRate.toFixed(2)}%):</span>
                       <span>${taxAmount.toFixed(2)}</span>
                   </div>
                 )}
