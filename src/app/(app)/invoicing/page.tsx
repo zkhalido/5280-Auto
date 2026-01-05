@@ -20,10 +20,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getJobsCollection, getCustomersCollection, getVehiclesCollection, updateJob } from '@/lib/data';
 import { FileText, ArrowUpDown, Eye } from 'lucide-react';
-import Link from 'next/link';
 import type { Job, Customer, Vehicle } from '@/lib/types';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { EditInvoiceDialog } from './_components/edit-invoice-dialog';
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 type SortableKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
 
@@ -37,6 +38,11 @@ const statusOrder: Record<Job['status'], number> = {
 
 const TAX_RATE_KEY = '5280-tax-rate';
 const DEFAULT_TAX_RATE = 8;
+const SHOP_ADDRESS_KEY = '5280-shop-address';
+const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
+const SHOP_PHONE_KEY = '5280-shop-phone';
+const DEFAULT_SHOP_PHONE = '(720) 235-9449';
+
 
 export default function InvoicingPage() {
   const db = useFirestore();
@@ -52,20 +58,28 @@ export default function InvoicingPage() {
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
+  const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
+  const [shopPhone, setShopPhone] = useState(DEFAULT_SHOP_PHONE);
 
    useEffect(() => {
     const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
     setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
+    const savedAddress = localStorage.getItem(SHOP_ADDRESS_KEY);
+    setShopAddress(savedAddress || DEFAULT_SHOP_ADDRESS);
+    const savedPhone = localStorage.getItem(SHOP_PHONE_KEY);
+    setShopPhone(savedPhone || DEFAULT_SHOP_PHONE);
   }, []);
 
   const getJobDetails = (jobId: string) => {
     const job = jobs?.find(j => j.id === jobId);
-    if (!job) return { customerName: 'N/A', vehicleName: 'N/A' };
+    if (!job) return { customerName: 'N/A', vehicleName: 'N/A', customer: null, vehicle: null };
     const customer = customers?.find(c => c.id === job.customerId);
     const vehicle = vehicles?.find(v => v.id === job.vehicleId);
     return {
       customerName: customer?.name || 'N/A',
       vehicleName: vehicle ? `${vehicle.make} ${vehicle.model}` : 'N/A',
+      customer,
+      vehicle,
     };
   };
 
@@ -75,6 +89,123 @@ export default function InvoicingPage() {
       const taxAmount = job.taxable ? partsSubtotal * (taxRate / 100) : 0;
       return partsSubtotal + laborSubtotal + taxAmount;
   }
+
+  const generateAndShowPdf = (job: Job) => {
+    const { customer, vehicle } = getJobDetails(job.id);
+    if (!job || !customer || !vehicle) return;
+    
+    const partsSubtotal = (job.parts || []).reduce((total, part) => total + (part.quantity * part.unitCost), 0);
+    const laborSubtotal = (job.labor || []).reduce((total, item) => total + (item.hours * item.rate), 0);
+    const taxAmount = job.taxable ? partsSubtotal * (taxRate / 100) : 0;
+    const totalCost = partsSubtotal + laborSubtotal + taxAmount;
+
+
+    const doc = new jsPDF();
+    const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
+    let yPos = 20;
+
+    // Header
+    doc.setFontSize(20);
+    doc.text("5280 AUTO", 20, yPos);
+    doc.setFontSize(10);
+    doc.text(shopAddress.split('\n'), 20, yPos + 5);
+    
+    doc.setFontSize(22);
+    doc.setFont("helvetica", "bold");
+    doc.text("INVOICE", 190, yPos, { align: "right" });
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(`# ${job.id.substring(0, 7).toUpperCase()}`, 190, yPos + 7, { align: "right" });
+    doc.text(`Date: ${new Date(job.createdAt).toLocaleDateString()}`, 190, yPos + 12, { align: "right" });
+    
+    yPos += 30;
+    
+    // Bill To and Vehicle
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "bold");
+    doc.text("BILL TO", 20, yPos);
+    doc.setFont("helvetica", "normal");
+    doc.text(customer.name, 20, yPos + 5);
+    doc.text(customer.email, 20, yPos + 10);
+    doc.text(customer.phone, 20, yPos + 15);
+
+    doc.setFont("helvetica", "bold");
+    doc.text("VEHICLE", 190, yPos, { align: "right" });
+    doc.setFont("helvetica", "normal");
+    doc.text(`${vehicle.year} ${vehicle.make} ${vehicle.model}`, 190, yPos + 5, { align: "right" });
+    doc.text(`VIN: ${vehicle.vin}`, 190, yPos + 10, { align: "right" });
+    
+    yPos += 25;
+
+    // Parts Table
+    if (job.parts && job.parts.length > 0) {
+        autoTable(doc, {
+            startY: yPos,
+            head: [['Description', 'Quantity', 'Unit Cost', 'Total']],
+            body: job.parts.map(p => [p.description, p.quantity, `$${p.unitCost.toFixed(2)}`, `$${(p.quantity * p.unitCost).toFixed(2)}`]),
+            theme: 'striped',
+            headStyles: { fillColor: [33, 150, 243] },
+            styles: { fontSize: 10 },
+            didDrawPage: (data) => { yPos = data.cursor?.y || yPos },
+            columnStyles: {
+                1: { halign: 'center' },
+                2: { halign: 'right' },
+                3: { halign: 'right' },
+            }
+        });
+        yPos = (doc as any).lastAutoTable.finalY + 10;
+    }
+
+    // Labor Table
+    if (job.labor && job.labor.length > 0) {
+        autoTable(doc, {
+            startY: yPos,
+            head: [['Description', 'Hours', 'Rate', 'Total']],
+            body: job.labor.map(l => [l.description, l.hours.toFixed(2), `$${l.rate.toFixed(2)}`, `$${(l.hours * l.rate).toFixed(2)}`]),
+            theme: 'striped',
+            headStyles: { fillColor: [33, 150, 243] },
+            styles: { fontSize: 10 },
+            didDrawPage: (data) => { yPos = data.cursor?.y || yPos },
+             columnStyles: {
+                1: { halign: 'center' },
+                2: { halign: 'right' },
+                3: { halign: 'right' },
+            }
+        });
+        yPos = (doc as any).lastAutoTable.finalY + 10;
+    }
+
+    // Totals
+    const totalsBody = [
+        ['Parts Subtotal', `$${partsSubtotal.toFixed(2)}`],
+        ['Labor Subtotal', `$${laborSubtotal.toFixed(2)}`],
+    ];
+    if (job.taxable) {
+        totalsBody.push([`Tax (${taxRate.toFixed(2)}%)`, `$${taxAmount.toFixed(2)}`]);
+    }
+    totalsBody.push(['Total', `$${totalCost.toFixed(2)}`]);
+    
+    autoTable(doc, {
+        startY: yPos,
+        body: totalsBody,
+        theme: 'plain',
+        styles: { fontSize: 10 },
+        columnStyles: {
+            0: { halign: 'right', fontStyle: 'bold' },
+            1: { halign: 'right' },
+        },
+        tableWidth: 60,
+        margin: { left: 130 }
+    });
+
+    // Footer
+    const footerY = pageHeight - 20;
+    doc.setFontSize(8);
+    doc.text("Thank you for your business!", doc.internal.pageSize.width / 2, footerY, { align: "center" });
+    doc.text(`5280 Auto | ${shopPhone} | 5280AutoLLC@Gmail.com`, doc.internal.pageSize.width / 2, footerY + 5, { align: "center" });
+
+    doc.output('dataurlnewwindow');
+  };
 
   const sortedJobs = useMemo(() => {
     let sortableItems = [...(jobs || [])];
@@ -235,11 +366,9 @@ export default function InvoicingPage() {
                             <FileText className="mr-2 h-4 w-4" />
                             Edit
                         </Button>
-                         <Button variant="secondary" size="sm" asChild>
-                            <Link href={`/invoice/${job.id}`}>
-                                <Eye className="mr-2 h-4 w-4" />
-                                Preview
-                            </Link>
+                         <Button variant="secondary" size="sm" onClick={() => generateAndShowPdf(job)}>
+                            <Eye className="mr-2 h-4 w-4" />
+                            Preview
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -259,7 +388,4 @@ export default function InvoicingPage() {
     </>
   );
 }
-
-    
-
     
