@@ -8,11 +8,11 @@ import { AppLogo } from "@/components/app-logo";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table";
-import { Printer, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import Link from "next/link";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { Icons } from "@/components/icons";
+import './invoice.css';
 
 
 const TAX_RATE_KEY = '5280-tax-rate';
@@ -165,8 +165,6 @@ export default function InvoicePage() {
             tableWidth: 60,
             margin: { left: 130 }
         });
-        const finalY = (doc as any).lastAutoTable.finalY;
-
 
         // Footer
         const footerY = pageHeight - 20;
