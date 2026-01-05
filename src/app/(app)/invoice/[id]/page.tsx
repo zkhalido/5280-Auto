@@ -1,4 +1,3 @@
-
 'use client';
 import { notFound, useParams } from "next/navigation";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
@@ -185,7 +184,7 @@ export default function InvoicePage() {
 
     return (
         <div className="bg-background min-h-screen">
-            <header className="bg-muted p-4">
+            <header className="bg-muted p-4 print:hidden">
                 <div className="max-w-4xl mx-auto flex justify-between items-center">
                     <h1 className="text-xl font-semibold">Invoice Preview</h1>
                     <div className="flex items-center gap-2">
@@ -322,5 +321,3 @@ export default function InvoicePage() {
         </div>
     )
 }
-
-    
