@@ -46,8 +46,10 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
       setIsTaxable(false);
     }
     
-    const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
-    setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
+    if (isOpen) {
+      const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
+      setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
+    }
   }, [job, isOpen]);
 
   if (!job) return null;
