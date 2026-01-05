@@ -16,7 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getJobsCollection, getCustomersCollection, addNoteToJob } from "@/lib/data";
-import { DollarSign, FileText, ChevronDown, ArrowUpDown, Receipt } from "lucide-react";
+import { DollarSign, FileText, ChevronDown, ArrowUpDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Job, JobNote, Customer } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -222,10 +222,11 @@ export default function AccountingPage() {
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
+                 <TableHead className="w-[100px] text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading && <TableRow><TableCell colSpan={10} className="text-center">Loading...</TableCell></TableRow>}
+              {isLoading && <TableRow><TableCell colSpan={11} className="text-center">Loading...</TableCell></TableRow>}
               {!isLoading && jobsToShow.map((job) => {
                 const isOpen = openRow === job.id;
                 const totalCost = (job.partsCost || 0) + (job.laborCost || 0);
@@ -252,10 +253,18 @@ export default function AccountingPage() {
                       <TableCell className="text-right hidden sm:table-cell">${(job.laborCost || 0).toFixed(2)}</TableCell>
                       <TableCell className="text-right">${totalCost.toFixed(2)}</TableCell>
                       <TableCell className="text-right hidden lg:table-cell">${revenue.toFixed(2)}</TableCell>
+                      <TableCell>
+                         <Button asChild variant="outline" size="icon" className="h-8 w-8" onClick={(e) => e.stopPropagation()}>
+                              <Link href={`/invoice/${job.id}`}>
+                                <FileText className="h-4 w-4" />
+                                <span className="sr-only">View Invoice</span>
+                              </Link>
+                            </Button>
+                      </TableCell>
                     </TableRow>
                     {isOpen && (
                       <TableRow>
-                        <TableCell colSpan={10}>
+                        <TableCell colSpan={11}>
                             <div className="p-4 bg-muted/50">
                                 <div className="flex justify-between items-center mb-2">
                                   <h4 className="font-semibold">Job Notes</h4>
