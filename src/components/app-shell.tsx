@@ -7,6 +7,7 @@ import {
     SidebarMenu,
     SidebarMenuItem,
     SidebarMenuButton,
+    SidebarProvider,
     SidebarTrigger,
     SidebarFooter,
 } from "@/components/ui/sidebar";
