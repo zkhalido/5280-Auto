@@ -128,7 +128,7 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
                         <TableRow key={part.id}>
                             <TableCell><Input value={part.description} onChange={e => handlePartChange(index, 'description', e.target.value)} placeholder="Part description..." /></TableCell>
                             <TableCell><Input type="number" value={part.quantity} onChange={e => handlePartChange(index, 'quantity', e.target.value)} /></TableCell>
-                            <TableCell><Input type="number" value={part.unitCost.toFixed(2)} onChange={e => handlePartChange(index, 'unitCost', e.target.value)} /></TableCell>
+                            <TableCell><Input type="number" value={part.unitCost} onChange={e => handlePartChange(index, 'unitCost', e.target.value)} /></TableCell>
                             <TableCell className="text-right">${(part.quantity * part.unitCost).toFixed(2)}</TableCell>
                             <TableCell><Button variant="ghost" size="icon" onClick={() => removePart(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
                         </TableRow>
@@ -159,7 +159,7 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
                         <TableRow key={item.id}>
                             <TableCell><Input value={item.description} onChange={e => handleLaborChange(index, 'description', e.target.value)} placeholder="Labor description..." /></TableCell>
                             <TableCell><Input type="number" value={item.hours} onChange={e => handleLaborChange(index, 'hours', e.target.value)} /></TableCell>
-                            <TableCell><Input type="number" value={item.rate.toFixed(2)} onChange={e => handleLaborChange(index, 'rate', e.target.value)} /></TableCell>
+                            <TableCell><Input type="number" value={item.rate} onChange={e => handleLaborChange(index, 'rate', e.target.value)} /></TableCell>
                             <TableCell className="text-right">${(item.hours * item.rate).toFixed(2)}</TableCell>
                             <TableCell><Button variant="ghost" size="icon" onClick={() => removeLabor(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
                         </TableRow>
