@@ -28,7 +28,7 @@ export default function CustomerPortalPage() {
   const vehiclesCollection = useMemoFirebase(() => db ? getVehiclesCollection(db) : null, [db]);
 
   const { data: allJobs, isLoading: jobsLoading } = useCollection<Job>(jobsCollection);
-  const { data: allCustomers, isLoading: customersLoading } = useCollection<Customer>(allCustomers);
+  const { data: allCustomers, isLoading: customersLoading } = useCollection<Customer>(customersCollection);
   const { data: allVehicles, isLoading: vehiclesLoading } = useCollection<Vehicle>(vehiclesCollection);
 
   const sortedJobs = useMemo(() => {
