@@ -516,7 +516,7 @@ export default function Dashboard() {
                         <ArrowUpDown className="ml-2 h-4 w-4" />
                       </Button>
                     </TableHead>
-                    <TableHead className="w-[140px] text-right">Actions</TableHead>
+                    <TableHead className="w-[100px] text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -574,15 +574,6 @@ export default function Dashboard() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              onClick={() => handleEditClick(job)}
-                              className="h-8 w-8"
-                            >
-                              <FilePenLine className="h-4 w-4" />
-                              <span className="sr-only">Edit job</span>
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
                               onClick={() => handleDeleteJob(job.id)}
                               className="text-destructive hover:text-destructive h-8 w-8"
                             >
@@ -610,3 +601,5 @@ export default function Dashboard() {
     </>
   );
 }
+
+    
