@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -12,34 +13,56 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { Separator } from '@/components/ui/separator';
 
 const LABOR_RATE_KEY = '5280-labor-rate';
+const TAX_RATE_KEY = '5280-tax-rate';
 const DEFAULT_LABOR_RATE = 150;
+const DEFAULT_TAX_RATE = 8.81;
 
 export default function SettingsPage() {
   const [laborRate, setLaborRate] = useState<number | string>('');
+  const [taxRate, setTaxRate] = useState<number | string>('');
   const { toast } = useToast();
 
   useEffect(() => {
-    const savedRate = localStorage.getItem(LABOR_RATE_KEY);
-    setLaborRate(savedRate ? parseFloat(savedRate) : DEFAULT_LABOR_RATE);
+    const savedLaborRate = localStorage.getItem(LABOR_RATE_KEY);
+    const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
+
+    setLaborRate(savedLaborRate ? parseFloat(savedLaborRate) : DEFAULT_LABOR_RATE);
+    setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
   }, []);
 
   const handleSave = () => {
-    const rateAsNumber = typeof laborRate === 'string' ? parseFloat(laborRate) : laborRate;
-    if (isNaN(rateAsNumber) || rateAsNumber < 0) {
+    const laborRateAsNumber = typeof laborRate === 'string' ? parseFloat(laborRate) : laborRate;
+    if (isNaN(laborRateAsNumber) || laborRateAsNumber < 0) {
         toast({
             variant: 'destructive',
-            title: 'Invalid Rate',
+            title: 'Invalid Labor Rate',
             description: 'Please enter a valid, non-negative number for the labor rate.',
         });
         return;
     }
-    localStorage.setItem(LABOR_RATE_KEY, rateAsNumber.toString());
-    setLaborRate(rateAsNumber);
+    
+    const taxRateAsNumber = typeof taxRate === 'string' ? parseFloat(taxRate) : taxRate;
+    if (isNaN(taxRateAsNumber) || taxRateAsNumber < 0) {
+        toast({
+            variant: 'destructive',
+            title: 'Invalid Tax Rate',
+            description: 'Please enter a valid, non-negative number for the tax rate.',
+        });
+        return;
+    }
+
+    localStorage.setItem(LABOR_RATE_KEY, laborRateAsNumber.toString());
+    localStorage.setItem(TAX_RATE_KEY, taxRateAsNumber.toString());
+    
+    setLaborRate(laborRateAsNumber);
+    setTaxRate(taxRateAsNumber);
+
     toast({
         title: 'Settings Saved',
-        description: `Your hourly labor rate has been updated to $${rateAsNumber.toFixed(2)}.`,
+        description: 'Your settings have been updated.',
     });
   };
 
@@ -48,12 +71,12 @@ export default function SettingsPage() {
       <h2 className="text-3xl font-bold tracking-tight">Settings</h2>
       <Card>
         <CardHeader>
-          <CardTitle>Labor Rate</CardTitle>
+          <CardTitle>Business Settings</CardTitle>
           <CardDescription>
-            Set the hourly labor rate for your shop. This will be used to calculate estimated job costs.
+            Manage your shop's rates and preferences.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-6">
           <div className="space-y-2 max-w-sm">
             <Label htmlFor="labor-rate">Hourly Labor Rate ($)</Label>
             <Input
@@ -65,10 +88,30 @@ export default function SettingsPage() {
               min="0"
               step="0.01"
             />
+             <p className="text-xs text-muted-foreground">Used to calculate estimated job costs.</p>
           </div>
-          <Button onClick={handleSave}>Save Settings</Button>
+          
+          <Separator />
+
+          <div className="space-y-2 max-w-sm">
+            <Label htmlFor="tax-rate">Sales Tax Rate (%)</Label>
+            <Input
+              id="tax-rate"
+              type="number"
+              value={taxRate}
+              onChange={(e) => setTaxRate(e.target.value)}
+              placeholder="e.g., 8.81"
+              min="0"
+              step="0.01"
+            />
+            <p className="text-xs text-muted-foreground">Used to calculate sales tax on parts.</p>
+          </div>
+
         </CardContent>
       </Card>
+       <div className="mt-6 flex justify-start">
+         <Button onClick={handleSave}>Save All Settings</Button>
+      </div>
     </div>
   );
 }

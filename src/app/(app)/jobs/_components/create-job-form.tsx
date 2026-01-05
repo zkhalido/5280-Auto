@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -66,6 +67,8 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
         notes: [],
         parts: [],
         labor: [],
+        invoiceId: `inv_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+        taxable: false,
     };
     
     onJobCreated(newJob);

@@ -1,3 +1,4 @@
+
 export type PartLineItem = {
   id: string;
   description: string;
@@ -22,7 +23,7 @@ export type Customer = {
 };
 
 export type Vehicle = {
-  id: string;
+  id:string;
   make: string;
   model: string;
   year: number;
@@ -53,6 +54,7 @@ export type Job = {
   createdAt: string;
   notes: JobNote[];
   invoiceId: string;
+  taxable: boolean;
 };
 
 export type UrgentAction = {

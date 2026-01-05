@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -16,6 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFoo
 import type { Job, PartLineItem, LaborLineItem } from '@/lib/types';
 import { Trash2, PlusCircle } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { Checkbox } from '@/components/ui/checkbox';
 
 type EditInvoiceDialogProps = {
   isOpen: boolean;
@@ -24,18 +26,28 @@ type EditInvoiceDialogProps = {
   onJobUpdated: (job: Job) => void;
 };
 
+const TAX_RATE_KEY = '5280-tax-rate';
+const DEFAULT_TAX_RATE = 8.81;
+
 export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: EditInvoiceDialogProps) {
   const [parts, setParts] = useState<PartLineItem[]>([]);
   const [labor, setLabor] = useState<LaborLineItem[]>([]);
+  const [isTaxable, setIsTaxable] = useState(false);
+  const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
 
   useEffect(() => {
     if (job) {
       setParts(job.parts || []);
       setLabor(job.labor || []);
+      setIsTaxable(job.taxable || false);
     } else {
       setParts([]);
       setLabor([]);
+      setIsTaxable(false);
     }
+    
+    const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
+    setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
   }, [job]);
 
   if (!job) return null;
@@ -122,19 +134,21 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
     const partsSubtotal = finalParts.reduce((total, part) => total + (part.quantity * part.unitCost), 0);
     const laborSubtotal = finalLabor.reduce((total, item) => total + (item.hours * item.rate), 0);
     
-    const updatedJob = {
+    const updatedJob: Job = {
       ...job,
       parts: finalParts,
       labor: finalLabor,
       partsCost: partsSubtotal,
-      laborCost: laborSubtotal
+      laborCost: laborSubtotal,
+      taxable: isTaxable,
     };
     onJobUpdated(updatedJob);
   };
   
   const partsSubtotal = parts.reduce((total, part) => total + (parseNumericValue(part.quantity) * parseNumericValue(part.unitCost)), 0);
   const laborSubtotal = labor.reduce((total, item) => total + (parseNumericValue(item.hours) * parseNumericValue(item.rate)), 0);
-  const totalCost = partsSubtotal + laborSubtotal;
+  const taxAmount = isTaxable ? partsSubtotal * (taxRate / 100) : 0;
+  const totalCost = partsSubtotal + laborSubtotal + taxAmount;
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -167,8 +181,22 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
                     {parts.map((part, index) => (
                         <TableRow key={part.id}>
                             <TableCell><Input value={part.description} onChange={e => handlePartChange(index, 'description', e.target.value)} placeholder="Part description..." /></TableCell>
-                            <TableCell><Input type="number" value={part.quantity} onChange={e => handlePartChange(index, 'quantity', e.target.value)} onBlur={e => handleNumericFieldBlur(index, 'quantity', e.target.value, 'parts')} /></TableCell>
-                            <TableCell><Input type="number" value={part.unitCost} onChange={e => handlePartChange(index, 'unitCost', e.target.value)} onBlur={e => handleNumericFieldBlur(index, 'unitCost', e.target.value, 'parts')} /></TableCell>
+                            <TableCell>
+                                <Input 
+                                    type="text" 
+                                    value={part.quantity} 
+                                    onChange={e => handlePartChange(index, 'quantity', e.target.value)} 
+                                    onBlur={e => handleNumericFieldBlur(index, 'quantity', e.target.value, 'parts')}
+                                />
+                            </TableCell>
+                            <TableCell>
+                                <Input 
+                                    type="text" 
+                                    value={part.unitCost} 
+                                    onChange={e => handlePartChange(index, 'unitCost', e.target.value)}
+                                    onBlur={e => handleNumericFieldBlur(index, 'unitCost', e.target.value, 'parts')}
+                                />
+                            </TableCell>
                             <TableCell className="text-right">${(parseNumericValue(part.quantity) * parseNumericValue(part.unitCost)).toFixed(2)}</TableCell>
                             <TableCell><Button variant="ghost" size="icon" onClick={() => removePart(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
                         </TableRow>
@@ -198,8 +226,22 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
                     {labor.map((item, index) => (
                         <TableRow key={item.id}>
                             <TableCell><Input value={item.description} onChange={e => handleLaborChange(index, 'description', e.target.value)} placeholder="Labor description..." /></TableCell>
-                            <TableCell><Input type="number" value={item.hours} onChange={e => handleLaborChange(index, 'hours', e.target.value)} onBlur={e => handleNumericFieldBlur(index, 'hours', e.target.value, 'labor')} /></TableCell>
-                            <TableCell><Input type="number" value={item.rate} onChange={e => handleLaborChange(index, 'rate', e.target.value)} onBlur={e => handleNumericFieldBlur(index, 'rate', e.target.value, 'labor')}/></TableCell>
+                            <TableCell>
+                                <Input 
+                                    type="text" 
+                                    value={item.hours} 
+                                    onChange={e => handleLaborChange(index, 'hours', e.target.value)} 
+                                    onBlur={e => handleNumericFieldBlur(index, 'hours', e.target.value, 'labor')}
+                                />
+                            </TableCell>
+                            <TableCell>
+                                <Input 
+                                    type="text" 
+                                    value={item.rate} 
+                                    onChange={e => handleLaborChange(index, 'rate', e.target.value)}
+                                    onBlur={e => handleNumericFieldBlur(index, 'rate', e.target.value, 'labor')}
+                                />
+                            </TableCell>
                             <TableCell className="text-right">${(parseNumericValue(item.hours) * parseNumericValue(item.rate)).toFixed(2)}</TableCell>
                             <TableCell><Button variant="ghost" size="icon" onClick={() => removeLabor(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
                         </TableRow>
@@ -212,7 +254,13 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
         
         <Separator />
         
-        <div className="flex justify-end">
+        <div className="flex justify-between items-start">
+            <div className="flex items-center space-x-2">
+                <Checkbox id="taxable" checked={isTaxable} onCheckedChange={(checked) => setIsTaxable(checked as boolean)} />
+                <Label htmlFor="taxable" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                    Apply Tax to Parts ({taxRate}%)
+                </Label>
+            </div>
             <div className="w-full max-w-xs space-y-2">
                 <div className="flex justify-between">
                     <span className="text-muted-foreground">Parts Subtotal:</span>
@@ -222,6 +270,12 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
                     <span className="text-muted-foreground">Labor Subtotal:</span>
                     <span>${laborSubtotal.toFixed(2)}</span>
                 </div>
+                {isTaxable && (
+                  <div className="flex justify-between">
+                      <span className="text-muted-foreground">Tax ({taxRate}%):</span>
+                      <span>${taxAmount.toFixed(2)}</span>
+                  </div>
+                )}
                  <div className="flex justify-between font-bold text-lg">
                     <span>Grand Total:</span>
                     <span>${totalCost.toFixed(2)}</span>
