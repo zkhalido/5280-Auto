@@ -25,6 +25,14 @@ import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 
 type SortableKeys = keyof Job | 'customerName' | 'vehicleName';
 
+const statusOrder: Record<Job['status'], number> = {
+  'In Progress': 1,
+  'Waiting for Parts': 2,
+  'Pending Payment': 3,
+  'Completed': 4,
+  'Cancelled': 5,
+};
+
 export default function InvoicingPage() {
   const db = useFirestore();
   const jobsCollection = useMemoFirebase(() => db ? getJobsCollection(db) : null, [db]);
@@ -35,7 +43,7 @@ export default function InvoicingPage() {
   const { data: customers, isLoading: customersLoading } = useCollection<Customer>(customersCollection);
   const { data: vehicles, isLoading: vehiclesLoading } = useCollection<Vehicle>(vehiclesCollection);
   
-  const [sortConfig, setSortConfig] = useState<{ key: SortableKeys; direction: 'ascending' | 'descending' } | null>({ key: 'createdAt', direction: 'descending' });
+  const [sortConfig, setSortConfig] = useState<{ key: SortableKeys; direction: 'ascending' | 'descending' } | null>(null);
 
   const getJobDetails = (jobId: string) => {
     const job = jobs?.find(j => j.id === jobId);
@@ -50,31 +58,43 @@ export default function InvoicingPage() {
 
   const sortedJobs = useMemo(() => {
     let sortableItems = [...(jobs || [])];
-    if (sortConfig !== null) {
+    
+    // Default sort
+    if (!sortConfig) {
       sortableItems.sort((a, b) => {
-        let aValue: any;
-        let bValue: any;
-
-        if (sortConfig.key === 'customerName') {
-          aValue = getJobDetails(a.id).customerName;
-          bValue = getJobDetails(b.id).customerName;
-        } else if (sortConfig.key === 'vehicleName') {
-            aValue = getJobDetails(a.id).vehicleName;
-            bValue = getJobDetails(b.id).vehicleName;
-        } else {
-          aValue = a[sortConfig.key as keyof Job];
-          bValue = b[sortConfig.key as keyof Job];
-        }
-        
-        if (aValue < bValue) {
-          return sortConfig.direction === 'ascending' ? -1 : 1;
-        }
-        if (aValue > bValue) {
-          return sortConfig.direction === 'ascending' ? 1 : -1;
-        }
-        return 0;
+        const statusSort = statusOrder[a.status] - statusOrder[b.status];
+        if (statusSort !== 0) return statusSort;
+        // If statuses are the same, sort by most recent date
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       });
+      return sortableItems;
     }
+    
+    // User-defined sort
+    sortableItems.sort((a, b) => {
+      let aValue: any;
+      let bValue: any;
+
+      if (sortConfig.key === 'customerName') {
+        aValue = getJobDetails(a.id).customerName;
+        bValue = getJobDetails(b.id).customerName;
+      } else if (sortConfig.key === 'vehicleName') {
+          aValue = getJobDetails(a.id).vehicleName;
+          bValue = getJobDetails(b.id).vehicleName;
+      } else {
+        aValue = a[sortConfig.key as keyof Job];
+        bValue = b[sortConfig.key as keyof Job];
+      }
+      
+      if (aValue < bValue) {
+        return sortConfig.direction === 'ascending' ? -1 : 1;
+      }
+      if (aValue > bValue) {
+        return sortConfig.direction === 'ascending' ? 1 : -1;
+      }
+      return 0;
+    });
+    
     return sortableItems;
   }, [jobs, customers, vehicles, sortConfig]);
 
