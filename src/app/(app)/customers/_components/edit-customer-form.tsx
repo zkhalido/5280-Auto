@@ -43,7 +43,7 @@ export function EditCustomerForm({ isOpen, onOpenChange, onCustomerUpdated, cust
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email || !customer) return;
+    if (!name || !customer) return;
     
     const updatedCustomer: Customer = {
         ...customer,
@@ -93,7 +93,6 @@ export function EditCustomerForm({ isOpen, onOpenChange, onCustomerUpdated, cust
                 onChange={(e) => setEmail(e.target.value)}
                 className="col-span-3"
                 placeholder="john.doe@email.com"
-                required
               />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">

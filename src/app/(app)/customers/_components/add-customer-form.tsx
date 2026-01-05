@@ -34,7 +34,7 @@ export function AddCustomerForm({ isOpen, onOpenChange, onCustomerAdded }: AddCu
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email) return;
+    if (!name) return;
     
     const newCustomer: Omit<Customer, 'id'> = {
         name,
@@ -87,7 +87,6 @@ export function AddCustomerForm({ isOpen, onOpenChange, onCustomerAdded }: AddCu
                 onChange={(e) => setEmail(e.target.value)}
                 className="col-span-3"
                 placeholder="john.doe@email.com"
-                required
               />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
