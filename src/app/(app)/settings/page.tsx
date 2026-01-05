@@ -14,23 +14,31 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
+import { Textarea } from '@/components/ui/textarea';
+
 
 const LABOR_RATE_KEY = '5280-labor-rate';
 const TAX_RATE_KEY = '5280-tax-rate';
+const SHOP_ADDRESS_KEY = '5280-shop-address';
+
 const DEFAULT_LABOR_RATE = 150;
 const DEFAULT_TAX_RATE = 8;
+const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
 
 export default function SettingsPage() {
   const [laborRate, setLaborRate] = useState<number | string>('');
   const [taxRate, setTaxRate] = useState<number | string>('');
+  const [shopAddress, setShopAddress] = useState('');
   const { toast } = useToast();
 
   useEffect(() => {
     const savedLaborRate = localStorage.getItem(LABOR_RATE_KEY);
     const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
+    const savedAddress = localStorage.getItem(SHOP_ADDRESS_KEY);
 
     setLaborRate(savedLaborRate ? parseFloat(savedLaborRate) : DEFAULT_LABOR_RATE);
     setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
+    setShopAddress(savedAddress || DEFAULT_SHOP_ADDRESS);
   }, []);
 
   const handleSave = () => {
@@ -56,6 +64,7 @@ export default function SettingsPage() {
 
     localStorage.setItem(LABOR_RATE_KEY, laborRateAsNumber.toString());
     localStorage.setItem(TAX_RATE_KEY, taxRateAsNumber.toString());
+    localStorage.setItem(SHOP_ADDRESS_KEY, shopAddress);
     
     setLaborRate(laborRateAsNumber);
     setTaxRate(taxRateAsNumber);
@@ -77,6 +86,20 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+           <div className="space-y-2 max-w-sm">
+            <Label htmlFor="shop-address">Shop Address</Label>
+            <Textarea
+              id="shop-address"
+              value={shopAddress}
+              onChange={(e) => setShopAddress(e.target.value)}
+              placeholder="e.g., 123 Main St, Anytown USA"
+              rows={3}
+            />
+            <p className="text-xs text-muted-foreground">This address will appear on invoices.</p>
+          </div>
+
+          <Separator />
+          
           <div className="space-y-2 max-w-sm">
             <Label htmlFor="labor-rate">Hourly Labor Rate ($)</Label>
             <Input

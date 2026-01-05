@@ -35,12 +35,18 @@ const services = [
   },
 ];
 
+const SHOP_ADDRESS_KEY = '5280-shop-address';
+const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
+
 export default function LandingPage() {
   const [addressCopied, setAddressCopied] = useState(false);
   const [phoneCopied, setPhoneCopied] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
   const [showScroll, setShowScroll] = useState(true);
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
+  const [addressToCopy, setAddressToCopy] = useState(DEFAULT_SHOP_ADDRESS.replace('\n', ' '));
+
 
   useEffect(() => {
     const handleScroll = () => {
@@ -51,6 +57,13 @@ export default function LandingPage() {
         setShowScroll(true);
       }
     };
+    
+    const savedAddress = localStorage.getItem(SHOP_ADDRESS_KEY);
+    if (savedAddress) {
+        setShopAddress(savedAddress);
+        setAddressToCopy(savedAddress.replace('\n', ' '));
+    }
+
 
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
@@ -177,7 +190,7 @@ export default function LandingPage() {
               </h2>
               <div className="grid grid-cols-1 gap-12 text-left items-center">
                   <div className="grid sm:grid-cols-3 gap-8">
-                      <div onClick={() => handleCopy("332 Norfolk St Unit C, Aurora CO 80011", "address")} className="cursor-pointer group">
+                      <div onClick={() => handleCopy(addressToCopy, "address")} className="cursor-pointer group">
                           <h3 className="text-2xl font-bold mb-4 flex items-center gap-3">
                             <MapPin />
                             Address
@@ -185,8 +198,8 @@ export default function LandingPage() {
                               {addressCopied ? <Check className="text-green-500" /> : <Copy />}
                             </span>
                           </h3>
-                          <p className="text-lg text-neutral-300 group-hover:text-primary transition-colors">
-                            {addressCopied ? 'Copied to clipboard!' : <>332 Norfolk St Unit C<br/>Aurora CO 80011</>}
+                          <p className="text-lg text-neutral-300 group-hover:text-primary transition-colors whitespace-pre-line">
+                            {addressCopied ? 'Copied to clipboard!' : shopAddress}
                           </p>
                       </div>
                       <div onClick={() => handleCopy("(720) 235-9449", "phone")} className="cursor-pointer group">

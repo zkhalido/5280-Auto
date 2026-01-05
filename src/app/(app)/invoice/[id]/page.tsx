@@ -16,16 +16,22 @@ import './invoice.css';
 
 const TAX_RATE_KEY = '5280-tax-rate';
 const DEFAULT_TAX_RATE = 8;
+const SHOP_ADDRESS_KEY = '5280-shop-address';
+const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
 
 export default function InvoicePage() {
     const db = useFirestore();
     const params = useParams();
     const id = params.id as string;
     const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
+    const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
 
     useEffect(() => {
         const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
         setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
+        
+        const savedAddress = localStorage.getItem(SHOP_ADDRESS_KEY);
+        setShopAddress(savedAddress || DEFAULT_SHOP_ADDRESS);
     }, []);
 
     const jobRef = useMemoFirebase(() => db ? getJobDoc(db, id) : null, [db, id]);
@@ -77,7 +83,7 @@ export default function InvoicePage() {
                     <header className="flex justify-between items-start mb-10">
                         <div>
                             <AppLogo />
-                            <p className="text-muted-foreground text-sm mt-2">332 Norfolk St Unit C<br/>Aurora CO 80011</p>
+                            <p className="text-muted-foreground text-sm mt-2 whitespace-pre-line">{shopAddress}</p>
                         </div>
                         <div className="text-right">
                             <h1 className="text-4xl font-bold text-primary">INVOICE</h1>
