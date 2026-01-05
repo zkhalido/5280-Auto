@@ -78,7 +78,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
     }
   };
 
-  const totalCost = job.partsCost + job.laborCost;
+  const totalCost = (job.partsCost || 0) + (job.laborCost || 0);
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -116,11 +116,11 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                  <div className="grid grid-cols-3 gap-4">
                   <div className="grid gap-3">
                     <div className="font-semibold">Parts Cost</div>
-                    <p className="text-sm text-muted-foreground">${job.partsCost.toFixed(2)}</p>
+                    <p className="text-sm text-muted-foreground">${(job.partsCost || 0).toFixed(2)}</p>
                   </div>
                   <div className="grid gap-3">
                     <div className="font-semibold">Labor Cost</div>
-                    <p className="text-sm text-muted-foreground">${job.laborCost.toFixed(2)}</p>
+                    <p className="text-sm text-muted-foreground">${(job.laborCost || 0).toFixed(2)}</p>
                   </div>
                   <div className="grid gap-3">
                     <div className="font-semibold">Total Cost</div>

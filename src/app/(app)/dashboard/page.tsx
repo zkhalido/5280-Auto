@@ -121,8 +121,8 @@ export default function Dashboard() {
           aValue = getJobDetails(a.id).vehicleName;
           bValue = getJobDetails(b.id).vehicleName;
         } else if (sortConfig.key === 'totalCost') {
-          aValue = a.partsCost + a.laborCost;
-          bValue = b.partsCost + b.laborCost;
+          aValue = (a.partsCost || 0) + (a.laborCost || 0);
+          bValue = (b.partsCost || 0) + (b.laborCost || 0);
         }
          else {
           aValue = a[sortConfig.key as keyof Job];
@@ -152,7 +152,7 @@ export default function Dashboard() {
   const jobsInProgress = jobs?.filter(j => j.status === 'In Progress').length || 0;
   const totalRevenue = jobs
     ?.filter(j => j.status === 'Completed')
-    .reduce((acc, job) => acc + job.laborCost, 0) || 0;
+    .reduce((acc, job) => acc + (job.laborCost || 0), 0) || 0;
 
   const getStatusVariant = (
     status: Job['status']
@@ -337,7 +337,7 @@ export default function Dashboard() {
                   {isLoading && <TableRow><TableCell colSpan={7} className="text-center">Loading...</TableCell></TableRow>}
                   {!isLoading && sortedJobs.map(job => {
                     const { customerName, vehicleName } = getJobDetails(job.id);
-                    const totalCost = job.partsCost + job.laborCost;
+                    const totalCost = (job.partsCost || 0) + (job.laborCost || 0);
                     return (
                        <TableRow key={job.id}>
                           <TableCell>

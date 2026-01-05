@@ -1,3 +1,17 @@
+export type PartLineItem = {
+  id: string;
+  description: string;
+  quantity: number;
+  unitCost: number;
+};
+
+export type LaborLineItem = {
+  id: string;
+  description: string;
+  hours: number;
+  rate: number;
+};
+
 export type Customer = {
   id: string;
   name: string;
@@ -32,6 +46,8 @@ export type Job = {
   assignedTechnician: string;
   technicianAvatarUrl: string;
   status: 'In Progress' | 'Completed' | 'Cancelled' | 'Waiting for Parts' | 'Pending Payment';
+  parts: PartLineItem[];
+  labor: LaborLineItem[];
   partsCost: number;
   laborCost: number;
   createdAt: string;

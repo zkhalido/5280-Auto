@@ -16,7 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getJobsCollection, getCustomersCollection, addNoteToJob } from "@/lib/data";
-import { DollarSign, FileText, ChevronDown, ArrowUpDown } from "lucide-react";
+import { DollarSign, FileText, ChevronDown, ArrowUpDown, Receipt } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Job, JobNote, Customer } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import NoteSummary from "../jobs/[id]/_components/note-summary";
 import { Textarea } from "@/components/ui/textarea";
 import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import Link from "next/link";
 
 type SortableJobKeys = keyof Job | 'customerName' | 'totalCost' | 'revenue';
 
@@ -54,8 +55,8 @@ export default function AccountingPage() {
           aValue = getCustomerName(a.customerId);
           bValue = getCustomerName(b.customerId);
         } else if (sortConfig.key === 'totalCost') {
-            aValue = a.partsCost + a.laborCost;
-            bValue = b.partsCost + b.laborCost;
+            aValue = (a.partsCost || 0) + (a.laborCost || 0);
+            bValue = (b.partsCost || 0) + (b.laborCost || 0);
         } else if (sortConfig.key === 'revenue') {
             aValue = a.laborCost;
             bValue = b.laborCost;
@@ -87,7 +88,7 @@ export default function AccountingPage() {
 
   const jobsToShow = sortedJobs.filter(job => job.status !== 'Cancelled');
   const completedJobs = jobs?.filter(job => job.status === 'Completed') || [];
-  const totalRevenue = completedJobs.reduce((acc, job) => acc + job.laborCost, 0);
+  const totalRevenue = completedJobs.reduce((acc, job) => acc + (job.laborCost || 0), 0);
 
 
   const getStatusVariant = (
@@ -221,14 +222,15 @@ export default function AccountingPage() {
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
+                <TableHead className="text-right">Invoice</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading && <TableRow><TableCell colSpan={10} className="text-center">Loading...</TableCell></TableRow>}
+              {isLoading && <TableRow><TableCell colSpan={11} className="text-center">Loading...</TableCell></TableRow>}
               {!isLoading && jobsToShow.map((job) => {
                 const isOpen = openRow === job.id;
-                const totalCost = job.partsCost + job.laborCost;
-                const revenue = job.laborCost;
+                const totalCost = (job.partsCost || 0) + (job.laborCost || 0);
+                const revenue = job.laborCost || 0;
                 return (
                   <React.Fragment key={job.id}>
                     <TableRow className="cursor-pointer" onClick={() => setOpenRow(isOpen ? null : job.id)}>
@@ -247,14 +249,22 @@ export default function AccountingPage() {
                       <TableCell>
                         <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
                       </TableCell>
-                      <TableCell className="text-right hidden sm:table-cell">${job.partsCost.toFixed(2)}</TableCell>
-                      <TableCell className="text-right hidden sm:table-cell">${job.laborCost.toFixed(2)}</TableCell>
+                      <TableCell className="text-right hidden sm:table-cell">${(job.partsCost || 0).toFixed(2)}</TableCell>
+                      <TableCell className="text-right hidden sm:table-cell">${(job.laborCost || 0).toFixed(2)}</TableCell>
                       <TableCell className="text-right">${totalCost.toFixed(2)}</TableCell>
                       <TableCell className="text-right hidden lg:table-cell">${revenue.toFixed(2)}</TableCell>
+                      <TableCell className="text-right">
+                        <Button asChild variant="outline" size="icon">
+                          <Link href={`/invoice/${job.id}`} onClick={(e) => e.stopPropagation()}>
+                            <Receipt className="h-4 w-4" />
+                            <span className="sr-only">View Invoice</span>
+                          </Link>
+                        </Button>
+                      </TableCell>
                     </TableRow>
                     {isOpen && (
                       <TableRow>
-                        <TableCell colSpan={10}>
+                        <TableCell colSpan={11}>
                             <div className="p-4 bg-muted/50">
                                 <div className="flex justify-between items-center mb-2">
                                   <h4 className="font-semibold">Job Notes</h4>

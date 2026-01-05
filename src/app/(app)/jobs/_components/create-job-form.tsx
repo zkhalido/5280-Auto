@@ -64,6 +64,8 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
         technicianAvatarUrl: '',
         createdAt: new Date().toISOString(),
         notes: [],
+        parts: [],
+        labor: [],
     };
     
     onJobCreated(newJob);

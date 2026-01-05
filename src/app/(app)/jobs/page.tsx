@@ -76,8 +76,8 @@ export default function JobsPage() {
           aValue = getJobDetails(a.id).vehicleName;
           bValue = getJobDetails(b.id).vehicleName;
         } else if (sortConfig.key === 'totalCost') {
-          aValue = a.partsCost + a.laborCost;
-          bValue = b.partsCost + b.laborCost;
+          aValue = (a.partsCost || 0) + (a.laborCost || 0);
+          bValue = (b.partsCost || 0) + (b.laborCost || 0);
         } else {
           aValue = a[sortConfig.key as keyof Job];
           bValue = b[sortConfig.key as keyof Job];
@@ -242,7 +242,7 @@ export default function JobsPage() {
                 {!isLoading && sortedJobs.map(job => {
                   const { customerName, vehicleName } = getJobDetails(job.id);
                   const isOpen = openRow === job.id;
-                  const totalCost = job.partsCost + job.laborCost;
+                  const totalCost = (job.partsCost || 0) + (job.laborCost || 0);
                   return (
                     <React.Fragment key={job.id}>
                       <TableRow className="cursor-pointer" onClick={() => setOpenRow(isOpen ? null : job.id)}>

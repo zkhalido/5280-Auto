@@ -48,8 +48,8 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
       setSelectedCustomer(job.customerId);
       setSelectedVehicle(job.vehicleId);
       setDescription(job.description);
-      setPartsCost(job.partsCost.toString());
-      setLaborCost(job.laborCost.toString());
+      setPartsCost((job.partsCost || 0).toString());
+      setLaborCost((job.laborCost || 0).toString());
       setStatus(job.status);
     }
   }, [job]);
