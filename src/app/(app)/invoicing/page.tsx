@@ -24,7 +24,7 @@ import type { Job, Customer, Vehicle } from '@/lib/types';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { EditInvoiceDialog } from './_components/edit-invoice-dialog';
 
-type SortableKeys = keyof Job | 'customerName' | 'vehicleName';
+type SortableKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
 
 const statusOrder: Record<Job['status'], number> = {
   'In Progress': 1,
@@ -81,6 +81,11 @@ export default function InvoicingPage() {
       } else if (sortConfig.key === 'vehicleName') {
           aValue = getJobDetails(a.id).vehicleName;
           bValue = getJobDetails(b.id).vehicleName;
+      } else if (sortConfig.key === 'totalCost') {
+        const aTotal = (a.partsCost || 0) + (a.laborCost || 0);
+        const bTotal = (b.partsCost || 0) + (b.laborCost || 0);
+        aValue = aTotal;
+        bValue = bTotal;
       } else {
         aValue = a[sortConfig.key as keyof Job];
         bValue = b[sortConfig.key as keyof Job];
@@ -186,13 +191,22 @@ export default function InvoicingPage() {
                       <ArrowUpDown className="ml-2 h-4 w-4" />
                     </Button>
                   </TableHead>
+                   <TableHead className="text-right">
+                    <Button variant="ghost" onClick={() => requestSort('totalCost')}>
+                      Total Price
+                      <ArrowUpDown className="ml-2 h-4 w-4" />
+                    </Button>
+                  </TableHead>
                   <TableHead className="w-[100px] text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {isLoading && <TableRow><TableCell colSpan={6} className="text-center">Loading invoices...</TableCell></TableRow>}
+                {isLoading && <TableRow><TableCell colSpan={7} className="text-center">Loading invoices...</TableCell></TableRow>}
                 {!isLoading && sortedJobs.map(job => {
                   const { customerName, vehicleName } = getJobDetails(job.id);
+                  const totalCost = (job.partsCost || 0) + (job.laborCost || 0);
+                  const taxAmount = (job.taxable && job.partsCost) ? job.partsCost * 0.0881 : 0; // Assuming 8.81% tax rate for now
+                  const grandTotal = totalCost + taxAmount;
                   return (
                     <TableRow key={job.id}>
                       <TableCell className="font-medium">{customerName}</TableCell>
@@ -202,6 +216,7 @@ export default function InvoicingPage() {
                       <TableCell>
                         <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
                       </TableCell>
+                       <TableCell className="text-right font-medium">${grandTotal.toFixed(2)}</TableCell>
                       <TableCell className="text-right">
                         <Button variant="outline" size="sm" onClick={() => handleEditClick(job)}>
                             <FileText className="mr-2 h-4 w-4" />
