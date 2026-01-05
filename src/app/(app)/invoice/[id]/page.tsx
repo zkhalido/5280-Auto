@@ -18,8 +18,9 @@ type InvoicePageProps = {
 
 export default function InvoicePage({ params }: InvoicePageProps) {
     const db = useFirestore();
+    const id = params.id;
 
-    const jobRef = useMemoFirebase(() => db ? getJobDoc(db, params.id) : null, [db, params.id]);
+    const jobRef = useMemoFirebase(() => db ? getJobDoc(db, id) : null, [db, id]);
     const { data: job, isLoading: jobLoading, error } = useDoc<Job>(jobRef);
 
     const customerRef = useMemoFirebase(() => (db && job) ? getCustomerDoc(db, job.customerId) : null, [db, job]);
