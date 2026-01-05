@@ -21,12 +21,14 @@ import {
     Car,
     Banknote,
     Settings,
+    Receipt,
 } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 
 const navItems = [
     { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
     { href: "/jobs", icon: Wrench, label: "Jobs" },
+    { href: "/invoicing", icon: Receipt, label: "Invoicing" },
     { href: "/customers", icon: Users, label: "Customers" },
     { href: "/vehicles", icon: Car, label: "Vehicles" },
     { href: "/accounting", icon: Banknote, label: "Accounting" },
