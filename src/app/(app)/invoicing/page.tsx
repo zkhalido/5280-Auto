@@ -19,7 +19,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getJobsCollection, getCustomersCollection, getVehiclesCollection, updateJob } from '@/lib/data';
-import { FileText, ArrowUpDown } from 'lucide-react';
+import { FileText, ArrowUpDown, Eye } from 'lucide-react';
 import Link from 'next/link';
 import type { Job, Customer, Vehicle } from '@/lib/types';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -169,7 +169,7 @@ export default function InvoicingPage() {
           <CardHeader>
             <CardTitle>All Jobs / Invoices</CardTitle>
             <CardDescription>
-              Every job automatically generates an invoice item. Click View to edit line items.
+              Every job automatically generates an invoice item. Click Edit to modify line items or Preview to see the printable invoice.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -212,7 +212,7 @@ export default function InvoicingPage() {
                       <ArrowUpDown className="ml-2 h-4 w-4" />
                     </Button>
                   </TableHead>
-                  <TableHead className="w-[100px] text-right">Actions</TableHead>
+                  <TableHead className="w-[180px] text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -230,10 +230,16 @@ export default function InvoicingPage() {
                         <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
                       </TableCell>
                        <TableCell className="text-right font-medium">${grandTotal.toFixed(2)}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-right space-x-2">
                         <Button variant="outline" size="sm" onClick={() => handleEditClick(job)}>
                             <FileText className="mr-2 h-4 w-4" />
-                            View
+                            Edit
+                        </Button>
+                         <Button variant="secondary" size="sm" asChild>
+                            <Link href={`/invoice/${job.id}`}>
+                                <Eye className="mr-2 h-4 w-4" />
+                                Preview
+                            </Link>
                         </Button>
                       </TableCell>
                     </TableRow>
