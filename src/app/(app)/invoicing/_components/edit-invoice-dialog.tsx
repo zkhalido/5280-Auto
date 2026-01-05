@@ -40,26 +40,46 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
 
   if (!job) return null;
 
-  const handlePartChange = (index: number, field: keyof PartLineItem, value: string) => {
+  const handlePartChange = (index: number, field: keyof PartLineItem, value: string | number) => {
     const newParts = [...parts];
-    const numericValue = parseFloat(value);
-    if (field === 'quantity' || field === 'unitCost') {
-      newParts[index] = { ...newParts[index], [field]: isNaN(numericValue) ? 0 : numericValue };
+    if (typeof value === 'string' && (field === 'quantity' || field === 'unitCost')) {
+        newParts[index] = { ...newParts[index], [field]: value };
     } else {
-      newParts[index] = { ...newParts[index], [field]: value };
+        newParts[index] = { ...newParts[index], [field]: value };
     }
     setParts(newParts);
   };
 
-  const handleLaborChange = (index: number, field: keyof LaborLineItem, value: string) => {
+  const handleLaborChange = (index: number, field: keyof LaborLineItem, value: string | number) => {
     const newLabor = [...labor];
-    const numericValue = parseFloat(value);
-    if (field === 'hours' || field === 'rate') {
-      newLabor[index] = { ...newLabor[index], [field]: isNaN(numericValue) ? 0 : numericValue };
+     if (typeof value === 'string' && (field === 'hours' || field === 'rate')) {
+        newLabor[index] = { ...newLabor[index], [field]: value };
     } else {
-      newLabor[index] = { ...newLabor[index], [field]: value };
+        newLabor[index] = { ...newLabor[index], [field]: value };
     }
     setLabor(newLabor);
+  };
+
+  const handleNumericFieldBlur = (
+    index: number,
+    field: keyof PartLineItem | keyof LaborLineItem,
+    value: string,
+    type: 'parts' | 'labor'
+  ) => {
+    const numericValue = parseFloat(value);
+    if (isNaN(numericValue) || value.trim() === '') {
+      if (type === 'parts') {
+        handlePartChange(index, field as keyof PartLineItem, 0);
+      } else {
+        handleLaborChange(index, field as keyof LaborLineItem, 0);
+      }
+    } else {
+       if (type === 'parts') {
+        handlePartChange(index, field as keyof PartLineItem, numericValue);
+      } else {
+        handleLaborChange(index, field as keyof LaborLineItem, numericValue);
+      }
+    }
   };
   
   const addPart = () => {
@@ -77,23 +97,43 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
   const removeLabor = (index: number) => {
     setLabor(labor.filter((_, i) => i !== index));
   };
+  
+  const parseNumericValue = (value: string | number) => {
+    if (typeof value === 'string') {
+        const parsed = parseFloat(value);
+        return isNaN(parsed) ? 0 : parsed;
+    }
+    return value;
+  };
 
   const handleSubmit = () => {
-    const partsSubtotal = parts.reduce((total, part) => total + (part.quantity * part.unitCost), 0);
-    const laborSubtotal = labor.reduce((total, item) => total + (item.hours * item.rate), 0);
+    const finalParts = parts.map(p => ({
+        ...p,
+        quantity: parseNumericValue(p.quantity),
+        unitCost: parseNumericValue(p.unitCost)
+    }));
+
+    const finalLabor = labor.map(l => ({
+        ...l,
+        hours: parseNumericValue(l.hours),
+        rate: parseNumericValue(l.rate)
+    }));
+
+    const partsSubtotal = finalParts.reduce((total, part) => total + (part.quantity * part.unitCost), 0);
+    const laborSubtotal = finalLabor.reduce((total, item) => total + (item.hours * item.rate), 0);
     
     const updatedJob = {
       ...job,
-      parts,
-      labor,
+      parts: finalParts,
+      labor: finalLabor,
       partsCost: partsSubtotal,
       laborCost: laborSubtotal
     };
     onJobUpdated(updatedJob);
   };
   
-  const partsSubtotal = parts.reduce((total, part) => total + (part.quantity * part.unitCost), 0);
-  const laborSubtotal = labor.reduce((total, item) => total + (item.hours * item.rate), 0);
+  const partsSubtotal = parts.reduce((total, part) => total + (parseNumericValue(part.quantity) * parseNumericValue(part.unitCost)), 0);
+  const laborSubtotal = labor.reduce((total, item) => total + (parseNumericValue(item.hours) * parseNumericValue(item.rate)), 0);
   const totalCost = partsSubtotal + laborSubtotal;
 
   return (
@@ -127,9 +167,9 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
                     {parts.map((part, index) => (
                         <TableRow key={part.id}>
                             <TableCell><Input value={part.description} onChange={e => handlePartChange(index, 'description', e.target.value)} placeholder="Part description..." /></TableCell>
-                            <TableCell><Input type="number" value={part.quantity} onChange={e => handlePartChange(index, 'quantity', e.target.value)} /></TableCell>
-                            <TableCell><Input type="number" value={part.unitCost} onChange={e => handlePartChange(index, 'unitCost', e.target.value)} /></TableCell>
-                            <TableCell className="text-right">${(part.quantity * part.unitCost).toFixed(2)}</TableCell>
+                            <TableCell><Input type="number" value={part.quantity} onChange={e => handlePartChange(index, 'quantity', e.target.value)} onBlur={e => handleNumericFieldBlur(index, 'quantity', e.target.value, 'parts')} /></TableCell>
+                            <TableCell><Input type="number" value={part.unitCost} onChange={e => handlePartChange(index, 'unitCost', e.target.value)} onBlur={e => handleNumericFieldBlur(index, 'unitCost', e.target.value, 'parts')} /></TableCell>
+                            <TableCell className="text-right">${(parseNumericValue(part.quantity) * parseNumericValue(part.unitCost)).toFixed(2)}</TableCell>
                             <TableCell><Button variant="ghost" size="icon" onClick={() => removePart(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
                         </TableRow>
                     ))}
@@ -158,9 +198,9 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
                     {labor.map((item, index) => (
                         <TableRow key={item.id}>
                             <TableCell><Input value={item.description} onChange={e => handleLaborChange(index, 'description', e.target.value)} placeholder="Labor description..." /></TableCell>
-                            <TableCell><Input type="number" value={item.hours} onChange={e => handleLaborChange(index, 'hours', e.target.value)} /></TableCell>
-                            <TableCell><Input type="number" value={item.rate} onChange={e => handleLaborChange(index, 'rate', e.target.value)} /></TableCell>
-                            <TableCell className="text-right">${(item.hours * item.rate).toFixed(2)}</TableCell>
+                            <TableCell><Input type="number" value={item.hours} onChange={e => handleLaborChange(index, 'hours', e.target.value)} onBlur={e => handleNumericFieldBlur(index, 'hours', e.target.value, 'labor')} /></TableCell>
+                            <TableCell><Input type="number" value={item.rate} onChange={e => handleLaborChange(index, 'rate', e.target.value)} onBlur={e => handleNumericFieldBlur(index, 'rate', e.target.value, 'labor')}/></TableCell>
+                            <TableCell className="text-right">${(parseNumericValue(item.hours) * parseNumericValue(item.rate)).toFixed(2)}</TableCell>
                             <TableCell><Button variant="ghost" size="icon" onClick={() => removeLabor(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
                         </TableRow>
                     ))}
