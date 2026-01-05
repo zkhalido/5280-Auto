@@ -9,9 +9,11 @@ import { AppLogo } from "@/components/app-logo";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table";
-import { Printer } from "lucide-react";
+import { Printer, Download } from "lucide-react";
 import Link from "next/link";
-import './invoice.css';
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import { Icons } from "@/components/icons";
 
 
 const TAX_RATE_KEY = '5280-tax-rate';
@@ -64,22 +66,135 @@ export default function InvoicePage() {
     const taxAmount = (job && job.taxable) ? partsSubtotal * (taxRate / 100) : 0;
     const totalCost = partsSubtotal + laborSubtotal + taxAmount;
 
+    const generatePdf = () => {
+        if (!job || !customer || !vehicle) return;
+
+        const doc = new jsPDF();
+        const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
+        let yPos = 20;
+
+        // Header
+        doc.setFontSize(20);
+        doc.text("5280 AUTO", 20, yPos);
+        doc.setFontSize(10);
+        doc.text(shopAddress.split('\n'), 20, yPos + 5);
+        
+        doc.setFontSize(22);
+        doc.setFont("helvetica", "bold");
+        doc.text("INVOICE", 190, yPos, { align: "right" });
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "normal");
+        doc.text(`# ${job.id.substring(0, 7).toUpperCase()}`, 190, yPos + 7, { align: "right" });
+        doc.text(`Date: ${new Date(job.createdAt).toLocaleDateString()}`, 190, yPos + 12, { align: "right" });
+        
+        yPos += 30;
+        
+        // Bill To and Vehicle
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "bold");
+        doc.text("BILL TO", 20, yPos);
+        doc.setFont("helvetica", "normal");
+        doc.text(customer.name, 20, yPos + 5);
+        doc.text(customer.email, 20, yPos + 10);
+        doc.text(customer.phone, 20, yPos + 15);
+
+        doc.setFont("helvetica", "bold");
+        doc.text("VEHICLE", 190, yPos, { align: "right" });
+        doc.setFont("helvetica", "normal");
+        doc.text(`${vehicle.year} ${vehicle.make} ${vehicle.model}`, 190, yPos + 5, { align: "right" });
+        doc.text(`VIN: ${vehicle.vin}`, 190, yPos + 10, { align: "right" });
+        
+        yPos += 25;
+
+        // Parts Table
+        if (job.parts && job.parts.length > 0) {
+            autoTable(doc, {
+                startY: yPos,
+                head: [['Description', 'Quantity', 'Unit Cost', 'Total']],
+                body: job.parts.map(p => [p.description, p.quantity, `$${p.unitCost.toFixed(2)}`, `$${(p.quantity * p.unitCost).toFixed(2)}`]),
+                theme: 'striped',
+                headStyles: { fillColor: [33, 150, 243] },
+                styles: { fontSize: 10 },
+                didDrawPage: (data) => { yPos = data.cursor?.y || yPos },
+                columnStyles: {
+                    1: { halign: 'center' },
+                    2: { halign: 'right' },
+                    3: { halign: 'right' },
+                }
+            });
+            yPos = (doc as any).lastAutoTable.finalY + 10;
+        }
+
+        // Labor Table
+        if (job.labor && job.labor.length > 0) {
+            autoTable(doc, {
+                startY: yPos,
+                head: [['Description', 'Hours', 'Rate', 'Total']],
+                body: job.labor.map(l => [l.description, l.hours.toFixed(2), `$${l.rate.toFixed(2)}`, `$${(l.hours * l.rate).toFixed(2)}`]),
+                theme: 'striped',
+                headStyles: { fillColor: [33, 150, 243] },
+                styles: { fontSize: 10 },
+                didDrawPage: (data) => { yPos = data.cursor?.y || yPos },
+                 columnStyles: {
+                    1: { halign: 'center' },
+                    2: { halign: 'right' },
+                    3: { halign: 'right' },
+                }
+            });
+            yPos = (doc as any).lastAutoTable.finalY + 10;
+        }
+
+        // Totals
+        const totalsBody = [
+            ['Parts Subtotal', `$${partsSubtotal.toFixed(2)}`],
+            ['Labor Subtotal', `$${laborSubtotal.toFixed(2)}`],
+        ];
+        if (job.taxable) {
+            totalsBody.push([`Tax (${taxRate.toFixed(2)}%)`, `$${taxAmount.toFixed(2)}`]);
+        }
+        totalsBody.push(['Total', `$${totalCost.toFixed(2)}`]);
+        
+        autoTable(doc, {
+            startY: yPos,
+            body: totalsBody,
+            theme: 'plain',
+            styles: { fontSize: 10 },
+            columnStyles: {
+                0: { halign: 'right', fontStyle: 'bold' },
+                1: { halign: 'right' },
+            },
+            tableWidth: 60,
+            margin: { left: 130 }
+        });
+        const finalY = (doc as any).lastAutoTable.finalY;
+
+
+        // Footer
+        const footerY = pageHeight - 20;
+        doc.setFontSize(8);
+        doc.text("Thank you for your business!", doc.internal.pageSize.width / 2, footerY, { align: "center" });
+        doc.text(`5280 Auto | ${shopPhone} | 5280AutoLLC@Gmail.com`, doc.internal.pageSize.width / 2, footerY + 5, { align: "center" });
+
+
+        doc.save(`invoice-${job.id.substring(0, 7)}.pdf`);
+    };
+
     if (error) notFound();
     if (isLoading) return <div className="p-8">Loading...</div>;
     if (!job) notFound();
 
     return (
         <div className="bg-background min-h-screen">
-            <header className="bg-muted p-4 print:hidden">
+            <header className="bg-muted p-4">
                 <div className="max-w-4xl mx-auto flex justify-between items-center">
-                    <h1 className="text-xl font-semibold">Invoice</h1>
+                    <h1 className="text-xl font-semibold">Invoice Preview</h1>
                     <div className="flex items-center gap-2">
                         <Button variant="outline" asChild>
-                            <Link href="/jobs">Back to Jobs</Link>
+                            <Link href="/invoicing">Back to Invoicing</Link>
                         </Button>
-                        <Button onClick={() => window.print()}>
-                            <Printer className="mr-2 h-4 w-4" />
-                            Print / Save as PDF
+                        <Button onClick={generatePdf}>
+                            <Download className="mr-2 h-4 w-4" />
+                            Download PDF
                         </Button>
                     </div>
                 </div>
@@ -117,7 +232,7 @@ export default function InvoicePage() {
                     </section>
                     
                     <section>
-                         {job.parts?.length > 0 && (
+                         {(job.parts?.length ?? 0) > 0 && (
                             <div className="mb-8">
                                 <h3 className="text-lg font-semibold mb-2 border-b pb-2">Parts</h3>
                                 <Table>
@@ -130,7 +245,7 @@ export default function InvoicePage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {job.parts.map(part => (
+                                        {job.parts!.map(part => (
                                             <TableRow key={part.id}>
                                                 <TableCell>{part.description}</TableCell>
                                                 <TableCell className="text-center">{part.quantity}</TableCell>
@@ -143,7 +258,7 @@ export default function InvoicePage() {
                             </div>
                         )}
 
-                        {job.labor?.length > 0 && (
+                        {(job.labor?.length ?? 0) > 0 && (
                             <div className="mb-8">
                                 <h3 className="text-lg font-semibold mb-2 border-b pb-2">Labor</h3>
                                 <Table>
@@ -156,7 +271,7 @@ export default function InvoicePage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {job.labor.map(item => (
+                                        {job.labor!.map(item => (
                                             <TableRow key={item.id}>
                                                 <TableCell>{item.description}</TableCell>
                                                 <TableCell className="text-center">{item.hours.toFixed(2)}</TableCell>
