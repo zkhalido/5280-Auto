@@ -222,11 +222,10 @@ export default function AccountingPage() {
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
-                <TableHead className="text-right">Invoice</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading && <TableRow><TableCell colSpan={11} className="text-center">Loading...</TableCell></TableRow>}
+              {isLoading && <TableRow><TableCell colSpan={10} className="text-center">Loading...</TableCell></TableRow>}
               {!isLoading && jobsToShow.map((job) => {
                 const isOpen = openRow === job.id;
                 const totalCost = (job.partsCost || 0) + (job.laborCost || 0);
@@ -253,18 +252,10 @@ export default function AccountingPage() {
                       <TableCell className="text-right hidden sm:table-cell">${(job.laborCost || 0).toFixed(2)}</TableCell>
                       <TableCell className="text-right">${totalCost.toFixed(2)}</TableCell>
                       <TableCell className="text-right hidden lg:table-cell">${revenue.toFixed(2)}</TableCell>
-                      <TableCell className="text-right">
-                        <Button asChild variant="outline" size="icon">
-                          <Link href={`/invoice/${job.id}`} onClick={(e) => e.stopPropagation()}>
-                            <Receipt className="h-4 w-4" />
-                            <span className="sr-only">View Invoice</span>
-                          </Link>
-                        </Button>
-                      </TableCell>
                     </TableRow>
                     {isOpen && (
                       <TableRow>
-                        <TableCell colSpan={11}>
+                        <TableCell colSpan={10}>
                             <div className="p-4 bg-muted/50">
                                 <div className="flex justify-between items-center mb-2">
                                   <h4 className="font-semibold">Job Notes</h4>
