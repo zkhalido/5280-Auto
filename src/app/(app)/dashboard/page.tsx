@@ -168,7 +168,7 @@ export default function Dashboard() {
   const jobsInProgress = jobs?.filter(j => j.status === 'In Progress').length || 0;
   
   const totalRevenue = useMemo(() => {
-    return jobs
+    return (jobs || [])
       ?.filter(j => j.status === 'Completed')
       .reduce((acc, job) => acc + calculateGrandTotal(job), 0) || 0;
   }, [jobs, taxRate]);
@@ -288,7 +288,7 @@ export default function Dashboard() {
                             <ArrowDown className="h-4 w-4" />
                             <span className="sr-only">Move down</span>
                         </Button>
-                        <Button variant="ghost" size_icon" className="h-8 w-8" onClick={() => handleRemoveAction(action.id)}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleRemoveAction(action.id)}>
                             <Trash2 className="h-4 w-4 text-destructive" />
                             <span className="sr-only">Remove action</span>
                         </Button>
