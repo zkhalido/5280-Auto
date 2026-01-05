@@ -28,7 +28,7 @@ export default function CustomerPortalPage() {
   const vehiclesCollection = useMemoFirebase(() => db ? getVehiclesCollection(db) : null, [db]);
 
   const { data: allJobs, isLoading: jobsLoading } = useCollection<Job>(jobsCollection);
-  const { data: allCustomers, isLoading: customersLoading } = useCollection<Customer>(customersCollection);
+  const { data: allCustomers, isLoading: customersLoading } = useCollection<Customer>(allCustomers);
   const { data: allVehicles, isLoading: vehiclesLoading } = useCollection<Vehicle>(vehiclesCollection);
 
   const sortedJobs = useMemo(() => {
@@ -64,10 +64,6 @@ export default function CustomerPortalPage() {
     return vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : 'N/A';
   }
   
-  const getCustomerName = (customerId: string) => {
-    const customer = allCustomers?.find(c => c.id === customerId);
-    return customer ? customer.name : 'N/A';
-  }
 
   const isLoading = jobsLoading || customersLoading || vehiclesLoading;
 
@@ -91,7 +87,6 @@ export default function CustomerPortalPage() {
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Customer</TableHead>
                             <TableHead>Vehicle</TableHead>
                             <TableHead className="hidden sm:table-cell">Service</TableHead>
                             <TableHead>Date</TableHead>
@@ -99,10 +94,9 @@ export default function CustomerPortalPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {isLoading && <TableRow><TableCell colSpan={5} className="text-center">Loading...</TableCell></TableRow>}
+                        {isLoading && <TableRow><TableCell colSpan={4} className="text-center">Loading...</TableCell></TableRow>}
                         {!isLoading && sortedJobs?.map(job => (
                             <TableRow key={job.id}>
-                                <TableCell>{getCustomerName(job.customerId)}</TableCell>
                                 <TableCell className="font-medium">{getVehicleName(job.vehicleId)}</TableCell>
                                 <TableCell className="hidden sm:table-cell">{job.description}</TableCell>
                                 <TableCell>{new Date(job.createdAt).toLocaleDateString()}</TableCell>
