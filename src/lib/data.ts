@@ -112,10 +112,25 @@ export function updateVehicle(db: Firestore, vehicleId: string, updatedData: Par
     updateDocumentNonBlocking(getVehicleDoc(db, vehicleId), updatedData);
 }
 
-export function deleteVehicle(db: Firestore, vehicleId: string) {
-    // Note: This doesn't remove the vehicleId from the customer's array.
-    // A more robust implementation would use a cloud function for that.
-    deleteDocumentNonBlocking(getVehicleDoc(db, vehicleId));
+export async function deleteVehicle(db: Firestore, vehicleId: string) {
+    const batch = writeBatch(db);
+    
+    // 1. Delete the vehicle document itself
+    const vehicleRef = getVehicleDoc(db, vehicleId);
+    batch.delete(vehicleRef);
+
+    // 2. Find and delete all jobs associated with this vehicle
+    const jobsQuery = query(getJobsCollection(db), where("vehicleId", "==", vehicleId));
+    const jobsSnapshot = await getDocs(jobsQuery);
+    jobsSnapshot.forEach(jobDoc => {
+        batch.delete(jobDoc.ref);
+    });
+
+    // 3. Commit the batch
+    await batch.commit().catch(error => {
+        console.error("Error deleting vehicle and associated jobs: ", error);
+        // Here you might want to handle the error, e.g., by showing a toast
+    });
 }
 
 
