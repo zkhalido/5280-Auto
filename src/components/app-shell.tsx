@@ -7,7 +7,6 @@ import {
     SidebarMenu,
     SidebarMenuItem,
     SidebarMenuButton,
-    SidebarProvider,
     SidebarTrigger,
     SidebarFooter,
 } from "@/components/ui/sidebar";
@@ -52,9 +51,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             <SidebarMenuItem key={item.href} className="px-2 flex-1">
                                 <SidebarMenuButton
                                     asChild
-                                    variant="destructive"
+                                    variant="default"
                                     isActive={pathname === item.href}
-                                    className="h-full justify-start font-bold"
+                                    className="h-full justify-start font-bold data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground"
                                 >
                                     <Link href={item.href}>
                                         <item.icon />
@@ -70,9 +69,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         <SidebarMenuItem className="px-2">
                              <SidebarMenuButton
                                 asChild
-                                variant="destructive"
+                                variant="default"
                                 isActive={pathname === '/settings'}
-                                className="h-full justify-start font-bold"
+                                className="h-full justify-start font-bold data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground"
                             >
                                 <Link href="/settings">
                                     <Settings />
