@@ -301,9 +301,9 @@ export default function AccountingPage() {
                       <TableCell className="text-right hidden lg:table-cell">${revenue.toFixed(2)}</TableCell>
                       <TableCell onClick={(e) => e.stopPropagation()}>
                          <Button asChild variant="outline" size="icon" className="h-8 w-8">
-                              <Link href={`/invoice/${job.id}`}>
+                              <Link href={`/jobs/${job.id}`}>
                                 <FileText className="h-4 w-4" />
-                                <span className="sr-only">View Invoice</span>
+                                <span className="sr-only">View Job Details</span>
                               </Link>
                             </Button>
                       </TableCell>
