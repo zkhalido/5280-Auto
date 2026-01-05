@@ -20,10 +20,10 @@ export default function InvoicePage() {
     const jobRef = useMemoFirebase(() => db ? getJobDoc(db, id) : null, [db, id]);
     const { data: job, isLoading: jobLoading, error } = useDoc<Job>(jobRef);
 
-    const customerRef = useMemoFirebase(() => (db && job) ? getCustomerDoc(db, job.customerId) : null, [db, job]);
+    const customerRef = useMemoFirebase(() => (db && job?.customerId) ? getCustomerDoc(db, job.customerId) : null, [db, job?.customerId]);
     const { data: customer, isLoading: customerLoading } = useDoc<Customer>(customerRef);
     
-    const vehicleRef = useMemoFirebase(() => (db && job) ? getVehicleDoc(db, job.vehicleId) : null, [db, job]);
+    const vehicleRef = useMemoFirebase(() => (db && job?.vehicleId) ? getVehicleDoc(db, job.vehicleId) : null, [db, job?.vehicleId]);
     const { data: vehicle, isLoading: vehicleLoading } = useDoc<Vehicle>(vehicleRef);
 
     const isLoading = jobLoading || customerLoading || vehicleLoading;
