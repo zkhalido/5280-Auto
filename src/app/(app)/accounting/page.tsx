@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -28,6 +28,9 @@ import Link from "next/link";
 
 type SortableJobKeys = keyof Job | 'customerName' | 'totalCost' | 'revenue';
 
+const TAX_RATE_KEY = '5280-tax-rate';
+const DEFAULT_TAX_RATE = 8.81;
+
 export default function AccountingPage() {
   const db = useFirestore();
   const jobsCollection = useMemoFirebase(() => db ? getJobsCollection(db) : null, [db]);
@@ -39,10 +42,27 @@ export default function AccountingPage() {
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [newNote, setNewNote] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: SortableJobKeys; direction: 'ascending' | 'descending' } | null>({ key: 'createdAt', direction: 'descending' });
+  const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
+
+  useEffect(() => {
+    const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
+    setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
+  }, []);
 
   const getCustomerName = (customerId: string) => {
     return customers?.find(c => c.id === customerId)?.name || 'N/A';
   };
+
+  const calculateGrandTotal = (job: Job) => {
+      const partsSubtotal = job.parts.reduce((total, part) => total + (part.quantity * part.unitCost), 0);
+      const laborSubtotal = job.labor.reduce((total, item) => total + (item.hours * item.rate), 0);
+      const taxAmount = job.taxable ? partsSubtotal * (taxRate / 100) : 0;
+      return partsSubtotal + laborSubtotal + taxAmount;
+  }
+  
+  const calculateLaborTotal = (job: Job) => {
+      return job.labor.reduce((total, item) => total + (item.hours * item.rate), 0);
+  }
 
   const sortedJobs = useMemo(() => {
     let sortableItems = [...(jobs || [])];
@@ -55,11 +75,11 @@ export default function AccountingPage() {
           aValue = getCustomerName(a.customerId);
           bValue = getCustomerName(b.customerId);
         } else if (sortConfig.key === 'totalCost') {
-            aValue = (a.partsCost || 0) + (a.laborCost || 0);
-            bValue = (b.partsCost || 0) + (b.laborCost || 0);
+            aValue = calculateGrandTotal(a);
+            bValue = calculateGrandTotal(b);
         } else if (sortConfig.key === 'revenue') {
-            aValue = a.laborCost;
-            bValue = b.laborCost;
+            aValue = calculateLaborTotal(a);
+            bValue = calculateLaborTotal(b);
         } else {
           aValue = a[sortConfig.key as keyof Job];
           bValue = b[sortConfig.key as keyof Job];
@@ -75,7 +95,7 @@ export default function AccountingPage() {
       });
     }
     return sortableItems;
-  }, [jobs, customers, sortConfig]);
+  }, [jobs, customers, sortConfig, taxRate]);
 
   const requestSort = (key: SortableJobKeys) => {
     let direction: 'ascending' | 'descending' = 'ascending';
@@ -88,7 +108,13 @@ export default function AccountingPage() {
 
   const jobsToShow = sortedJobs.filter(job => job.status !== 'Cancelled');
   const completedJobs = jobs?.filter(job => job.status === 'Completed') || [];
-  const totalRevenue = completedJobs.reduce((acc, job) => acc + (job.laborCost || 0), 0);
+  
+  const totalRevenue = useMemo(() => {
+    return completedJobs.reduce((acc, job) => {
+        const laborTotal = calculateLaborTotal(job);
+        return acc + laborTotal;
+    }, 0);
+  }, [completedJobs]);
 
 
   const getStatusVariant = (
@@ -198,18 +224,6 @@ export default function AccountingPage() {
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
-                <TableHead className="text-right hidden sm:table-cell">
-                  <Button variant="ghost" onClick={() => requestSort('partsCost')}>
-                    Parts Cost
-                    <ArrowUpDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </TableHead>
-                <TableHead className="text-right hidden sm:table-cell">
-                  <Button variant="ghost" onClick={() => requestSort('laborCost')}>
-                    Labor Cost
-                    <ArrowUpDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </TableHead>
                 <TableHead className="text-right">
                   <Button variant="ghost" onClick={() => requestSort('totalCost')}>
                     Total
@@ -218,7 +232,7 @@ export default function AccountingPage() {
                 </TableHead>
                 <TableHead className="text-right hidden lg:table-cell">
                   <Button variant="ghost" onClick={() => requestSort('revenue')}>
-                    Revenue
+                    Revenue (Labor)
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
@@ -226,11 +240,11 @@ export default function AccountingPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading && <TableRow><TableCell colSpan={11} className="text-center">Loading...</TableCell></TableRow>}
+              {isLoading && <TableRow><TableCell colSpan={9} className="text-center">Loading...</TableCell></TableRow>}
               {!isLoading && jobsToShow.map((job) => {
                 const isOpen = openRow === job.id;
-                const totalCost = (job.partsCost || 0) + (job.laborCost || 0);
-                const revenue = job.laborCost || 0;
+                const totalCost = calculateGrandTotal(job);
+                const revenue = calculateLaborTotal(job);
                 return (
                   <React.Fragment key={job.id}>
                     <TableRow className="cursor-pointer" onClick={() => setOpenRow(isOpen ? null : job.id)}>
@@ -249,8 +263,6 @@ export default function AccountingPage() {
                       <TableCell>
                         <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
                       </TableCell>
-                      <TableCell className="text-right hidden sm:table-cell">${(job.partsCost || 0).toFixed(2)}</TableCell>
-                      <TableCell className="text-right hidden sm:table-cell">${(job.laborCost || 0).toFixed(2)}</TableCell>
                       <TableCell className="text-right">${totalCost.toFixed(2)}</TableCell>
                       <TableCell className="text-right hidden lg:table-cell">${revenue.toFixed(2)}</TableCell>
                       <TableCell>
@@ -264,7 +276,7 @@ export default function AccountingPage() {
                     </TableRow>
                     {isOpen && (
                       <TableRow>
-                        <TableCell colSpan={11}>
+                        <TableCell colSpan={9}>
                             <div className="p-4 bg-muted/50">
                                 <div className="flex justify-between items-center mb-2">
                                   <h4 className="font-semibold">Job Notes</h4>

@@ -1,3 +1,4 @@
+'use client';
 
 export type PartLineItem = {
   id: string;
@@ -49,8 +50,6 @@ export type Job = {
   status: 'In Progress' | 'Completed' | 'Cancelled' | 'Waiting for Parts' | 'Pending Payment';
   parts: PartLineItem[];
   labor: LaborLineItem[];
-  partsCost: number;
-  laborCost: number;
   createdAt: string;
   notes: JobNote[];
   invoiceId: string;

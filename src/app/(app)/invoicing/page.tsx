@@ -34,6 +34,9 @@ const statusOrder: Record<Job['status'], number> = {
   'Cancelled': 5,
 };
 
+const TAX_RATE_KEY = '5280-tax-rate';
+const DEFAULT_TAX_RATE = 8.81;
+
 export default function InvoicingPage() {
   const db = useFirestore();
   const jobsCollection = useMemoFirebase(() => db ? getJobsCollection(db) : null, [db]);
@@ -47,6 +50,12 @@ export default function InvoicingPage() {
   const [sortConfig, setSortConfig] = useState<{ key: SortableKeys; direction: 'ascending' | 'descending' } | null>(null);
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
+
+   useEffect(() => {
+    const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
+    setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
+  }, []);
 
   const getJobDetails = (jobId: string) => {
     const job = jobs?.find(j => j.id === jobId);
@@ -58,6 +67,13 @@ export default function InvoicingPage() {
       vehicleName: vehicle ? `${vehicle.make} ${vehicle.model}` : 'N/A',
     };
   };
+
+  const calculateGrandTotal = (job: Job) => {
+      const partsSubtotal = job.parts.reduce((total, part) => total + (part.quantity * part.unitCost), 0);
+      const laborSubtotal = job.labor.reduce((total, item) => total + (item.hours * item.rate), 0);
+      const taxAmount = job.taxable ? partsSubtotal * (taxRate / 100) : 0;
+      return partsSubtotal + laborSubtotal + taxAmount;
+  }
 
   const sortedJobs = useMemo(() => {
     let sortableItems = [...(jobs || [])];
@@ -82,10 +98,8 @@ export default function InvoicingPage() {
           aValue = getJobDetails(a.id).vehicleName;
           bValue = getJobDetails(b.id).vehicleName;
       } else if (sortConfig.key === 'totalCost') {
-        const aTotal = (a.partsCost || 0) + (a.laborCost || 0);
-        const bTotal = (b.partsCost || 0) + (b.laborCost || 0);
-        aValue = aTotal;
-        bValue = bTotal;
+        aValue = calculateGrandTotal(a);
+        bValue = calculateGrandTotal(b);
       } else {
         aValue = a[sortConfig.key as keyof Job];
         bValue = b[sortConfig.key as keyof Job];
@@ -101,7 +115,7 @@ export default function InvoicingPage() {
     });
     
     return sortableItems;
-  }, [jobs, customers, vehicles, sortConfig]);
+  }, [jobs, customers, vehicles, sortConfig, taxRate]);
 
   const requestSort = (key: SortableKeys) => {
     let direction: 'ascending' | 'descending' = 'ascending';
@@ -193,7 +207,7 @@ export default function InvoicingPage() {
                   </TableHead>
                    <TableHead className="text-right">
                     <Button variant="ghost" onClick={() => requestSort('totalCost')}>
-                      Total Price
+                      Total
                       <ArrowUpDown className="ml-2 h-4 w-4" />
                     </Button>
                   </TableHead>
@@ -204,9 +218,7 @@ export default function InvoicingPage() {
                 {isLoading && <TableRow><TableCell colSpan={7} className="text-center">Loading invoices...</TableCell></TableRow>}
                 {!isLoading && sortedJobs.map(job => {
                   const { customerName, vehicleName } = getJobDetails(job.id);
-                  const totalCost = (job.partsCost || 0) + (job.laborCost || 0);
-                  const taxAmount = (job.taxable && job.partsCost) ? job.partsCost * 0.0881 : 0; // Assuming 8.81% tax rate for now
-                  const grandTotal = totalCost + taxAmount;
+                  const grandTotal = calculateGrandTotal(job);
                   return (
                     <TableRow key={job.id}>
                       <TableCell className="font-medium">{customerName}</TableCell>

@@ -38,8 +38,6 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
   const [selectedCustomer, setSelectedCustomer] = useState<string>('');
   const [selectedVehicle, setSelectedVehicle] = useState<string>('');
   const [description, setDescription] = useState('');
-  const [partsCost, setPartsCost] = useState('');
-  const [laborCost, setLaborCost] = useState('');
   const [status, setStatus] = useState<Job['status']>('In Progress');
   const [customerVehicles, setCustomerVehicles] = useState<Vehicle[]>([]);
 
@@ -48,8 +46,6 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
       setSelectedCustomer(job.customerId);
       setSelectedVehicle(job.vehicleId);
       setDescription(job.description);
-      setPartsCost((job.partsCost || 0).toString());
-      setLaborCost((job.laborCost || 0).toString());
       setStatus(job.status);
     }
   }, [job]);
@@ -85,8 +81,6 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
         customerId: selectedCustomer,
         vehicleId: selectedVehicle,
         description,
-        partsCost: parseFloat(partsCost) || 0,
-        laborCost: parseFloat(laborCost) || 0,
         status,
         notes,
     };
@@ -146,32 +140,6 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
                 onChange={(e) => setDescription(e.target.value)}
                 className="col-span-3"
                 placeholder="e.g. Oil change and tire rotation"
-              />
-            </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="partsCost" className="text-right">
-                Parts Cost
-              </Label>
-              <Input
-                id="partsCost"
-                type="number"
-                value={partsCost}
-                onChange={(e) => setPartsCost(e.target.value)}
-                className="col-span-3"
-                placeholder="0.00"
-              />
-            </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="laborCost" className="text-right">
-                Labor Cost
-              </Label>
-              <Input
-                id="laborCost"
-                type="number"
-                value={laborCost}
-                onChange={(e) => setLaborCost(e.target.value)}
-                className="col-span-3"
-                placeholder="0.00"
               />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">

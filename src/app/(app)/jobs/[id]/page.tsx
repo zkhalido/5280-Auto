@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import NoteSummary from "./_components/note-summary";
 import type { Job, Customer, Vehicle, JobNote } from "@/lib/types";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 
 type JobDetailPageProps = {
@@ -25,9 +25,18 @@ type JobDetailPageProps = {
   };
 };
 
+const TAX_RATE_KEY = '5280-tax-rate';
+const DEFAULT_TAX_RATE = 8.81;
+
 export default function JobDetailPage({ params }: JobDetailPageProps) {
   const db = useFirestore();
   const [newNote, setNewNote] = useState('');
+  const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
+
+  useEffect(() => {
+    const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
+    setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
+  }, []);
 
   const jobRef = useMemoFirebase(() => db ? getJobDoc(db, params.id) : null, [db, params.id]);
   const { data: job, isLoading: jobLoading, error } = useDoc<Job>(jobRef);
@@ -78,7 +87,11 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
     }
   };
 
-  const totalCost = (job.partsCost || 0) + (job.laborCost || 0);
+  const partsSubtotal = job.parts.reduce((total, part) => total + (part.quantity * part.unitCost), 0);
+  const laborSubtotal = job.labor.reduce((total, item) => total + (item.hours * item.rate), 0);
+  const taxAmount = job.taxable ? partsSubtotal * (taxRate / 100) : 0;
+  const totalCost = partsSubtotal + laborSubtotal + taxAmount;
+
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -115,15 +128,15 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
                  <Separator />
                  <div className="grid grid-cols-3 gap-4">
                   <div className="grid gap-3">
-                    <div className="font-semibold">Parts Cost</div>
-                    <p className="text-sm text-muted-foreground">${(job.partsCost || 0).toFixed(2)}</p>
+                    <div className="font-semibold">Parts</div>
+                    <p className="text-sm text-muted-foreground">${partsSubtotal.toFixed(2)}</p>
                   </div>
                   <div className="grid gap-3">
-                    <div className="font-semibold">Labor Cost</div>
-                    <p className="text-sm text-muted-foreground">${(job.laborCost || 0).toFixed(2)}</p>
+                    <div className="font-semibold">Labor</div>
+                    <p className="text-sm text-muted-foreground">${laborSubtotal.toFixed(2)}</p>
                   </div>
                   <div className="grid gap-3">
-                    <div className="font-semibold">Total Cost</div>
+                    <div className="font-semibold">Total</div>
                     <p className="text-sm font-bold">${totalCost.toFixed(2)}</p>
                   </div>
                 </div>

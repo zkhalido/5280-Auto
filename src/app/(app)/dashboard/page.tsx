@@ -28,6 +28,9 @@ import { Input } from '@/components/ui/input';
 
 type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
 
+const TAX_RATE_KEY = '5280-tax-rate';
+const DEFAULT_TAX_RATE = 8.81;
+
 export default function Dashboard() {
   const db = useFirestore();
   const jobsCollection = useMemoFirebase(() => db ? getJobsCollection(db) : null, [db]);
@@ -45,6 +48,7 @@ export default function Dashboard() {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [sortConfig, setSortConfig] = useState<{ key: SortableJobKeys; direction: 'ascending' | 'descending' } | null>({ key: 'createdAt', direction: 'descending' });
   const [newActionText, setNewActionText] = useState('');
+  const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
 
   useEffect(() => {
     if (initialUrgentActions) {
@@ -52,6 +56,11 @@ export default function Dashboard() {
       setUrgentActions(sortedActions);
     }
   }, [initialUrgentActions]);
+
+  useEffect(() => {
+    const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
+    setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
+  }, []);
 
   const handleAddAction = () => {
     if (newActionText.trim() !== '' && db) {
@@ -107,6 +116,13 @@ export default function Dashboard() {
     };
   };
 
+  const calculateGrandTotal = (job: Job) => {
+      const partsSubtotal = job.parts.reduce((total, part) => total + (part.quantity * part.unitCost), 0);
+      const laborSubtotal = job.labor.reduce((total, item) => total + (item.hours * item.rate), 0);
+      const taxAmount = job.taxable ? partsSubtotal * (taxRate / 100) : 0;
+      return partsSubtotal + laborSubtotal + taxAmount;
+  }
+
   const sortedJobs = useMemo(() => {
     let sortableItems = [...(jobs || [])];
     if (sortConfig !== null) {
@@ -121,8 +137,8 @@ export default function Dashboard() {
           aValue = getJobDetails(a.id).vehicleName;
           bValue = getJobDetails(b.id).vehicleName;
         } else if (sortConfig.key === 'totalCost') {
-          aValue = (a.partsCost || 0) + (a.laborCost || 0);
-          bValue = (b.partsCost || 0) + (b.laborCost || 0);
+          aValue = calculateGrandTotal(a);
+          bValue = calculateGrandTotal(b);
         }
          else {
           aValue = a[sortConfig.key as keyof Job];
@@ -139,7 +155,7 @@ export default function Dashboard() {
       });
     }
     return sortableItems;
-  }, [jobs, customers, vehicles, sortConfig]);
+  }, [jobs, customers, vehicles, sortConfig, taxRate]);
 
   const requestSort = (key: SortableJobKeys) => {
     let direction: 'ascending' | 'descending' = 'ascending';
@@ -150,9 +166,12 @@ export default function Dashboard() {
   };
 
   const jobsInProgress = jobs?.filter(j => j.status === 'In Progress').length || 0;
-  const totalRevenue = jobs
-    ?.filter(j => j.status === 'Completed')
-    .reduce((acc, job) => acc + (job.laborCost || 0), 0) || 0;
+  
+  const totalRevenue = useMemo(() => {
+    return jobs
+      ?.filter(j => j.status === 'Completed')
+      .reduce((acc, job) => acc + calculateGrandTotal(job), 0) || 0;
+  }, [jobs, taxRate]);
 
   const getStatusVariant = (
     status: Job['status']
@@ -337,7 +356,7 @@ export default function Dashboard() {
                   {isLoading && <TableRow><TableCell colSpan={7} className="text-center">Loading...</TableCell></TableRow>}
                   {!isLoading && sortedJobs.map(job => {
                     const { customerName, vehicleName } = getJobDetails(job.id);
-                    const totalCost = (job.partsCost || 0) + (job.laborCost || 0);
+                    const totalCost = calculateGrandTotal(job);
                     return (
                        <TableRow key={job.id}>
                           <TableCell>

@@ -130,16 +130,11 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
         hours: parseNumericValue(l.hours),
         rate: parseNumericValue(l.rate)
     }));
-
-    const partsSubtotal = finalParts.reduce((total, part) => total + (part.quantity * part.unitCost), 0);
-    const laborSubtotal = finalLabor.reduce((total, item) => total + (item.hours * item.rate), 0);
     
     const updatedJob: Job = {
       ...job,
       parts: finalParts,
       labor: finalLabor,
-      partsCost: partsSubtotal,
-      laborCost: laborSubtotal,
       taxable: isTaxable,
     };
     onJobUpdated(updatedJob);
