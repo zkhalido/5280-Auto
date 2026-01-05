@@ -1,5 +1,5 @@
 'use client';
-import { notFound } from "next/navigation";
+import { notFound, useParams } from "next/navigation";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { getJobDoc, getCustomerDoc, getVehicleDoc } from "@/lib/data";
 import { useMemo } from "react";
@@ -12,13 +12,10 @@ import { Printer } from "lucide-react";
 import Link from "next/link";
 import './invoice.css';
 
-type InvoicePageProps = {
-    params: { id: string };
-};
-
-export default function InvoicePage({ params }: InvoicePageProps) {
+export default function InvoicePage() {
     const db = useFirestore();
-    const id = params.id;
+    const params = useParams();
+    const id = params.id as string;
 
     const jobRef = useMemoFirebase(() => db ? getJobDoc(db, id) : null, [db, id]);
     const { data: job, isLoading: jobLoading, error } = useDoc<Job>(jobRef);
