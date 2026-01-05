@@ -23,6 +23,7 @@ import type { Customer, Vehicle, Job, JobNote } from '@/lib/types';
 import { Textarea } from '@/components/ui/textarea';
 import { useFirestore } from '@/firebase';
 import { getVehiclesByCustomer } from '@/lib/data';
+import { DatePicker } from '@/components/ui/date-picker';
 
 type EditJobFormProps = {
   isOpen: boolean;
@@ -39,6 +40,7 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
   const [selectedVehicle, setSelectedVehicle] = useState<string>('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<Job['status']>('In Progress');
+  const [createdAt, setCreatedAt] = useState<Date | undefined>();
   const [customerVehicles, setCustomerVehicles] = useState<Vehicle[]>([]);
 
   useEffect(() => {
@@ -47,6 +49,7 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
       setSelectedVehicle(job.vehicleId);
       setDescription(job.description);
       setStatus(job.status);
+      setCreatedAt(new Date(job.createdAt));
     }
   }, [job]);
 
@@ -62,7 +65,7 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCustomer || !selectedVehicle || !description || !job) return;
+    if (!selectedCustomer || !selectedVehicle || !description || !job || !createdAt) return;
     
     let notes = job.notes;
     // If status has changed, add a new note
@@ -82,6 +85,7 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
         vehicleId: selectedVehicle,
         description,
         status,
+        createdAt: createdAt.toISOString(),
         notes,
     };
     
@@ -95,7 +99,7 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
         <DialogHeader>
           <DialogTitle>Edit Job</DialogTitle>
           <DialogDescription>
-            Update the details for job {job.id}.
+            Update the details for job #{job.id.substring(0,7)}.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
@@ -130,8 +134,8 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="description" className="text-right">
+            <div className="grid grid-cols-4 items-start gap-4">
+              <Label htmlFor="description" className="text-right pt-2">
                 Description
               </Label>
               <Textarea
@@ -158,6 +162,12 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
                   <SelectItem value="Cancelled">Cancelled</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+             <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="date" className="text-right">
+                Date
+              </Label>
+              <DatePicker date={createdAt} setDate={setCreatedAt} className="col-span-3" />
             </div>
           </div>
           <DialogFooter>

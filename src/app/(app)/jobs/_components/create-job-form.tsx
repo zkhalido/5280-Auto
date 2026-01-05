@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -24,6 +23,7 @@ import type { Customer, Vehicle, Job } from '@/lib/types';
 import { Textarea } from '@/components/ui/textarea';
 import { useFirestore } from '@/firebase';
 import { getVehiclesByCustomer } from '@/lib/data';
+import { DatePicker } from '@/components/ui/date-picker';
 
 type CreateJobFormProps = {
   isOpen: boolean;
@@ -38,6 +38,7 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
   const [selectedCustomer, setSelectedCustomer] = useState<string>('');
   const [selectedVehicle, setSelectedVehicle] = useState<string>('');
   const [description, setDescription] = useState('');
+  const [createdAt, setCreatedAt] = useState<Date | undefined>(new Date());
   const [customerVehicles, setCustomerVehicles] = useState<Vehicle[]>([]);
 
   useEffect(() => {
@@ -47,10 +48,17 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
       setCustomerVehicles([]);
     }
   }, [selectedCustomer, db]);
+  
+  // Reset date when dialog opens
+  useEffect(() => {
+    if (isOpen) {
+        setCreatedAt(new Date());
+    }
+  }, [isOpen]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCustomer || !selectedVehicle || !description) return;
+    if (!selectedCustomer || !selectedVehicle || !description || !createdAt) return;
     
     const newJob: Omit<Job, 'id'> = {
         customerId: selectedCustomer,
@@ -59,7 +67,7 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
         status: 'In Progress',
         assignedTechnician: 'Unassigned',
         technicianAvatarUrl: '',
-        createdAt: new Date().toISOString(),
+        createdAt: createdAt.toISOString(),
         notes: [],
         parts: [],
         labor: [],
@@ -73,6 +81,7 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
     setSelectedCustomer('');
     setSelectedVehicle('');
     setDescription('');
+    setCreatedAt(new Date());
   };
 
   return (
@@ -116,8 +125,8 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="description" className="text-right">
+            <div className="grid grid-cols-4 items-start gap-4">
+              <Label htmlFor="description" className="text-right pt-2">
                 Description
               </Label>
               <Textarea
@@ -127,6 +136,12 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
                 className="col-span-3"
                 placeholder="e.g. Oil change and tire rotation"
               />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="date" className="text-right">
+                Date
+              </Label>
+              <DatePicker date={createdAt} setDate={setCreatedAt} className="col-span-3" />
             </div>
           </div>
           <DialogFooter>
