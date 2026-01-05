@@ -18,7 +18,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getJobsCollection, getCustomersCollection, getVehiclesCollection, updateJob, deleteJob, addJob, addNoteToJob } from '@/lib/data';
-import { PlusCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown, Sparkles, Shapes, Receipt } from 'lucide-react';
+import { PlusCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown, Sparkles, Shapes } from 'lucide-react';
 import Link from 'next/link';
 import type { Job, Customer, Vehicle, JobNote } from '@/lib/types';
 import { CreateJobForm } from './_components/create-job-form';
@@ -232,7 +232,7 @@ export default function JobsPage() {
                       <ArrowUpDown className="ml-2 h-4 w-4" />
                     </Button>
                   </TableHead>
-                  <TableHead className="w-[140px] text-right">
+                  <TableHead className="w-[100px] text-right">
                     Actions
                   </TableHead>
                 </TableRow>
@@ -277,12 +277,6 @@ export default function JobsPage() {
                           ${totalCost.toFixed(2)}
                         </TableCell>
                         <TableCell className="flex justify-end space-x-1">
-                           <Button asChild variant="outline" size="icon" className="h-8 w-8" onClick={(e) => e.stopPropagation()}>
-                              <Link href={`/invoice/${job.id}`}>
-                                <Receipt className="h-4 w-4" />
-                                <span className="sr-only">View Invoice</span>
-                              </Link>
-                            </Button>
                           <Button
                             variant="ghost"
                             size="icon"
