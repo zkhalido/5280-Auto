@@ -232,7 +232,7 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-8">
+        <div className="grid grid-cols-1 gap-4 lg:gap-8">
           <Card>
             <CardHeader>
               <CardTitle>Urgent Actions</CardTitle>
