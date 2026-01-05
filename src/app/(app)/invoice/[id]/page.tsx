@@ -2,7 +2,7 @@
 import { notFound, useParams } from "next/navigation";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { getJobDoc, getCustomerDoc, getVehicleDoc } from "@/lib/data";
-import { useMemo } from "react";
+import { useMemo, useEffect, useState } from "react";
 import type { Job, Customer, Vehicle, PartLineItem, LaborLineItem } from "@/lib/types";
 import { AppLogo } from "@/components/app-logo";
 import { Button } from "@/components/ui/button";
@@ -12,10 +12,20 @@ import { Printer } from "lucide-react";
 import Link from "next/link";
 import './invoice.css';
 
+
+const TAX_RATE_KEY = '5280-tax-rate';
+const DEFAULT_TAX_RATE = 8.81;
+
 export default function InvoicePage() {
     const db = useFirestore();
     const params = useParams();
     const id = params.id as string;
+    const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
+
+    useEffect(() => {
+        const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
+        setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
+    }, []);
 
     const jobRef = useMemoFirebase(() => db ? getJobDoc(db, id) : null, [db, id]);
     const { data: job, isLoading: jobLoading, error } = useDoc<Job>(jobRef);
@@ -30,15 +40,16 @@ export default function InvoicePage() {
 
     const partsSubtotal = useMemo(() => {
       if (!job || !job.parts) return 0;
-      return job.parts.reduce((total, part) => total + (part.quantity * part.unitCost), 0);
+      return (job.parts || []).reduce((total, part) => total + (part.quantity * part.unitCost), 0);
     }, [job]);
 
     const laborSubtotal = useMemo(() => {
       if (!job || !job.labor) return 0;
-      return job.labor.reduce((total, item) => total + (item.hours * item.rate), 0);
+      return (job.labor || []).reduce((total, item) => total + (item.hours * item.rate), 0);
     }, [job]);
     
-    const totalCost = partsSubtotal + laborSubtotal;
+    const taxAmount = (job && job.taxable) ? partsSubtotal * (taxRate / 100) : 0;
+    const totalCost = partsSubtotal + laborSubtotal + taxAmount;
 
     if (error) notFound();
     if (isLoading) return <div className="p-8">Loading...</div>;
@@ -157,6 +168,12 @@ export default function InvoicePage() {
                                             <TableCell>Labor Subtotal</TableCell>
                                             <TableCell className="text-right">${laborSubtotal.toFixed(2)}</TableCell>
                                         </TableRow>
+                                        {job.taxable && (
+                                            <TableRow>
+                                                <TableCell>Tax ({taxRate.toFixed(2)}%)</TableCell>
+                                                <TableCell className="text-right">${taxAmount.toFixed(2)}</TableCell>
+                                            </TableRow>
+                                        )}
                                         <TableRow className="text-lg font-bold">
                                             <TableCell>Total</TableCell>
                                             <TableCell className="text-right">${totalCost.toFixed(2)}</TableCell>

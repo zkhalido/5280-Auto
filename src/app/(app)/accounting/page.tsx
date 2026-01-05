@@ -54,14 +54,14 @@ export default function AccountingPage() {
   };
 
   const calculateGrandTotal = (job: Job) => {
-      const partsSubtotal = job.parts.reduce((total, part) => total + (part.quantity * part.unitCost), 0);
-      const laborSubtotal = job.labor.reduce((total, item) => total + (item.hours * item.rate), 0);
+      const partsSubtotal = (job.parts || []).reduce((total, part) => total + (part.quantity * part.unitCost), 0);
+      const laborSubtotal = (job.labor || []).reduce((total, item) => total + (item.hours * item.rate), 0);
       const taxAmount = job.taxable ? partsSubtotal * (taxRate / 100) : 0;
       return partsSubtotal + laborSubtotal + taxAmount;
   }
   
   const calculateLaborTotal = (job: Job) => {
-      return job.labor.reduce((total, item) => total + (item.hours * item.rate), 0);
+      return (job.labor || []).reduce((total, item) => total + (item.hours * item.rate), 0);
   }
 
   const sortedJobs = useMemo(() => {
