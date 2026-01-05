@@ -18,6 +18,8 @@ const TAX_RATE_KEY = '5280-tax-rate';
 const DEFAULT_TAX_RATE = 8;
 const SHOP_ADDRESS_KEY = '5280-shop-address';
 const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
+const SHOP_PHONE_KEY = '5280-shop-phone';
+const DEFAULT_SHOP_PHONE = '(720) 235-9449';
 
 export default function InvoicePage() {
     const db = useFirestore();
@@ -25,6 +27,7 @@ export default function InvoicePage() {
     const id = params.id as string;
     const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
     const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
+    const [shopPhone, setShopPhone] = useState(DEFAULT_SHOP_PHONE);
 
     useEffect(() => {
         const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
@@ -32,6 +35,9 @@ export default function InvoicePage() {
         
         const savedAddress = localStorage.getItem(SHOP_ADDRESS_KEY);
         setShopAddress(savedAddress || DEFAULT_SHOP_ADDRESS);
+
+        const savedPhone = localStorage.getItem(SHOP_PHONE_KEY);
+        setShopPhone(savedPhone || DEFAULT_SHOP_PHONE);
     }, []);
 
     const jobRef = useMemoFirebase(() => db ? getJobDoc(db, id) : null, [db, id]);
@@ -194,7 +200,7 @@ export default function InvoicePage() {
                     
                     <footer className="mt-12 text-center text-muted-foreground text-sm">
                         <p>Thank you for your business!</p>
-                        <p>5280 Auto | (720) 235-9449 | 5280AutoLLC@Gmail.com</p>
+                        <p>5280 Auto | {shopPhone} | 5280AutoLLC@Gmail.com</p>
                     </footer>
                 </div>
             </main>

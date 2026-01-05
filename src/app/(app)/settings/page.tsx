@@ -20,25 +20,30 @@ import { Textarea } from '@/components/ui/textarea';
 const LABOR_RATE_KEY = '5280-labor-rate';
 const TAX_RATE_KEY = '5280-tax-rate';
 const SHOP_ADDRESS_KEY = '5280-shop-address';
+const SHOP_PHONE_KEY = '5280-shop-phone';
 
 const DEFAULT_LABOR_RATE = 150;
 const DEFAULT_TAX_RATE = 8;
 const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
+const DEFAULT_SHOP_PHONE = '(720) 235-9449';
 
 export default function SettingsPage() {
   const [laborRate, setLaborRate] = useState<number | string>('');
   const [taxRate, setTaxRate] = useState<number | string>('');
   const [shopAddress, setShopAddress] = useState('');
+  const [shopPhone, setShopPhone] = useState('');
   const { toast } = useToast();
 
   useEffect(() => {
     const savedLaborRate = localStorage.getItem(LABOR_RATE_KEY);
     const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
     const savedAddress = localStorage.getItem(SHOP_ADDRESS_KEY);
+    const savedPhone = localStorage.getItem(SHOP_PHONE_KEY);
 
     setLaborRate(savedLaborRate ? parseFloat(savedLaborRate) : DEFAULT_LABOR_RATE);
     setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
     setShopAddress(savedAddress || DEFAULT_SHOP_ADDRESS);
+    setShopPhone(savedPhone || DEFAULT_SHOP_PHONE);
   }, []);
 
   const handleSave = () => {
@@ -65,6 +70,7 @@ export default function SettingsPage() {
     localStorage.setItem(LABOR_RATE_KEY, laborRateAsNumber.toString());
     localStorage.setItem(TAX_RATE_KEY, taxRateAsNumber.toString());
     localStorage.setItem(SHOP_ADDRESS_KEY, shopAddress);
+    localStorage.setItem(SHOP_PHONE_KEY, shopPhone);
     
     setLaborRate(laborRateAsNumber);
     setTaxRate(taxRateAsNumber);
@@ -82,7 +88,7 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle>Business Settings</CardTitle>
           <CardDescription>
-            Manage your shop's rates and preferences.
+            Manage your shop's rates, address, and contact information.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -100,6 +106,20 @@ export default function SettingsPage() {
 
           <Separator />
           
+          <div className="space-y-2 max-w-sm">
+            <Label htmlFor="shop-phone">Shop Phone Number</Label>
+            <Input
+              id="shop-phone"
+              type="text"
+              value={shopPhone}
+              onChange={(e) => setShopPhone(e.target.value)}
+              placeholder="e.g., (555) 123-4567"
+            />
+            <p className="text-xs text-muted-foreground">This phone number will appear on invoices and the landing page.</p>
+          </div>
+          
+          <Separator />
+
           <div className="space-y-2 max-w-sm">
             <Label htmlFor="labor-rate">Hourly Labor Rate ($)</Label>
             <Input

@@ -37,6 +37,9 @@ const services = [
 
 const SHOP_ADDRESS_KEY = '5280-shop-address';
 const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
+const SHOP_PHONE_KEY = '5280-shop-phone';
+const DEFAULT_SHOP_PHONE = '(720) 235-9449';
+
 
 export default function LandingPage() {
   const [addressCopied, setAddressCopied] = useState(false);
@@ -46,6 +49,7 @@ export default function LandingPage() {
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
   const [addressToCopy, setAddressToCopy] = useState(DEFAULT_SHOP_ADDRESS.replace('\n', ' '));
+  const [shopPhone, setShopPhone] = useState(DEFAULT_SHOP_PHONE);
 
 
   useEffect(() => {
@@ -63,6 +67,9 @@ export default function LandingPage() {
         setShopAddress(savedAddress);
         setAddressToCopy(savedAddress.replace('\n', ' '));
     }
+
+    const savedPhone = localStorage.getItem(SHOP_PHONE_KEY);
+    setShopPhone(savedPhone || DEFAULT_SHOP_PHONE);
 
 
     window.addEventListener('scroll', handleScroll);
@@ -202,7 +209,7 @@ export default function LandingPage() {
                             {addressCopied ? 'Copied to clipboard!' : shopAddress}
                           </p>
                       </div>
-                      <div onClick={() => handleCopy("(720) 235-9449", "phone")} className="cursor-pointer group">
+                      <div onClick={() => handleCopy(shopPhone, "phone")} className="cursor-pointer group">
                           <h3 className="text-2xl font-bold mb-4 flex items-center gap-3">
                             <Phone /> 
                             Phone
@@ -211,7 +218,7 @@ export default function LandingPage() {
                             </span>
                           </h3>
                           <p className="text-lg text-neutral-300 group-hover:text-primary transition-colors">
-                            {phoneCopied ? 'Copied to clipboard!' : "(720) 235-9449"}
+                            {phoneCopied ? 'Copied to clipboard!' : shopPhone}
                           </p>
                       </div>
                       <div onClick={() => handleCopy("5280AutoLLC@Gmail.com", "email")} className="cursor-pointer group">
