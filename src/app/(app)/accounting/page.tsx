@@ -156,8 +156,7 @@ export default function AccountingPage() {
   
   const totalRevenue = useMemo(() => {
     return completedJobs.reduce((acc, job) => {
-        const laborTotal = calculateLaborTotal(job);
-        return acc + laborTotal;
+        return acc + calculateGrandTotal(job);
     }, 0);
   }, [completedJobs, taxRate]);
 
