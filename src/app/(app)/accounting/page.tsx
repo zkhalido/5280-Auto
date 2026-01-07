@@ -22,7 +22,6 @@ import { Badge } from "@/components/ui/badge";
 import type { Job, JobNote, Customer } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import NoteSummary from "../jobs/[id]/_components/note-summary";
 import { Textarea } from "@/components/ui/textarea";
 import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import Link from "next/link";
@@ -314,7 +313,6 @@ export default function AccountingPage() {
                             <div className="p-4 bg-muted/50">
                                 <div className="flex justify-between items-center mb-2">
                                   <h4 className="font-semibold">Job Notes</h4>
-                                  <NoteSummary notes={job.notes} />
                                 </div>
                                 {job.notes.length > 0 ? (
                                   <div className="space-y-3 mb-4">

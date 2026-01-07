@@ -15,7 +15,6 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import NoteSummary from "./_components/note-summary";
 import type { Job, Customer, Vehicle, JobNote } from "@/lib/types";
 import { useState, useMemo, useEffect } from "react";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
@@ -148,7 +147,6 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
             <CardHeader>
               <CardTitle>Job Notes</CardTitle>
               <CardDescription>Updates and important information on the job.</CardDescription>
-              <NoteSummary notes={job.notes} />
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
