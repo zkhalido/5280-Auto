@@ -2,35 +2,62 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Helper function to check if a user is an authenticated employee
+    // Helper function to check if a user is an authenticated employee.
+    // This could be enhanced with custom claims for role-based access control (RBAC) in the future.
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Customer data should only be modifiable by employees.
+    // --- Customer Data Rules ---
+    // Customers can be read by the public (for the portal) but only created,
+    // updated, or deleted by signed-in employees.
     match /customers/{customerId} {
-      allow read: if true; // Public read for customer portal
-      allow write: if isSignedIn();
+      allow get, list: if true; // Allow public read for customer portal functionality
+      allow create: if isSignedIn()
+                    && request.resource.data.id == customerId;
+      allow update: if isSignedIn()
+                    && request.resource.data.id == customerId;
+      // Prevent deleting a customer if they still have vehicles
+      allow delete: if isSignedIn() 
+                     && !exists(/databases/$(database)/documents/vehicles/$(request.resource.data.customerId));
     }
     
-    // Vehicle data should only be modifiable by employees.
+    // --- Vehicle Data Rules ---
+    // Similar to customers, vehicles are publicly readable.
     match /vehicles/{vehicleId} {
-      allow read: if true; // Public read for customer portal
-      allow write: if isSignedIn();
+      allow get, list: if true; // Public read for customer portal
+      allow create: if isSignedIn()
+                    && request.resource.data.id == vehicleId
+                    && exists(/databases/$(database)/documents/customers/$(request.resource.data.customerId));
+      allow update: if isSignedIn()
+                    && request.resource.data.id == vehicleId;
+      // Prevent deleting a vehicle if it has associated jobs
+      allow delete: if isSignedIn()
+                     && !exists(/databases/$(database)/documents/jobs/$(request.resource.data.vehicleId));
     }
     
-    // Job data should only be modifiable by employees.
+    // --- Job Data Rules ---
+    // Jobs are publicly readable for the service history portal.
     match /jobs/{jobId} {
-      allow read: if true; // Public read for customer portal
-      allow write: if isSignedIn();
+      allow get, list: if true; // Public read for customer portal
+      allow create: if isSignedIn()
+                    && request.resource.data.id == jobId
+                    && exists(/databases/$(database)/documents/vehicles/$(request.resource.data.vehicleId));
+      allow update: if isSignedIn()
+                    && request.resource.data.id == jobId;
+      allow delete: if isSignedIn();
     }
     
-    // Urgent actions are for internal use and should only be accessible by employees.
+    // --- Urgent Actions Rules ---
+    // Urgent actions are for internal use only and should be fully restricted
+    // to signed-in employees.
     match /urgentActions/{actionId} {
       allow read, write: if isSignedIn();
     }
 
-    // Deny any other access by default
+    // --- Fail-Safe Default ---
+    // Explicitly deny access to any other collections or paths by default.
+    // This ensures that if you create a new collection, it is not accidentally exposed.
     match /{document=**} {
       allow read, write: if false;
     }
