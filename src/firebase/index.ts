@@ -29,10 +29,15 @@ export function initializeFirebase() {
     
     // Initialize App Check
     if (typeof window !== 'undefined') {
-       initializeAppCheck(firebaseApp, {
-        provider: new ReCaptchaEnterpriseProvider('6LcrwP0pAAAAAPW_a2hM_TjEa34jNblGspI1N-A3'),
-        isTokenAutoRefreshEnabled: true
-      });
+       const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
+       if (siteKey) {
+          initializeAppCheck(firebaseApp, {
+            provider: new ReCaptchaEnterpriseProvider(siteKey),
+            isTokenAutoRefreshEnabled: true
+          });
+       } else {
+          console.warn("reCAPTCHA site key is not defined. App Check will not be initialized.");
+       }
     }
 
     return getSdks(firebaseApp);
