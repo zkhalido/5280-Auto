@@ -22,10 +22,6 @@ const LookupPartNumberOutputSchema = z.object({
 });
 export type LookupPartNumberOutput = z.infer<typeof LookupPartNumberOutputSchema>;
 
-export async function lookupPartNumber(input: LookupPartNumberInput): Promise<LookupPartNumberOutput> {
-  return lookupPartNumberFlow(input);
-}
-
 const prompt = ai.definePrompt({
   name: 'lookupPartNumberPrompt',
   input: {schema: LookupPartNumberInputSchema},
@@ -40,13 +36,13 @@ Based on this, provide:
 2. Any relevant notes, such as if multiple options exist, or if it's a dealer-only part.`,
 });
 
-const lookupPartNumberFlow = ai.defineFlow(
+export const lookupPartNumber = ai.defineFlow(
   {
     name: 'lookupPartNumberFlow',
     inputSchema: LookupPartNumberInputSchema,
     outputSchema: LookupPartNumberOutputSchema,
   },
-  async input => {
+  async (input) => {
     const {output} = await prompt(input);
     return output!;
   }

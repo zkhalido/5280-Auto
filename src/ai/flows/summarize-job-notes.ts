@@ -20,10 +20,6 @@ const SummarizeJobNotesOutputSchema = z.object({
 });
 export type SummarizeJobNotesOutput = z.infer<typeof SummarizeJobNotesOutputSchema>;
 
-export async function summarizeJobNotes(input: SummarizeJobNotesInput): Promise<SummarizeJobNotesOutput> {
-  return summarizeJobNotesFlow(input);
-}
-
 const prompt = ai.definePrompt({
   name: 'summarizeJobNotesPrompt',
   input: {schema: SummarizeJobNotesInputSchema},
@@ -35,13 +31,13 @@ const prompt = ai.definePrompt({
   Job Notes: {{{jobNotes}}}`,
 });
 
-const summarizeJobNotesFlow = ai.defineFlow(
+export const summarizeJobNotes = ai.defineFlow(
   {
     name: 'summarizeJobNotesFlow',
     inputSchema: SummarizeJobNotesInputSchema,
     outputSchema: SummarizeJobNotesOutputSchema,
   },
-  async input => {
+  async (input) => {
     const {output} = await prompt(input);
     return output!;
   }

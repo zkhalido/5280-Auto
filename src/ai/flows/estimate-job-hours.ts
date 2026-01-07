@@ -23,10 +23,6 @@ const EstimateJobHoursOutputSchema = z.object({
 });
 export type EstimateJobHoursOutput = z.infer<typeof EstimateJobHoursOutputSchema>;
 
-export async function estimateJobHours(input: EstimateJobHoursInput): Promise<EstimateJobHoursOutput> {
-  return estimateJobHoursFlow(input);
-}
-
 const prompt = ai.definePrompt({
   name: 'estimateJobHoursPrompt',
   input: {schema: EstimateJobHoursInputSchema},
@@ -44,13 +40,13 @@ Based on this, provide:
 3. A list of warnings about potential issues (e.g., rusted bolts, special tools required). Each warning should be on a new line. If there are no specific warnings, state that.`,
 });
 
-const estimateJobHoursFlow = ai.defineFlow(
+export const estimateJobHours = ai.defineFlow(
   {
     name: 'estimateJobHoursFlow',
     inputSchema: EstimateJobHoursInputSchema,
     outputSchema: EstimateJobHoursOutputSchema,
   },
-  async input => {
+  async (input) => {
     const {output} = await prompt(input);
     return output!;
   }
