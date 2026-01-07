@@ -32,6 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { DataTablePagination } from "@/components/ui/data-table-pagination";
 
 type SortableJobKeys = keyof Job | 'customerName' | 'totalCost' | 'revenue';
 
@@ -50,6 +51,10 @@ export default function AccountingPage() {
   const [newNote, setNewNote] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: SortableJobKeys; direction: 'ascending' | 'descending' } | null>({ key: 'createdAt', direction: 'descending' });
   const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
+  
+  const [page, setPage] = useState(0);
+  const [perPage, setPerPage] = useState(25);
+
 
   useEffect(() => {
     const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
@@ -104,6 +109,15 @@ export default function AccountingPage() {
     return sortableItems;
   }, [jobs, customers, sortConfig, taxRate]);
 
+  const jobsToShow = useMemo(() => {
+      return sortedJobs.filter(job => job.status !== 'Cancelled');
+  }, [sortedJobs]);
+
+  const paginatedJobs = useMemo(() => {
+    const startIndex = page * perPage;
+    return jobsToShow.slice(startIndex, startIndex + perPage);
+  }, [jobsToShow, page, perPage]);
+
   const requestSort = (key: SortableJobKeys) => {
     let direction: 'ascending' | 'descending' = 'ascending';
     if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
@@ -113,7 +127,6 @@ export default function AccountingPage() {
   };
 
 
-  const jobsToShow = sortedJobs.filter(job => job.status !== 'Cancelled');
   const completedJobs = jobs?.filter(job => job.status === 'Completed') || [];
   
   const totalRevenue = useMemo(() => {
@@ -254,7 +267,7 @@ export default function AccountingPage() {
             </TableHeader>
             <TableBody>
               {isLoading && <TableRow><TableCell colSpan={9} className="text-center">Loading...</TableCell></TableRow>}
-              {!isLoading && jobsToShow.map((job) => {
+              {!isLoading && paginatedJobs.map((job) => {
                 const isOpen = openRow === job.id;
                 const totalCost = calculateGrandTotal(job);
                 const revenue = calculateLaborTotal(job);
@@ -345,6 +358,16 @@ export default function AccountingPage() {
               })}
             </TableBody>
           </Table>
+           <DataTablePagination
+              count={jobsToShow.length}
+              page={page}
+              perPage={perPage}
+              onPageChange={setPage}
+              onPerPageChange={(value) => {
+                setPerPage(value);
+                setPage(0);
+              }}
+            />
         </CardContent>
       </Card>
     </div>

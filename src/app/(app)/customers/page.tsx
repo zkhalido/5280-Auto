@@ -18,12 +18,13 @@ import {
 import { Button } from '@/components/ui/button';
 import { deleteCustomer, addCustomer, updateCustomer } from '@/lib/data';
 import { PlusCircle, Trash2, FilePenLine } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import type { Customer } from '@/lib/types';
 import { AddCustomerForm } from './_components/add-customer-form';
 import { EditCustomerForm } from './_components/edit-customer-form';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { getCustomersCollection } from '@/lib/data';
+import { DataTablePagination } from '@/components/ui/data-table-pagination';
 
 export default function CustomersPage() {
   const db = useFirestore();
@@ -33,6 +34,9 @@ export default function CustomersPage() {
   const [isAddModalOpen, setAddModalOpen] = useState(false);
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+
+  const [page, setPage] = useState(0);
+  const [perPage, setPerPage] = useState(25);
 
   const handleDeleteCustomer = (customerId: string) => {
     if (db) {
@@ -57,6 +61,15 @@ export default function CustomersPage() {
       updateCustomer(db, id, customerData);
     }
   };
+
+  const sortedCustomers = useMemo(() => {
+    return [...(customers || [])].sort((a, b) => a.name.localeCompare(b.name));
+  }, [customers]);
+
+  const paginatedCustomers = useMemo(() => {
+    const startIndex = page * perPage;
+    return sortedCustomers.slice(startIndex, startIndex + perPage);
+  }, [sortedCustomers, page, perPage]);
 
   return (
     <>
@@ -92,7 +105,7 @@ export default function CustomersPage() {
               </TableHeader>
               <TableBody>
                 {isLoading && <TableRow><TableCell colSpan={5} className="text-center">Loading...</TableCell></TableRow>}
-                {!isLoading && customers?.map(customer => (
+                {!isLoading && paginatedCustomers?.map(customer => (
                   <TableRow key={customer.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
@@ -132,6 +145,16 @@ export default function CustomersPage() {
                 ))}
               </TableBody>
             </Table>
+            <DataTablePagination
+              count={sortedCustomers.length}
+              page={page}
+              perPage={perPage}
+              onPageChange={setPage}
+              onPerPageChange={(value) => {
+                setPerPage(value);
+                setPage(0);
+              }}
+            />
           </CardContent>
         </Card>
       </div>

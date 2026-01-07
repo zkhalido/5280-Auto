@@ -28,6 +28,7 @@ import { AddVehicleForm } from './_components/add-vehicle-form';
 import { EditVehicleForm } from './_components/edit-vehicle-form';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { getVehiclesCollection, getCustomersCollection } from '@/lib/data';
+import { DataTablePagination } from '@/components/ui/data-table-pagination';
 
 export default function VehiclesPage() {
   const db = useFirestore();
@@ -40,6 +41,9 @@ export default function VehiclesPage() {
   const [isAddModalOpen, setAddModalOpen] = useState(false);
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
+
+  const [page, setPage] = useState(0);
+  const [perPage, setPerPage] = useState(25);
 
   const getOwnerName = (ownerId: string) => {
     return customers?.find(c => c.id === ownerId)?.name || 'N/A';
@@ -68,6 +72,19 @@ export default function VehiclesPage() {
       updateVehicle(db, id, vehicleData);
     }
   };
+
+  const sortedVehicles = useMemo(() => {
+    return [...(vehicles || [])].sort((a, b) => {
+      const makeCompare = a.make.localeCompare(b.make);
+      if (makeCompare !== 0) return makeCompare;
+      return a.model.localeCompare(b.model);
+    });
+  }, [vehicles]);
+
+  const paginatedVehicles = useMemo(() => {
+    const startIndex = page * perPage;
+    return sortedVehicles.slice(startIndex, startIndex + perPage);
+  }, [sortedVehicles, page, perPage]);
 
   const isLoading = vehiclesLoading || customersLoading;
 
@@ -106,7 +123,7 @@ export default function VehiclesPage() {
               </TableHeader>
               <TableBody>
                 {isLoading && <TableRow><TableCell colSpan={6} className="text-center">Loading...</TableCell></TableRow>}
-                {!isLoading && vehicles?.map(vehicle => (
+                {!isLoading && paginatedVehicles?.map(vehicle => (
                   <TableRow key={vehicle.id}>
                     <TableCell className="font-medium">{vehicle.make}</TableCell>
                     <TableCell>{vehicle.model}</TableCell>
@@ -141,6 +158,16 @@ export default function VehiclesPage() {
                 ))}
               </TableBody>
             </Table>
+            <DataTablePagination
+              count={sortedVehicles.length}
+              page={page}
+              perPage={perPage}
+              onPageChange={setPage}
+              onPerPageChange={(value) => {
+                setPerPage(value);
+                setPage(0);
+              }}
+            />
           </CardContent>
         </Card>
       </div>

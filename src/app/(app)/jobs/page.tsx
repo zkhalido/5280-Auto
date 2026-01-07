@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/select';
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { DataTablePagination } from '@/components/ui/data-table-pagination';
 
 type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
 
@@ -66,6 +67,9 @@ export default function JobsPage() {
   const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
   const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
   const [shopPhone, setShopPhone] = useState(DEFAULT_SHOP_PHONE);
+
+  const [page, setPage] = useState(0);
+  const [perPage, setPerPage] = useState(25);
 
   useEffect(() => {
     const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
@@ -254,6 +258,11 @@ export default function JobsPage() {
     return sortableItems;
   }, [jobs, customers, vehicles, sortConfig, taxRate]);
 
+  const paginatedJobs = useMemo(() => {
+    const startIndex = page * perPage;
+    return sortedJobs.slice(startIndex, startIndex + perPage);
+  }, [sortedJobs, page, perPage]);
+
   const requestSort = (key: SortableJobKeys) => {
     let direction: 'ascending' | 'descending' = 'ascending';
     if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
@@ -397,7 +406,7 @@ export default function JobsPage() {
               </TableHeader>
               <TableBody>
                 {isLoading && <TableRow><TableCell colSpan={8} className="text-center">Loading...</TableCell></TableRow>}
-                {!isLoading && sortedJobs.map(job => {
+                {!isLoading && paginatedJobs.map(job => {
                   const { customerName, vehicleName } = getJobDetails(job.id);
                   const isOpen = openRow === job.id;
                   const totalCost = calculateGrandTotal(job);
@@ -522,6 +531,16 @@ export default function JobsPage() {
                 })}
               </TableBody>
             </Table>
+             <DataTablePagination
+                count={sortedJobs.length}
+                page={page}
+                perPage={perPage}
+                onPageChange={setPage}
+                onPerPageChange={(value) => {
+                  setPerPage(value);
+                  setPage(0);
+                }}
+              />
           </CardContent>
         </Card>
       </div>
