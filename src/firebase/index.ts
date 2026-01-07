@@ -4,6 +4,8 @@ import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore'
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
+
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase() {
@@ -23,6 +25,14 @@ export function initializeFirebase() {
         console.warn('Automatic initialization failed. Falling back to firebase config object.', e);
       }
       firebaseApp = initializeApp(firebaseConfig);
+    }
+    
+    // Initialize App Check
+    if (typeof window !== 'undefined') {
+       initializeAppCheck(firebaseApp, {
+        provider: new ReCaptchaEnterpriseProvider('6LcrwP0pAAAAAPW_a2hM_TjEa34jNblGspI1N-A3'),
+        isTokenAutoRefreshEnabled: true
+      });
     }
 
     return getSdks(firebaseApp);
