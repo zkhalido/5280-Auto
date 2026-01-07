@@ -153,6 +153,10 @@ export default function Dashboard() {
       const taxAmount = job.taxable ? partsSubtotal * (taxRate / 100) : 0;
       return partsSubtotal + laborSubtotal + taxAmount;
   }
+  
+  const calculateLaborTotal = (job: Job) => {
+      return (job.labor || []).reduce((total, item) => total + (item.hours * item.rate), 0);
+  }
 
   const generateAndShowPdf = (job: Job) => {
     const { customer, vehicle } = getJobDetails(job.id);
@@ -373,8 +377,8 @@ export default function Dashboard() {
   const totalRevenue = useMemo(() => {
     return (jobs || [])
       ?.filter(j => j.status === 'Completed')
-      .reduce((acc, job) => acc + calculateGrandTotal(job), 0) || 0;
-  }, [jobs, taxRate]);
+      .reduce((acc, job) => acc + calculateLaborTotal(job), 0) || 0;
+  }, [jobs]);
 
   const getStatusVariant = (
     status: Job['status']
@@ -454,7 +458,7 @@ export default function Dashboard() {
                 ${totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
               <p className="text-xs text-muted-foreground">
-                From completed jobs
+                From completed jobs (labor only)
               </p>
             </CardContent>
           </Card>

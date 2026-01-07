@@ -156,9 +156,9 @@ export default function AccountingPage() {
   
   const totalRevenue = useMemo(() => {
     return completedJobs.reduce((acc, job) => {
-        return acc + calculateGrandTotal(job);
+        return acc + calculateLaborTotal(job);
     }, 0);
-  }, [completedJobs, taxRate]);
+  }, [completedJobs]);
 
   const handleUpdateJob = (updatedJob: Job) => {
     if (db) {
@@ -219,7 +219,7 @@ export default function AccountingPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">${totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-            <p className="text-xs text-muted-foreground">From all completed jobs</p>
+            <p className="text-xs text-muted-foreground">From all completed jobs (labor only)</p>
           </CardContent>
         </Card>
         <Card>
