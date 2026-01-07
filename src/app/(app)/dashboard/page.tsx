@@ -35,7 +35,7 @@ import {
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 
 
@@ -534,7 +534,7 @@ export default function Dashboard() {
                 </div>
                 <div className="flex items-center gap-4 w-full sm:w-auto">
                     <div className="flex items-center space-x-2">
-                        <Checkbox id="show-completed" checked={showCompleted} onCheckedChange={(checked) => setShowCompleted(checked as boolean)} />
+                        <Switch id="show-completed" checked={showCompleted} onCheckedChange={setShowCompleted} />
                         <Label htmlFor="show-completed" className="whitespace-nowrap">Show Completed</Label>
                     </div>
                     <Input

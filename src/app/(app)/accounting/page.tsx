@@ -34,7 +34,7 @@ import {
 } from '@/components/ui/select';
 import { DataTablePagination } from "@/components/ui/data-table-pagination";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 
 type SortableJobKeys = keyof Job | 'customerName' | 'totalCost' | 'revenue';
@@ -244,7 +244,7 @@ export default function AccountingPage() {
             </div>
              <div className="flex items-center gap-4 w-full sm:w-auto">
                 <div className="flex items-center space-x-2">
-                    <Checkbox id="show-completed" checked={showCompleted} onCheckedChange={(checked) => setShowCompleted(checked as boolean)} />
+                    <Switch id="show-completed" checked={showCompleted} onCheckedChange={setShowCompleted} />
                     <Label htmlFor="show-completed" className="whitespace-nowrap">Show Completed</Label>
                 </div>
                 <Input
