@@ -54,7 +54,7 @@ export default function CustomerPortalPage() {
       case 'In Progress': return 'secondary';
       case 'Cancelled': return 'destructive';
       case 'Waiting for Parts': return 'warning';
-      case 'Pending Payment': return 'pending';
+      case 'Pen Payment': return 'pending';
       default: return 'default';
     }
   };

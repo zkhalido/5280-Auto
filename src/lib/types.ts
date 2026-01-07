@@ -47,7 +47,7 @@ export type Job = {
   description: string;
   assignedTechnician: string;
   technicianAvatarUrl: string;
-  status: 'In Progress' | 'Completed' | 'Cancelled' | 'Waiting for Parts' | 'Pending Payment';
+  status: 'In Progress' | 'Completed' | 'Cancelled' | 'Waiting for Parts' | 'Pen Payment';
   parts: PartLineItem[];
   labor: LaborLineItem[];
   createdAt: string;

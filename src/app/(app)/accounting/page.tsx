@@ -34,6 +34,8 @@ import {
 } from '@/components/ui/select';
 import { DataTablePagination } from "@/components/ui/data-table-pagination";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
 type SortableJobKeys = keyof Job | 'customerName' | 'totalCost' | 'revenue';
 
@@ -56,6 +58,7 @@ export default function AccountingPage() {
   const [page, setPage] = useState(0);
   const [perPage, setPerPage] = useState(25);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showCompleted, setShowCompleted] = useState(true);
 
 
   useEffect(() => {
@@ -80,8 +83,14 @@ export default function AccountingPage() {
 
   const filteredJobs = useMemo(() => {
     if (!jobs) return [];
+    
+    let jobsToFilter = jobs.filter(job => job.status !== 'Cancelled');
+    if (!showCompleted) {
+        jobsToFilter = jobsToFilter.filter(job => job.status !== 'Completed');
+    }
+
     const lowercasedQuery = searchQuery.toLowerCase();
-    return jobs.filter(job => {
+    return jobsToFilter.filter(job => {
       const customerName = getCustomerName(job.customerId).toLowerCase();
       return (
         job.id.toLowerCase().includes(lowercasedQuery) ||
@@ -90,7 +99,7 @@ export default function AccountingPage() {
         job.status.toLowerCase().includes(lowercasedQuery)
       );
     });
-  }, [jobs, searchQuery, customers]);
+  }, [jobs, searchQuery, customers, showCompleted]);
 
   const sortedJobs = useMemo(() => {
     let sortableItems = [...(filteredJobs || [])];
@@ -126,7 +135,7 @@ export default function AccountingPage() {
   }, [filteredJobs, customers, sortConfig, taxRate]);
 
   const jobsToShow = useMemo(() => {
-      return sortedJobs.filter(job => job.status !== 'Cancelled');
+      return sortedJobs;
   }, [sortedJobs]);
 
   const paginatedJobs = useMemo(() => {
@@ -233,12 +242,18 @@ export default function AccountingPage() {
               <CardTitle>All Jobs</CardTitle>
               <CardDescription>A detailed list of all jobs, excluding cancelled ones.</CardDescription>
             </div>
-            <Input
-              placeholder="Search jobs..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full sm:max-w-xs"
-            />
+             <div className="flex items-center gap-4 w-full sm:w-auto">
+                <div className="flex items-center space-x-2">
+                    <Checkbox id="show-completed" checked={showCompleted} onCheckedChange={(checked) => setShowCompleted(checked as boolean)} />
+                    <Label htmlFor="show-completed" className="whitespace-nowrap">Show Completed</Label>
+                </div>
+                <Input
+                placeholder="Search jobs..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full sm:max-w-xs"
+                />
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -321,7 +336,7 @@ export default function AccountingPage() {
                                   job.status === 'Completed' ? 'text-green-500' :
                                   job.status === 'In Progress' ? 'text-blue-500' :
                                   job.status === 'Waiting for Parts' ? 'text-yellow-500' :
-                                  job.status === 'Pending Payment' ? 'text-orange-500' :
+                                  job.status === 'Pen Payment' ? 'text-orange-500' :
                                   'text-red-500'
                                 }`}>
                               <SelectValue />
@@ -329,7 +344,7 @@ export default function AccountingPage() {
                             <SelectContent>
                               <SelectItem value="In Progress">In Progress</SelectItem>
                               <SelectItem value="Waiting for Parts">Waiting for Parts</SelectItem>
-                              <SelectItem value="Pending Payment">Pending Payment</SelectItem>
+                              <SelectItem value="Pen Payment">Pen Payment</SelectItem>
                               <SelectItem value="Completed">Completed</SelectItem>
                               <SelectItem value="Cancelled">Cancelled</SelectItem>
                             </SelectContent>

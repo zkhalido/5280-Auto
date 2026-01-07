@@ -157,7 +157,7 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
                 <SelectContent>
                   <SelectItem value="In Progress">In Progress</SelectItem>
                   <SelectItem value="Waiting for Parts">Waiting for Parts</SelectItem>
-                  <SelectItem value="Pending Payment">Pending Payment</SelectItem>
+                  <SelectItem value="Pen Payment">Pen Payment</SelectItem>
                   <SelectItem value="Completed">Completed</SelectItem>
                   <SelectItem value="Cancelled">Cancelled</SelectItem>
                 </SelectContent>
