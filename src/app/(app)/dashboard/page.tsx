@@ -61,7 +61,7 @@ export default function Dashboard() {
   const [urgentActions, setUrgentActions] = useState<UrgentAction[]>([]);
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
-  const [sortConfig, setSortConfig] = useState<{ key: SortableJobKeys; direction: 'ascending' | 'descending' } | null>({ key: 'createdAt', direction: 'descending' });
+  const [sortConfig, setSortConfig] = useState<{ key: SortableJobKeys; direction: 'ascending' | 'descending' } | null>(null);
   const [newActionText, setNewActionText] = useState('');
   const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
   const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
@@ -286,8 +286,7 @@ export default function Dashboard() {
         } else if (sortConfig.key === 'totalCost') {
           aValue = calculateGrandTotal(a);
           bValue = calculateGrandTotal(b);
-        }
-         else {
+        } else {
           aValue = a[sortConfig.key as keyof Job];
           bValue = b[sortConfig.key as keyof Job];
         }
@@ -300,11 +299,33 @@ export default function Dashboard() {
         }
         return 0;
       });
+    } else {
+      // Default sorting logic
+      const statusOrder: { [key in Job['status']]: number } = {
+        'Pending Payment': 1,
+        'In Progress': 2,
+        'Waiting for Parts': 3,
+        'Completed': 4,
+        'Cancelled': 5,
+      };
+      sortableItems.sort((a, b) => {
+        const statusValueA = statusOrder[a.status] || 99;
+        const statusValueB = statusOrder[b.status] || 99;
+
+        if (statusValueA !== statusValueB) {
+          return statusValueA - statusValueB;
+        }
+
+        // If statuses are the same, sort by most recent
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
     }
     return sortableItems;
   }, [jobs, customers, vehicles, sortConfig, taxRate]);
 
   const requestSort = (key: SortableJobKeys) => {
+    // If the new sort key is the same as the old one, toggle direction.
+    // Otherwise, default to ascending.
     let direction: 'ascending' | 'descending' = 'ascending';
     if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
       direction = 'descending';
