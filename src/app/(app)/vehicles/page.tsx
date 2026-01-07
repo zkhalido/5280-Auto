@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -29,6 +30,7 @@ import { EditVehicleForm } from './_components/edit-vehicle-form';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { getVehiclesCollection, getCustomersCollection } from '@/lib/data';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
+import { Input } from '@/components/ui/input';
 
 export default function VehiclesPage() {
   const db = useFirestore();
@@ -44,6 +46,7 @@ export default function VehiclesPage() {
 
   const [page, setPage] = useState(0);
   const [perPage, setPerPage] = useState(25);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const getOwnerName = (ownerId: string) => {
     return customers?.find(c => c.id === ownerId)?.name || 'N/A';
@@ -73,18 +76,27 @@ export default function VehiclesPage() {
     }
   };
 
-  const sortedVehicles = useMemo(() => {
-    return [...(vehicles || [])].sort((a, b) => {
+  const filteredAndSortedVehicles = useMemo(() => {
+    const filtered = (vehicles || []).filter(vehicle => {
+      const ownerName = getOwnerName(vehicle.customerId);
+      return (
+        vehicle.make.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        vehicle.model.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        vehicle.vin.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        ownerName.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    });
+    return [...filtered].sort((a, b) => {
       const makeCompare = a.make.localeCompare(b.make);
       if (makeCompare !== 0) return makeCompare;
       return a.model.localeCompare(b.model);
     });
-  }, [vehicles]);
+  }, [vehicles, searchQuery, customers]);
 
   const paginatedVehicles = useMemo(() => {
     const startIndex = page * perPage;
-    return sortedVehicles.slice(startIndex, startIndex + perPage);
-  }, [sortedVehicles, page, perPage]);
+    return filteredAndSortedVehicles.slice(startIndex, startIndex + perPage);
+  }, [filteredAndSortedVehicles, page, perPage]);
 
   const isLoading = vehiclesLoading || customersLoading;
 
@@ -104,8 +116,18 @@ export default function VehiclesPage() {
         </div>
         <Card>
           <CardHeader>
-            <CardTitle>Vehicle Database</CardTitle>
-            <CardDescription>A list of all customer vehicles.</CardDescription>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div>
+                <CardTitle>Vehicle Database</CardTitle>
+                <CardDescription>A list of all customer vehicles.</CardDescription>
+              </div>
+              <Input
+                placeholder="Search vehicles..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full sm:max-w-xs"
+              />
+            </div>
           </CardHeader>
           <CardContent>
             <Table>
@@ -159,7 +181,7 @@ export default function VehiclesPage() {
               </TableBody>
             </Table>
             <DataTablePagination
-              count={sortedVehicles.length}
+              count={filteredAndSortedVehicles.length}
               page={page}
               perPage={perPage}
               onPageChange={setPage}

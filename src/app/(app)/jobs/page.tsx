@@ -37,6 +37,7 @@ import {
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
+import { Input } from '@/components/ui/input';
 
 type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
 
@@ -70,6 +71,7 @@ export default function JobsPage() {
 
   const [page, setPage] = useState(0);
   const [perPage, setPerPage] = useState(25);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
@@ -225,8 +227,23 @@ export default function JobsPage() {
     doc.output('dataurlnewwindow');
   };
 
+  const filteredJobs = useMemo(() => {
+    if (!jobs) return [];
+    const lowercasedQuery = searchQuery.toLowerCase();
+    return jobs.filter(job => {
+      const customerName = getJobDetails(job.id).customerName.toLowerCase();
+      const vehicleName = getJobDetails(job.id).vehicleName.toLowerCase();
+      return (
+        customerName.includes(lowercasedQuery) ||
+        vehicleName.includes(lowercasedQuery) ||
+        job.description.toLowerCase().includes(lowercasedQuery) ||
+        job.status.toLowerCase().includes(lowercasedQuery)
+      );
+    });
+  }, [jobs, searchQuery, customers, vehicles]);
+
   const sortedJobs = useMemo(() => {
-    let sortableItems = [...(jobs || [])];
+    let sortableItems = [...filteredJobs];
     if (sortConfig !== null) {
       sortableItems.sort((a, b) => {
         let aValue: any;
@@ -256,7 +273,7 @@ export default function JobsPage() {
       });
     }
     return sortableItems;
-  }, [jobs, customers, vehicles, sortConfig, taxRate]);
+  }, [filteredJobs, customers, vehicles, sortConfig, taxRate]);
 
   const paginatedJobs = useMemo(() => {
     const startIndex = page * perPage;
@@ -355,8 +372,18 @@ export default function JobsPage() {
         </div>
         <Card className="flex flex-col flex-grow">
           <CardHeader>
-            <CardTitle>Job List</CardTitle>
-            <CardDescription>Manage and track all repair jobs.</CardDescription>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div>
+                <CardTitle>Job List</CardTitle>
+                <CardDescription>Manage and track all repair jobs.</CardDescription>
+              </div>
+              <Input
+                placeholder="Search jobs..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full sm:max-w-xs"
+              />
+            </div>
           </CardHeader>
           <CardContent className="flex-grow overflow-y-auto">
             <Table>

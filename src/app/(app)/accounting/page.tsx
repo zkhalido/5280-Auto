@@ -33,6 +33,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { DataTablePagination } from "@/components/ui/data-table-pagination";
+import { Input } from "@/components/ui/input";
 
 type SortableJobKeys = keyof Job | 'customerName' | 'totalCost' | 'revenue';
 
@@ -54,6 +55,7 @@ export default function AccountingPage() {
   
   const [page, setPage] = useState(0);
   const [perPage, setPerPage] = useState(25);
+  const [searchQuery, setSearchQuery] = useState('');
 
 
   useEffect(() => {
@@ -76,8 +78,22 @@ export default function AccountingPage() {
       return (job.labor || []).reduce((total, item) => total + (item.hours * item.rate), 0);
   }
 
+  const filteredJobs = useMemo(() => {
+    if (!jobs) return [];
+    const lowercasedQuery = searchQuery.toLowerCase();
+    return jobs.filter(job => {
+      const customerName = getCustomerName(job.customerId).toLowerCase();
+      return (
+        job.id.toLowerCase().includes(lowercasedQuery) ||
+        customerName.includes(lowercasedQuery) ||
+        job.description.toLowerCase().includes(lowercasedQuery) ||
+        job.status.toLowerCase().includes(lowercasedQuery)
+      );
+    });
+  }, [jobs, searchQuery, customers]);
+
   const sortedJobs = useMemo(() => {
-    let sortableItems = [...(jobs || [])];
+    let sortableItems = [...(filteredJobs || [])];
     if (sortConfig !== null) {
       sortableItems.sort((a, b) => {
         let aValue: any;
@@ -107,7 +123,7 @@ export default function AccountingPage() {
       });
     }
     return sortableItems;
-  }, [jobs, customers, sortConfig, taxRate]);
+  }, [filteredJobs, customers, sortConfig, taxRate]);
 
   const jobsToShow = useMemo(() => {
       return sortedJobs.filter(job => job.status !== 'Cancelled');
@@ -212,8 +228,18 @@ export default function AccountingPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>All Jobs</CardTitle>
-          <CardDescription>A detailed list of all jobs, excluding cancelled ones.</CardDescription>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <CardTitle>All Jobs</CardTitle>
+              <CardDescription>A detailed list of all jobs, excluding cancelled ones.</CardDescription>
+            </div>
+            <Input
+              placeholder="Search jobs..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full sm:max-w-xs"
+            />
+          </div>
         </CardHeader>
         <CardContent>
           <Table>

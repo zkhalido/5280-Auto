@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -25,6 +26,7 @@ import { EditCustomerForm } from './_components/edit-customer-form';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { getCustomersCollection } from '@/lib/data';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
+import { Input } from '@/components/ui/input';
 
 export default function CustomersPage() {
   const db = useFirestore();
@@ -37,6 +39,7 @@ export default function CustomersPage() {
 
   const [page, setPage] = useState(0);
   const [perPage, setPerPage] = useState(25);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const handleDeleteCustomer = (customerId: string) => {
     if (db) {
@@ -62,14 +65,19 @@ export default function CustomersPage() {
     }
   };
 
-  const sortedCustomers = useMemo(() => {
-    return [...(customers || [])].sort((a, b) => a.name.localeCompare(b.name));
-  }, [customers]);
+  const filteredAndSortedCustomers = useMemo(() => {
+    const filtered = (customers || []).filter(customer =>
+      customer.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      customer.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      customer.phone.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+    return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
+  }, [customers, searchQuery]);
 
   const paginatedCustomers = useMemo(() => {
     const startIndex = page * perPage;
-    return sortedCustomers.slice(startIndex, startIndex + perPage);
-  }, [sortedCustomers, page, perPage]);
+    return filteredAndSortedCustomers.slice(startIndex, startIndex + perPage);
+  }, [filteredAndSortedCustomers, page, perPage]);
 
   return (
     <>
@@ -87,8 +95,18 @@ export default function CustomersPage() {
         </div>
         <Card>
           <CardHeader>
-            <CardTitle>Customer List</CardTitle>
-            <CardDescription>View and manage all your customers.</CardDescription>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div>
+                <CardTitle>Customer List</CardTitle>
+                <CardDescription>View and manage all your customers.</CardDescription>
+              </div>
+              <Input
+                placeholder="Search customers..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full sm:max-w-xs"
+              />
+            </div>
           </CardHeader>
           <CardContent>
             <Table>
@@ -146,7 +164,7 @@ export default function CustomersPage() {
               </TableBody>
             </Table>
             <DataTablePagination
-              count={sortedCustomers.length}
+              count={filteredAndSortedCustomers.length}
               page={page}
               perPage={perPage}
               onPageChange={setPage}

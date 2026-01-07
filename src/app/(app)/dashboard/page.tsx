@@ -70,6 +70,7 @@ export default function Dashboard() {
 
   const [page, setPage] = useState(0);
   const [perPage, setPerPage] = useState(25);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     if (initialUrgentActions) {
@@ -274,8 +275,23 @@ export default function Dashboard() {
     doc.output('dataurlnewwindow');
   };
 
+  const filteredJobs = useMemo(() => {
+    if (!jobs) return [];
+    const lowercasedQuery = searchQuery.toLowerCase();
+    return jobs.filter(job => {
+      const customerName = getJobDetails(job.id).customerName.toLowerCase();
+      const vehicleName = getJobDetails(job.id).vehicleName.toLowerCase();
+      return (
+        customerName.includes(lowercasedQuery) ||
+        vehicleName.includes(lowercasedQuery) ||
+        job.description.toLowerCase().includes(lowercasedQuery) ||
+        job.status.toLowerCase().includes(lowercasedQuery)
+      );
+    });
+  }, [jobs, searchQuery, customers, vehicles]);
+
   const sortedJobs = useMemo(() => {
-    let sortableItems = [...(jobs || [])];
+    let sortableItems = [...(filteredJobs || [])];
     if (sortConfig !== null) {
       sortableItems.sort((a, b) => {
         let aValue: any;
@@ -325,7 +341,7 @@ export default function Dashboard() {
       });
     }
     return sortableItems;
-  }, [jobs, customers, vehicles, sortConfig, taxRate]);
+  }, [filteredJobs, customers, vehicles, sortConfig, taxRate]);
   
   const paginatedJobs = useMemo(() => {
     const startIndex = page * perPage;
@@ -502,10 +518,18 @@ export default function Dashboard() {
 
           <Card>
             <CardHeader>
-              <CardTitle>All Jobs</CardTitle>
-              <CardDescription>
-                A list of all jobs.
-              </CardDescription>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                  <CardTitle>All Jobs</CardTitle>
+                  <CardDescription>A list of all jobs.</CardDescription>
+                </div>
+                <Input
+                  placeholder="Search jobs..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full sm:max-w-xs"
+                />
+              </div>
             </CardHeader>
             <CardContent>
               <Table>
