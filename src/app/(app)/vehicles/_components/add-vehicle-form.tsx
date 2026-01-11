@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -11,15 +11,10 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import type { Customer, Vehicle } from '@/lib/types';
+import { CustomerCombobox } from '@/components/ui/customer-combobox';
+
 
 type AddVehicleFormProps = {
   isOpen: boolean;
@@ -34,6 +29,17 @@ export function AddVehicleForm({ isOpen, onOpenChange, onVehicleAdded, customers
   const [year, setYear] = useState('');
   const [vin, setVin] = useState('');
   const [customerId, setCustomerId] = useState('');
+  
+  // Reset form when dialog opens/closes
+  useEffect(() => {
+    if (!isOpen) {
+      setMake('');
+      setModel('');
+      setYear('');
+      setVin('');
+      setCustomerId('');
+    }
+  }, [isOpen]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,12 +56,6 @@ export function AddVehicleForm({ isOpen, onOpenChange, onVehicleAdded, customers
     
     onVehicleAdded(newVehicle);
     onOpenChange(false);
-    // Reset form
-    setMake('');
-    setModel('');
-    setYear('');
-    setVin('');
-    setCustomerId('');
   };
 
   return (
@@ -73,16 +73,12 @@ export function AddVehicleForm({ isOpen, onOpenChange, onVehicleAdded, customers
               <Label htmlFor="owner" className="text-right">
                 Owner
               </Label>
-              <Select onValueChange={setCustomerId} value={customerId} required>
-                <SelectTrigger className="col-span-3">
-                  <SelectValue placeholder="Select an owner" />
-                </SelectTrigger>
-                <SelectContent>
-                  {customers.map(c => (
-                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+               <CustomerCombobox
+                customers={customers}
+                selectedCustomerId={customerId}
+                onSelectCustomer={setCustomerId}
+                className="col-span-3"
+              />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="make" className="text-right">

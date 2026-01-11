@@ -10,7 +10,6 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -24,6 +23,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useFirestore } from '@/firebase';
 import { getVehiclesByCustomer } from '@/lib/data';
 import { DatePicker } from '@/components/ui/date-picker';
+import { CustomerCombobox } from '@/components/ui/customer-combobox';
 
 type CreateJobFormProps = {
   isOpen: boolean;
@@ -47,12 +47,17 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
     } else {
       setCustomerVehicles([]);
     }
+    // Reset vehicle selection when customer changes
+    setSelectedVehicle('');
   }, [selectedCustomer, db]);
   
-  // Reset date when dialog opens
+  // Reset form state when dialog opens
   useEffect(() => {
     if (isOpen) {
         setCreatedAt(new Date());
+        setSelectedCustomer('');
+        setSelectedVehicle('');
+        setDescription('');
     }
   }, [isOpen]);
 
@@ -77,11 +82,6 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
     
     onJobCreated(newJob);
     onOpenChange(false);
-    // Reset form
-    setSelectedCustomer('');
-    setSelectedVehicle('');
-    setDescription('');
-    setCreatedAt(new Date());
   };
 
   return (
@@ -99,16 +99,12 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
               <Label htmlFor="customer" className="text-right">
                 Customer
               </Label>
-              <Select onValueChange={setSelectedCustomer} value={selectedCustomer}>
-                <SelectTrigger className="col-span-3">
-                  <SelectValue placeholder="Select a customer" />
-                </SelectTrigger>
-                <SelectContent>
-                  {customers.map(c => (
-                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <CustomerCombobox
+                customers={customers}
+                selectedCustomerId={selectedCustomer}
+                onSelectCustomer={setSelectedCustomer}
+                className="col-span-3"
+              />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="vehicle" className="text-right">
