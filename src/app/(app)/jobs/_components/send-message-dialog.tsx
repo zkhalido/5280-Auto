@@ -12,55 +12,55 @@ import {
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import type { Job } from '@/lib/types';
+import type { Job, Customer } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
-// import { sendCompletionMessage } from '../actions';
+import { MessageSquare } from 'lucide-react';
+import Link from 'next/link';
 
 type SendMessageDialogProps = {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   job: Job | null;
-  customerName: string;
+  customer: Customer | null;
   onMessageSent: (jobId: string) => void;
 };
 
-export function SendMessageDialog({ isOpen, onOpenChange, job, customerName, onMessageSent }: SendMessageDialogProps) {
+export function SendMessageDialog({ isOpen, onOpenChange, job, customer, onMessageSent }: SendMessageDialogProps) {
   const [message, setMessage] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [smsLink, setSmsLink] = useState('');
   const { toast } = useToast();
 
   useEffect(() => {
-    if (job) {
-      setMessage(`Hi ${customerName}, your vehicle is ready for pickup at 5280 Auto. Please give us a call if you have any questions.`);
+    if (job && customer) {
+      const defaultMessage = `Hi ${customer.name}, your vehicle is ready for pickup at 5280 Auto. Please give us a call if you have any questions.`;
+      setMessage(defaultMessage);
+      
+      const encodedMessage = encodeURIComponent(defaultMessage);
+      setSmsLink(`sms:${customer.phone}&body=${encodedMessage}`);
     }
-  }, [job, customerName]);
+  }, [job, customer]);
 
-  const handleSend = async () => {
+  const handleMarkAsCompleted = () => {
     if (!job) return;
-    setIsLoading(true);
-    
-    // try {
-    //   await sendCompletionMessage(job.id, message);
-      toast({
-        title: 'Message Sent & Job Completed',
-        description: `The notification has been sent and the job status has been updated.`,
-      });
-      onMessageSent(job.id);
-      onOpenChange(false);
-    // } catch (error) {
-    //   console.error("Failed to send message:", error);
-    //   toast({
-    //     variant: 'destructive',
-    //     title: 'Error Sending Message',
-    //     description: 'There was a problem sending the notification. Please try again.',
-    //   });
-    // }
-
-    setIsLoading(false);
+    toast({
+      title: 'Job Marked as Completed',
+      description: `The job status has been updated.`,
+    });
+    onMessageSent(job.id);
+    onOpenChange(false);
   };
+  
+  const handleOpenSms = () => {
+    if (!job) return;
+    onOpenChange(false);
+    onMessageSent(job.id);
+     toast({
+        title: 'Job Marked as Completed',
+        description: `Your messaging app should open. After sending, the job status will be updated.`,
+      });
+  }
 
-  if (!job) return null;
+  if (!job || !customer) return null;
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -68,7 +68,7 @@ export function SendMessageDialog({ isOpen, onOpenChange, job, customerName, onM
         <DialogHeader>
           <DialogTitle>Send Completion Message</DialogTitle>
           <DialogDescription>
-            This will send an SMS to the customer and mark the job as 'Completed'.
+            Click the button below to open your default SMS app. The job will be marked as &apos;Completed&apos; after you click the link.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
@@ -79,16 +79,20 @@ export function SendMessageDialog({ isOpen, onOpenChange, job, customerName, onM
             <Textarea
               id="message"
               value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              className="col-span-3 h-32"
+              readOnly
+              className="col-span-3 h-32 bg-muted"
             />
           </div>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>Cancel</Button>
-          <Button onClick={handleSend} disabled={isLoading}>
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Mark as Sent & Complete
+        <DialogFooter className="sm:justify-between gap-2">
+           <Button variant="ghost" onClick={handleMarkAsCompleted}>
+            Skip &amp; Mark as Completed
+          </Button>
+          <Button asChild>
+            <Link href={smsLink} onClick={handleOpenSms}>
+                <MessageSquare className="mr-2 h-4 w-4" />
+                Open SMS App
+            </Link>
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { getJobsCollection, getCustomersCollection, getVehiclesCollection, updateJob, deleteJob, addJob, addNoteToJob } from '@/lib/data';
-import { PlusCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown, FileText, Eye } from 'lucide-react';
+import { PlusCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown, FileText, Eye, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 import type { Job, Customer, Vehicle, JobNote } from '@/lib/types';
 import { CreateJobForm } from './_components/create-job-form';
@@ -40,6 +40,7 @@ import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { SendMessageDialog } from './_components/send-message-dialog';
 
 type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
 type SortConfig = { key: SortableJobKeys; direction: 'ascending' | 'descending' };
@@ -65,6 +66,7 @@ export default function JobsPage() {
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [isEditInvoiceModalOpen, setEditInvoiceModalOpen] = useState(false);
+  const [isSendMessageModalOpen, setSendMessageModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [newNote, setNewNote] = useState('');
@@ -332,6 +334,11 @@ export default function JobsPage() {
     setSelectedJob(job);
     setEditInvoiceModalOpen(true);
   }
+  
+  const handleSendMessageClick = (job: Job) => {
+    setSelectedJob(job);
+    setSendMessageModalOpen(true);
+  }
 
   const handleDeleteJob = (jobId: string) => {
     if (db) {
@@ -392,6 +399,9 @@ export default function JobsPage() {
   };
 
   const isLoading = jobsLoading || customersLoading || vehiclesLoading;
+  
+  const { customer: selectedCustomerForMessage } = selectedJob ? getJobDetails(selectedJob.id) : { customer: null };
+
 
   return (
     <>
@@ -467,7 +477,7 @@ export default function JobsPage() {
                       <ArrowUpDown className="ml-2 h-4 w-4" />
                     </Button>
                   </TableHead>
-                  <TableHead className="w-[140px] text-right">
+                  <TableHead className="w-[180px] text-right">
                     Actions
                   </TableHead>
                 </TableRow>
@@ -539,6 +549,10 @@ export default function JobsPage() {
                             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => generateAndShowPdf(job)}>
                               <Eye className="h-4 w-4" />
                               <span className="sr-only">Preview Invoice</span>
+                            </Button>
+                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleSendMessageClick(job)}>
+                              <MessageSquare className="h-4 w-4" />
+                              <span className="sr-only">Send Message</span>
                             </Button>
                           <Button
                             variant="ghost"
@@ -633,12 +647,16 @@ export default function JobsPage() {
         job={selectedJob}
         onJobUpdated={handleUpdateJob}
       />
+      <SendMessageDialog
+        isOpen={isSendMessageModalOpen}
+        onOpenChange={setSendMessageModalOpen}
+        job={selectedJob}
+        customer={selectedCustomerForMessage}
+        onMessageSent={(jobId) => {
+            const job = jobs?.find(j => j.id === jobId);
+            if (job) handleStatusChange(job, 'Completed');
+        }}
+      />
     </>
   );
 }
-
-    
-
-    
-
-    
