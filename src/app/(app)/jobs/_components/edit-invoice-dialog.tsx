@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -34,6 +33,10 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
   const [labor, setLabor] = useState<LaborLineItem[]>([]);
   const [isTaxable, setIsTaxable] = useState(false);
   const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
+  
+  // A flag to track if any changes have been made
+  const [hasChanges, setHasChanges] = useState(false);
+
 
   useEffect(() => {
     if (job) {
@@ -46,12 +49,15 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
       setIsTaxable(false);
     }
     
+    // Reset change tracking when a new job is loaded
+    setHasChanges(false);
+    
     if (isOpen) {
       const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
       setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
     }
   }, [job, isOpen]);
-
+  
   if (!job) return null;
 
   const handlePartChange = (index: number, field: keyof PartLineItem, value: string | number) => {
@@ -62,6 +68,7 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
         newParts[index] = { ...newParts[index], [field]: value };
     }
     setParts(newParts);
+    setHasChanges(true);
   };
 
   const handleLaborChange = (index: number, field: keyof LaborLineItem, value: string | number) => {
@@ -72,6 +79,7 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
         newLabor[index] = { ...newLabor[index], [field]: value };
     }
     setLabor(newLabor);
+    setHasChanges(true);
   };
 
   const handleNumericFieldBlur = (
@@ -98,19 +106,28 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
   
   const addPart = () => {
     setParts([...parts, { id: `part_${Date.now()}`, description: '', quantity: 1, unitCost: 0 }]);
+    setHasChanges(true);
   };
 
   const addLabor = () => {
     setLabor([...labor, { id: `labor_${Date.now()}`, description: '', hours: 1, rate: 0 }]);
+    setHasChanges(true);
   };
 
   const removePart = (index: number) => {
     setParts(parts.filter((_, i) => i !== index));
+    setHasChanges(true);
   };
 
   const removeLabor = (index: number) => {
     setLabor(labor.filter((_, i) => i !== index));
+    setHasChanges(true);
   };
+  
+  const handleTaxableChange = (checked: boolean) => {
+    setIsTaxable(checked);
+    setHasChanges(true);
+  }
   
   const parseNumericValue = (value: string | number) => {
     if (typeof value === 'string') {
@@ -119,8 +136,10 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
     }
     return value;
   };
+  
+  const handleSaveChanges = () => {
+    if (!job || !hasChanges) return; // Don't save if there are no changes
 
-  const handleSubmit = () => {
     const finalParts = parts.map(p => ({
         ...p,
         quantity: parseNumericValue(p.quantity),
@@ -142,18 +161,25 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
     onJobUpdated(updatedJob);
   };
   
+  const handleOpenChange = (open: boolean) => {
+    if (!open) { // If dialog is closing
+      handleSaveChanges();
+    }
+    onOpenChange(open);
+  }
+  
   const partsSubtotal = parts.reduce((total, part) => total + (parseNumericValue(part.quantity) * parseNumericValue(part.unitCost)), 0);
   const laborSubtotal = labor.reduce((total, item) => total + (parseNumericValue(item.hours) * parseNumericValue(item.rate)), 0);
   const taxAmount = isTaxable ? partsSubtotal * (taxRate / 100) : 0;
   const totalCost = partsSubtotal + laborSubtotal + taxAmount;
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Edit Invoice for Job #{job.id.substring(0, 7)}</DialogTitle>
           <DialogDescription>
-            Add, remove, or edit parts and labor line items.
+            Add, remove, or edit parts and labor line items. Changes are saved automatically when you close this window.
           </DialogDescription>
         </DialogHeader>
         
@@ -253,7 +279,7 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
         
         <div className="flex justify-between items-start">
             <div className="flex items-center space-x-2">
-                <Checkbox id="taxable" checked={isTaxable} onCheckedChange={(checked) => setIsTaxable(checked as boolean)} />
+                <Checkbox id="taxable" checked={isTaxable} onCheckedChange={(checked) => handleTaxableChange(checked as boolean)} />
                 <Label htmlFor="taxable" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
                     Apply Tax to Parts ({taxRate.toFixed(2)}%)
                 </Label>
@@ -281,12 +307,9 @@ export function EditInvoiceDialog({ isOpen, onOpenChange, job, onJobUpdated }: E
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSubmit}>Save Changes</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
-
-    
