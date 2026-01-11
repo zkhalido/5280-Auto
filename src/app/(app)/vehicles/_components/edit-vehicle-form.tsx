@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -35,6 +35,7 @@ export function EditVehicleForm({ isOpen, onOpenChange, onVehicleUpdated, vehicl
   const [year, setYear] = useState('');
   const [vin, setVin] = useState('');
   const [customerId, setCustomerId] = useState('');
+  const [customerSearch, setCustomerSearch] = useState('');
 
   useEffect(() => {
     if (vehicle) {
@@ -43,8 +44,16 @@ export function EditVehicleForm({ isOpen, onOpenChange, onVehicleUpdated, vehicl
       setYear(vehicle.year.toString());
       setVin(vehicle.vin);
       setCustomerId(vehicle.customerId);
+      setCustomerSearch(''); // Reset search on new vehicle
     }
   }, [vehicle]);
+
+  const sortedAndFilteredCustomers = useMemo(() => {
+    const filtered = (customers || []).filter(c => 
+        c.name.toLowerCase().includes(customerSearch.toLowerCase())
+    );
+    return filtered.sort((a, b) => a.name.localeCompare(b.name));
+  }, [customers, customerSearch]);
 
   if (!vehicle) return null;
 
@@ -77,19 +86,27 @@ export function EditVehicleForm({ isOpen, onOpenChange, onVehicleUpdated, vehicl
         <form onSubmit={handleSubmit}>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="owner" className="text-right">
+              <Label htmlFor="owner-search" className="text-right">
                 Owner
               </Label>
-              <Select onValueChange={setCustomerId} value={customerId} required>
-                <SelectTrigger className="col-span-3">
-                  <SelectValue placeholder="Select an owner" />
-                </SelectTrigger>
-                <SelectContent>
-                  {customers.map(c => (
-                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="col-span-3 space-y-2">
+                <Input
+                    id="owner-search"
+                    placeholder="Search for a customer..."
+                    value={customerSearch}
+                    onChange={(e) => setCustomerSearch(e.target.value)}
+                />
+                <Select onValueChange={setCustomerId} value={customerId} required>
+                    <SelectTrigger>
+                    <SelectValue placeholder="Select an owner" />
+                    </SelectTrigger>
+                    <SelectContent>
+                    {sortedAndFilteredCustomers.map(c => (
+                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                    ))}
+                    </SelectContent>
+                </Select>
+              </div>
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="make" className="text-right">

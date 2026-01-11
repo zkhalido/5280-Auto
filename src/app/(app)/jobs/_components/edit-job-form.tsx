@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -42,6 +42,7 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
   const [status, setStatus] = useState<Job['status']>('In Progress');
   const [createdAt, setCreatedAt] = useState<Date | undefined>();
   const [customerVehicles, setCustomerVehicles] = useState<Vehicle[]>([]);
+  const [customerSearch, setCustomerSearch] = useState('');
 
   useEffect(() => {
     if (job) {
@@ -50,6 +51,7 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
       setDescription(job.description);
       setStatus(job.status);
       setCreatedAt(new Date(job.createdAt));
+      setCustomerSearch(''); // Reset search on new job
     }
   }, [job]);
 
@@ -60,6 +62,13 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
       setCustomerVehicles([]);
     }
   }, [selectedCustomer, db]);
+  
+  const sortedAndFilteredCustomers = useMemo(() => {
+    const filtered = (customers || []).filter(c => 
+        c.name.toLowerCase().includes(customerSearch.toLowerCase())
+    );
+    return filtered.sort((a, b) => a.name.localeCompare(b.name));
+  }, [customers, customerSearch]);
 
   if (!job) return null;
 
@@ -105,19 +114,27 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
         <form onSubmit={handleSubmit}>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="customer" className="text-right">
+              <Label htmlFor="customer-search" className="text-right">
                 Customer
               </Label>
-              <Select onValueChange={setSelectedCustomer} value={selectedCustomer}>
-                <SelectTrigger className="col-span-3">
-                  <SelectValue placeholder="Select a customer" />
-                </SelectTrigger>
-                <SelectContent>
-                  {customers.map(c => (
-                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="col-span-3 space-y-2">
+                <Input
+                    id="customer-search"
+                    placeholder="Search for a customer..."
+                    value={customerSearch}
+                    onChange={(e) => setCustomerSearch(e.target.value)}
+                />
+                <Select onValueChange={setSelectedCustomer} value={selectedCustomer}>
+                    <SelectTrigger>
+                    <SelectValue placeholder="Select a customer" />
+                    </SelectTrigger>
+                    <SelectContent>
+                    {sortedAndFilteredCustomers.map(c => (
+                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                    ))}
+                    </SelectContent>
+                </Select>
+              </div>
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="vehicle" className="text-right">
