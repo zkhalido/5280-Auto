@@ -31,12 +31,16 @@ export function SendMessageDialog({ isOpen, onOpenChange, job, customer, onMessa
   const { toast } = useToast();
 
   useEffect(() => {
-    if (job && customer) {
+    if (job && customer && customer.phone) {
       const defaultMessage = `Hi ${customer.name}, your vehicle is ready for pickup at 5280 Auto. Please give us a call if you have any questions.`;
       setMessage(defaultMessage);
       
       const encodedMessage = encodeURIComponent(defaultMessage);
-      setSmsLink(`sms:${customer.phone}&body=${encodedMessage}`);
+      // Use '?' to start query parameters for better cross-platform compatibility
+      setSmsLink(`sms:${customer.phone}?body=${encodedMessage}`);
+    } else {
+      setMessage('');
+      setSmsLink('');
     }
   }, [job, customer]);
 
@@ -88,7 +92,7 @@ export function SendMessageDialog({ isOpen, onOpenChange, job, customer, onMessa
            <Button variant="ghost" onClick={handleMarkAsCompleted}>
             Skip &amp; Mark as Completed
           </Button>
-          <Button asChild>
+          <Button asChild disabled={!customer.phone}>
             <Link href={smsLink} onClick={handleOpenSms}>
                 <MessageSquare className="mr-2 h-4 w-4" />
                 Open SMS App
