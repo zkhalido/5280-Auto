@@ -51,7 +51,11 @@ export function CustomerCombobox({ customers, selectedCustomerId, onSelectCustom
         </Button>
       </PopoverTrigger>
       <PopoverPortal>
-        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+        <PopoverContent 
+            className="w-[--radix-popover-trigger-width] p-0" 
+            align="start"
+            position="popper"
+        >
           <Command>
             <CommandInput placeholder="Search customer..." />
             <CommandList>
