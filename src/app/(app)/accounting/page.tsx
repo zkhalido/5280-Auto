@@ -38,6 +38,8 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 
 type SortableJobKeys = keyof Job | 'customerName' | 'totalCost' | 'revenue';
+type SortConfig = { key: SortableJobKeys; direction: 'ascending' | 'descending' };
+
 
 const TAX_RATE_KEY = '5280-tax-rate';
 const DEFAULT_TAX_RATE = 8;
@@ -52,7 +54,7 @@ export default function AccountingPage() {
 
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [newNote, setNewNote] = useState('');
-  const [sortConfig, setSortConfig] = useState<{ key: SortableJobKeys; direction: 'ascending' | 'descending' } | null>({ key: 'createdAt', direction: 'descending' });
+  const [sortConfig, setSortConfig] = useState<SortConfig[]>([{ key: 'createdAt', direction: 'descending' }]);
   const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
   
   const [page, setPage] = useState(0);
@@ -103,30 +105,32 @@ export default function AccountingPage() {
 
   const sortedJobs = useMemo(() => {
     let sortableItems = [...(filteredJobs || [])];
-    if (sortConfig !== null) {
+    if (sortConfig.length > 0) {
       sortableItems.sort((a, b) => {
-        let aValue: any;
-        let bValue: any;
+        for (const config of sortConfig) {
+          let aValue: any;
+          let bValue: any;
 
-        if (sortConfig.key === 'customerName') {
-          aValue = getCustomerName(a.customerId);
-          bValue = getCustomerName(b.customerId);
-        } else if (sortConfig.key === 'totalCost') {
+          if (config.key === 'customerName') {
+            aValue = getCustomerName(a.customerId);
+            bValue = getCustomerName(b.customerId);
+          } else if (config.key === 'totalCost') {
             aValue = calculateGrandTotal(a);
             bValue = calculateGrandTotal(b);
-        } else if (sortConfig.key === 'revenue') {
+          } else if (config.key === 'revenue') {
             aValue = calculateLaborTotal(a);
             bValue = calculateLaborTotal(b);
-        } else {
-          aValue = a[sortConfig.key as keyof Job];
-          bValue = b[sortConfig.key as keyof Job];
-        }
+          } else {
+            aValue = a[config.key as keyof Job];
+            bValue = b[config.key as keyof Job];
+          }
 
-        if (aValue < bValue) {
-          return sortConfig.direction === 'ascending' ? -1 : 1;
-        }
-        if (aValue > bValue) {
-          return sortConfig.direction === 'ascending' ? 1 : -1;
+          if (aValue < bValue) {
+            return config.direction === 'ascending' ? -1 : 1;
+          }
+          if (aValue > bValue) {
+            return config.direction === 'ascending' ? 1 : -1;
+          }
         }
         return 0;
       });
@@ -143,12 +147,34 @@ export default function AccountingPage() {
     return jobsToShow.slice(startIndex, startIndex + perPage);
   }, [jobsToShow, page, perPage]);
 
-  const requestSort = (key: SortableJobKeys) => {
-    let direction: 'ascending' | 'descending' = 'ascending';
-    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
-      direction = 'descending';
+  const requestSort = (key: SortableJobKeys, isShiftHeld: boolean) => {
+    if (!isShiftHeld) {
+      // Default single-column sort behavior
+      let direction: 'ascending' | 'descending' = 'ascending';
+      const currentSort = sortConfig.find(sc => sc.key === key);
+      if (currentSort && currentSort.direction === 'ascending') {
+        direction = 'descending';
+      }
+      setSortConfig([{ key, direction }]);
+    } else {
+      // Multi-column sort behavior
+      const existingSortIndex = sortConfig.findIndex(sc => sc.key === key);
+      const newSortConfig = [...sortConfig];
+      if (existingSortIndex > -1) {
+        // The key already exists, just toggle its direction
+        const currentDirection = newSortConfig[existingSortIndex].direction;
+        if (currentDirection === 'ascending') {
+          newSortConfig[existingSortIndex].direction = 'descending';
+        } else {
+          // If descending, remove it from sort
+          newSortConfig.splice(existingSortIndex, 1);
+        }
+      } else {
+        // Key doesn't exist, add it
+        newSortConfig.push({ key, direction: 'ascending' });
+      }
+      setSortConfig(newSortConfig);
     }
-    setSortConfig({ key, direction });
   };
 
 
@@ -261,43 +287,43 @@ export default function AccountingPage() {
               <TableRow>
                 <TableHead className="w-[48px]"></TableHead>
                 <TableHead className="hidden sm:table-cell">
-                  <Button variant="ghost" onClick={() => requestSort('id')}>
+                  <Button variant="ghost" onClick={(e) => requestSort('id', e.shiftKey)}>
                     Job ID
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
                 <TableHead>
-                  <Button variant="ghost" onClick={() => requestSort('customerName')}>
+                  <Button variant="ghost" onClick={(e) => requestSort('customerName', e.shiftKey)}>
                     Customer
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
                 <TableHead className="hidden lg:table-cell">
-                   <Button variant="ghost" onClick={() => requestSort('description')}>
+                   <Button variant="ghost" onClick={(e) => requestSort('description', e.shiftKey)}>
                     Service
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
                 <TableHead className="hidden md:table-cell">
-                   <Button variant="ghost" onClick={() => requestSort('createdAt')}>
+                   <Button variant="ghost" onClick={(e) => requestSort('createdAt', e.shiftKey)}>
                     Date
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
                 <TableHead>
-                   <Button variant="ghost" onClick={() => requestSort('status')}>
+                   <Button variant="ghost" onClick={(e) => requestSort('status', e.shiftKey)}>
                     Status
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
                 <TableHead className="text-right">
-                  <Button variant="ghost" onClick={() => requestSort('totalCost')}>
+                  <Button variant="ghost" onClick={(e) => requestSort('totalCost', e.shiftKey)}>
                     Total
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
                 <TableHead className="text-right hidden lg:table-cell">
-                  <Button variant="ghost" onClick={() => requestSort('revenue')}>
+                  <Button variant="ghost" onClick={(e) => requestSort('revenue', e.shiftKey)}>
                     Revenue (Labor)
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
@@ -413,3 +439,5 @@ export default function AccountingPage() {
     </div>
   );
 }
+
+    

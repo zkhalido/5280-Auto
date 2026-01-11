@@ -40,6 +40,7 @@ import { Label } from '@/components/ui/label';
 
 
 type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
+type SortConfig = { key: SortableJobKeys; direction: 'ascending' | 'descending' };
 
 const TAX_RATE_KEY = '5280-tax-rate';
 const DEFAULT_TAX_RATE = 8;
@@ -64,7 +65,7 @@ export default function Dashboard() {
   const [urgentActions, setUrgentActions] = useState<UrgentAction[]>([]);
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
-  const [sortConfig, setSortConfig] = useState<{ key: SortableJobKeys; direction: 'ascending' | 'descending' } | null>(null);
+  const [sortConfig, setSortConfig] = useState<SortConfig[]>([]);
   const [newActionText, setNewActionText] = useState('');
   const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
   const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
@@ -305,51 +306,51 @@ export default function Dashboard() {
 
   const sortedJobs = useMemo(() => {
     let sortableItems = [...(filteredJobs || [])];
-    if (sortConfig !== null) {
-      sortableItems.sort((a, b) => {
-        let aValue: any;
-        let bValue: any;
+    const statusOrder: { [key in Job['status']]: number } = {
+      'Pen Payment': 1,
+      'In Progress': 2,
+      'Waiting for Parts': 3,
+      'Completed': 4,
+      'Cancelled': 5,
+    };
 
-        if (sortConfig.key === 'customerName') {
-          aValue = getJobDetails(a.id).customerName;
-          bValue = getJobDetails(b.id).customerName;
-        } else if (sortConfig.key === 'vehicleName') {
-          aValue = getJobDetails(a.id).vehicleName;
-          bValue = getJobDetails(b.id).vehicleName;
-        } else if (sortConfig.key === 'totalCost') {
-          aValue = calculateGrandTotal(a);
-          bValue = calculateGrandTotal(b);
-        } else {
-          aValue = a[sortConfig.key as keyof Job];
-          bValue = b[sortConfig.key as keyof Job];
-        }
-        
-        if (aValue < bValue) {
-          return sortConfig.direction === 'ascending' ? -1 : 1;
-        }
-        if (aValue > bValue) {
-          return sortConfig.direction === 'ascending' ? 1 : -1;
+    if (sortConfig.length > 0) {
+      sortableItems.sort((a, b) => {
+        for (const config of sortConfig) {
+          let aValue: any;
+          let bValue: any;
+
+          if (config.key === 'customerName') {
+            aValue = getJobDetails(a.id).customerName;
+            bValue = getJobDetails(b.id).customerName;
+          } else if (config.key === 'vehicleName') {
+            aValue = getJobDetails(a.id).vehicleName;
+            bValue = getJobDetails(b.id).vehicleName;
+          } else if (config.key === 'totalCost') {
+            aValue = calculateGrandTotal(a);
+            bValue = calculateGrandTotal(b);
+          } else {
+            aValue = a[config.key as keyof Job];
+            bValue = b[config.key as keyof Job];
+          }
+
+          if (aValue < bValue) {
+            return config.direction === 'ascending' ? -1 : 1;
+          }
+          if (aValue > bValue) {
+            return config.direction === 'ascending' ? 1 : -1;
+          }
         }
         return 0;
       });
     } else {
-      // Default sorting logic
-      const statusOrder: { [key in Job['status']]: number } = {
-        'Pen Payment': 1,
-        'In Progress': 2,
-        'Waiting for Parts': 3,
-        'Completed': 4,
-        'Cancelled': 5,
-      };
+      // Default sorting logic if no sortConfig is specified
       sortableItems.sort((a, b) => {
         const statusValueA = statusOrder[a.status] || 99;
         const statusValueB = statusOrder[b.status] || 99;
-
         if (statusValueA !== statusValueB) {
           return statusValueA - statusValueB;
         }
-
-        // If statuses are the same, sort by most recent
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       });
     }
@@ -362,14 +363,31 @@ export default function Dashboard() {
   }, [sortedJobs, page, perPage]);
 
 
-  const requestSort = (key: SortableJobKeys) => {
-    // If the new sort key is the same as the old one, toggle direction.
-    // Otherwise, default to ascending.
-    let direction: 'ascending' | 'descending' = 'ascending';
-    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
-      direction = 'descending';
+  const requestSort = (key: SortableJobKeys, isShiftHeld: boolean) => {
+    if (!isShiftHeld) {
+      // Default single-column sort behavior
+      const currentSort = sortConfig.find(sc => sc.key === key);
+      let direction: 'ascending' | 'descending' = 'ascending';
+      if (currentSort && currentSort.direction === 'ascending') {
+        direction = 'descending';
+      }
+      setSortConfig([{ key, direction }]);
+    } else {
+      // Multi-column sort behavior
+      const existingSortIndex = sortConfig.findIndex(sc => sc.key === key);
+      const newSortConfig = [...sortConfig];
+      if (existingSortIndex > -1) {
+        const currentDirection = newSortConfig[existingSortIndex].direction;
+        if (currentDirection === 'ascending') {
+          newSortConfig[existingSortIndex].direction = 'descending';
+        } else {
+          newSortConfig.splice(existingSortIndex, 1);
+        }
+      } else {
+        newSortConfig.push({ key, direction: 'ascending' });
+      }
+      setSortConfig(newSortConfig);
     }
-    setSortConfig({ key, direction });
   };
 
   const jobsInProgress = jobs?.filter(j => j.status === 'In Progress').length || 0;
@@ -555,37 +573,37 @@ export default function Dashboard() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>
-                      <Button variant="ghost" onClick={() => requestSort('customerName')}>
+                      <Button variant="ghost" onClick={(e) => requestSort('customerName', e.shiftKey)}>
                         Customer
                         <ArrowUpDown className="ml-2 h-4 w-4" />
                       </Button>
                     </TableHead>
                     <TableHead className="hidden sm:table-cell">
-                      <Button variant="ghost" onClick={() => requestSort('vehicleName')}>
+                      <Button variant="ghost" onClick={(e) => requestSort('vehicleName', e.shiftKey)}>
                         Vehicle
                         <ArrowUpDown className="ml-2 h-4 w-4" />
                       </Button>
                     </TableHead>
                     <TableHead className="hidden md:table-cell">
-                       <Button variant="ghost" onClick={() => requestSort('description')}>
+                       <Button variant="ghost" onClick={(e) => requestSort('description', e.shiftKey)}>
                         Service
                         <ArrowUpDown className="ml-2 h-4 w-4" />
                       </Button>
                     </TableHead>
                     <TableHead className="hidden lg:table-cell">
-                      <Button variant="ghost" onClick={() => requestSort('createdAt')}>
+                      <Button variant="ghost" onClick={(e) => requestSort('createdAt', e.shiftKey)}>
                         Date
                         <ArrowUpDown className="ml-2 h-4 w-4" />
                       </Button>
                     </TableHead>
                     <TableHead>
-                      <Button variant="ghost" onClick={() => requestSort('status')}>
+                      <Button variant="ghost" onClick={(e) => requestSort('status', e.shiftKey)}>
                         Status
                         <ArrowUpDown className="ml-2 h-4 w-4" />
                       </Button>
                     </TableHead>
                     <TableHead className="text-right hidden sm:table-cell">
-                      <Button variant="ghost" onClick={() => requestSort('totalCost')}>
+                      <Button variant="ghost" onClick={(e) => requestSort('totalCost', e.shiftKey)}>
                         Total Price
                         <ArrowUpDown className="ml-2 h-4 w-4" />
                       </Button>
@@ -685,5 +703,7 @@ export default function Dashboard() {
     </>
   );
 }
+
+    
 
     
