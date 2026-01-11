@@ -33,7 +33,7 @@ export function SendMessageDialog({ isOpen, onOpenChange, job, customer, vehicle
 
   useEffect(() => {
     if (job && customer && customer.phone && vehicle) {
-      const reviewLink = "https://g.page/r/Cewm2B_s3S1wEB0/review";
+      const reviewLink = "https://g.page/r/Cbgiww3ZkeKEEBM/review";
       const vehicleInfo = `${vehicle.year} ${vehicle.make} ${vehicle.model}`;
       const defaultMessage = `Hi ${customer.name}, your ${vehicleInfo} is ready for pickup at 5280 Auto. Please give us a call if you have any questions.\n\nIf you were satisfied with your service, please consider leaving us a review: ${reviewLink}`;
       setMessage(defaultMessage);
