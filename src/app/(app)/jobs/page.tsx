@@ -400,7 +400,7 @@ export default function JobsPage() {
 
   const isLoading = jobsLoading || customersLoading || vehiclesLoading;
   
-  const { customer: selectedCustomerForMessage } = selectedJob ? getJobDetails(selectedJob.id) : { customer: null };
+  const { customer: selectedCustomerForMessage, vehicle: selectedVehicleForMessage } = selectedJob ? getJobDetails(selectedJob.id) : { customer: null, vehicle: null };
 
 
   return (
@@ -652,6 +652,7 @@ export default function JobsPage() {
         onOpenChange={setSendMessageModalOpen}
         job={selectedJob}
         customer={selectedCustomerForMessage}
+        vehicle={selectedVehicleForMessage}
         onMessageSent={(jobId) => {
             const job = jobs?.find(j => j.id === jobId);
             if (job) handleStatusChange(job, 'Completed');

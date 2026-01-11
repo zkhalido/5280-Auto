@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import type { Job, Customer } from '@/lib/types';
+import type { Job, Customer, Vehicle } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { MessageSquare } from 'lucide-react';
 import Link from 'next/link';
@@ -22,27 +22,29 @@ type SendMessageDialogProps = {
   onOpenChange: (isOpen: boolean) => void;
   job: Job | null;
   customer: Customer | null;
+  vehicle: Vehicle | null;
   onMessageSent: (jobId: string) => void;
 };
 
-export function SendMessageDialog({ isOpen, onOpenChange, job, customer, onMessageSent }: SendMessageDialogProps) {
+export function SendMessageDialog({ isOpen, onOpenChange, job, customer, vehicle, onMessageSent }: SendMessageDialogProps) {
   const [message, setMessage] = useState('');
   const [smsLink, setSmsLink] = useState('');
   const { toast } = useToast();
 
   useEffect(() => {
-    if (job && customer && customer.phone) {
-      const defaultMessage = `Hi ${customer.name}, your vehicle is ready for pickup at 5280 Auto. Please give us a call if you have any questions.`;
+    if (job && customer && customer.phone && vehicle) {
+      const reviewLink = "https://g.page/r/Cewm2B_s3S1wEB0/review";
+      const vehicleInfo = `${vehicle.year} ${vehicle.make} ${vehicle.model}`;
+      const defaultMessage = `Hi ${customer.name}, your ${vehicleInfo} is ready for pickup at 5280 Auto. Please give us a call if you have any questions.\n\nIf you were satisfied with your service, please consider leaving us a review: ${reviewLink}`;
       setMessage(defaultMessage);
       
       const encodedMessage = encodeURIComponent(defaultMessage);
-      // Use '?' to start query parameters for better cross-platform compatibility
       setSmsLink(`sms:${customer.phone}?body=${encodedMessage}`);
     } else {
       setMessage('');
       setSmsLink('');
     }
-  }, [job, customer]);
+  }, [job, customer, vehicle]);
 
   const handleMarkAsCompleted = () => {
     if (!job) return;
@@ -84,7 +86,7 @@ export function SendMessageDialog({ isOpen, onOpenChange, job, customer, onMessa
               id="message"
               value={message}
               readOnly
-              className="col-span-3 h-32 bg-muted"
+              className="col-span-3 h-48 bg-muted"
             />
           </div>
         </div>
