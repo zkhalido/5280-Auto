@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -23,7 +23,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useFirestore } from '@/firebase';
 import { getVehiclesByCustomer } from '@/lib/data';
 import { DatePicker } from '@/components/ui/date-picker';
-import { CustomerCombobox } from '@/components/ui/customer-combobox';
+import { Input } from '@/components/ui/input';
 
 type CreateJobFormProps = {
   isOpen: boolean;
@@ -40,6 +40,7 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
   const [description, setDescription] = useState('');
   const [createdAt, setCreatedAt] = useState<Date | undefined>(new Date());
   const [customerVehicles, setCustomerVehicles] = useState<Vehicle[]>([]);
+  const [customerSearch, setCustomerSearch] = useState('');
 
   useEffect(() => {
     if (selectedCustomer && db) {
@@ -58,8 +59,16 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
         setSelectedCustomer('');
         setSelectedVehicle('');
         setDescription('');
+        setCustomerSearch('');
     }
   }, [isOpen]);
+
+  const sortedAndFilteredCustomers = useMemo(() => {
+    const filtered = (customers || []).filter(c => 
+        c.name.toLowerCase().includes(customerSearch.toLowerCase())
+    );
+    return filtered.sort((a, b) => a.name.localeCompare(b.name));
+  }, [customers, customerSearch]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,15 +105,27 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
         <form onSubmit={handleSubmit}>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="customer" className="text-right">
+              <Label htmlFor="customer-search" className="text-right">
                 Customer
               </Label>
-              <CustomerCombobox
-                customers={customers}
-                selectedCustomerId={selectedCustomer}
-                onSelectCustomer={setSelectedCustomer}
-                className="col-span-3"
-              />
+              <div className="col-span-3 space-y-2">
+                <Input
+                    id="customer-search"
+                    placeholder="Search for a customer..."
+                    value={customerSearch}
+                    onChange={(e) => setCustomerSearch(e.target.value)}
+                />
+                <Select onValueChange={setSelectedCustomer} value={selectedCustomer}>
+                    <SelectTrigger>
+                    <SelectValue placeholder="Select a customer" />
+                    </SelectTrigger>
+                    <SelectContent>
+                    {sortedAndFilteredCustomers.map(c => (
+                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                    ))}
+                    </SelectContent>
+                </Select>
+              </div>
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="vehicle" className="text-right">

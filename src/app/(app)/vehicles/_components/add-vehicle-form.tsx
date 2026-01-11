@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -13,7 +13,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Customer, Vehicle } from '@/lib/types';
-import { CustomerCombobox } from '@/components/ui/customer-combobox';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 
 type AddVehicleFormProps = {
@@ -29,6 +35,7 @@ export function AddVehicleForm({ isOpen, onOpenChange, onVehicleAdded, customers
   const [year, setYear] = useState('');
   const [vin, setVin] = useState('');
   const [customerId, setCustomerId] = useState('');
+  const [customerSearch, setCustomerSearch] = useState('');
   
   // Reset form when dialog opens/closes
   useEffect(() => {
@@ -38,8 +45,16 @@ export function AddVehicleForm({ isOpen, onOpenChange, onVehicleAdded, customers
       setYear('');
       setVin('');
       setCustomerId('');
+      setCustomerSearch('');
     }
   }, [isOpen]);
+
+  const sortedAndFilteredCustomers = useMemo(() => {
+    const filtered = (customers || []).filter(c => 
+        c.name.toLowerCase().includes(customerSearch.toLowerCase())
+    );
+    return filtered.sort((a, b) => a.name.localeCompare(b.name));
+  }, [customers, customerSearch]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,15 +85,27 @@ export function AddVehicleForm({ isOpen, onOpenChange, onVehicleAdded, customers
         <form onSubmit={handleSubmit}>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="owner" className="text-right">
+              <Label htmlFor="owner-search" className="text-right">
                 Owner
               </Label>
-               <CustomerCombobox
-                customers={customers}
-                selectedCustomerId={customerId}
-                onSelectCustomer={setCustomerId}
-                className="col-span-3"
-              />
+               <div className="col-span-3 space-y-2">
+                <Input
+                    id="owner-search"
+                    placeholder="Search for a customer..."
+                    value={customerSearch}
+                    onChange={(e) => setCustomerSearch(e.target.value)}
+                />
+                <Select onValueChange={setCustomerId} value={customerId} required>
+                    <SelectTrigger>
+                    <SelectValue placeholder="Select an owner" />
+                    </SelectTrigger>
+                    <SelectContent>
+                    {sortedAndFilteredCustomers.map(c => (
+                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                    ))}
+                    </SelectContent>
+                </Select>
+              </div>
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="make" className="text-right">
