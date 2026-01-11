@@ -35,7 +35,7 @@ export function SendMessageDialog({ isOpen, onOpenChange, job, customer, vehicle
     if (job && customer && customer.phone && vehicle) {
       const reviewLink = "https://g.page/r/Cbgiww3ZkeKEEBM/review";
       const vehicleInfo = `${vehicle.year} ${vehicle.make} ${vehicle.model}`;
-      const defaultMessage = `Hi ${customer.name}, your ${vehicleInfo} is completed at 5280 Auto. Please give us a call if you have any questions.\n\nLeave a review and earn $30 credit towards any repair or service! ${reviewLink}`;
+      const defaultMessage = `Hi ${customer.name}, thank you for choosing 5280 Auto for your ${vehicleInfo}. We appreciate your business!\n\nPlease give us a call if you have any questions.\n\nLeave a review and earn $30 credit towards any repair or service! ${reviewLink}`;
       setMessage(defaultMessage);
       
       const encodedMessage = encodeURIComponent(defaultMessage);
