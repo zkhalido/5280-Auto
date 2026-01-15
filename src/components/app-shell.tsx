@@ -10,6 +10,7 @@ import {
     SidebarMenuButton,
     SidebarTrigger,
     SidebarFooter,
+    SidebarProvider,
 } from "@/components/ui/sidebar";
 import { AppLogo } from "./app-logo";
 import { usePathname } from "next/navigation";
