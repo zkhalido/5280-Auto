@@ -8,7 +8,6 @@ import {
     SidebarMenu,
     SidebarMenuItem,
     SidebarMenuButton,
-    SidebarProvider,
     SidebarTrigger,
     SidebarFooter,
 } from "@/components/ui/sidebar";
@@ -40,11 +39,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <SidebarProvider>
             <Sidebar collapsible="icon">
                 <SidebarHeader>
-                    <div className="flex items-center justify-between">
-                      <Link href="/">
+                    <div className="flex items-center justify-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0 p-2">
+                      <Link href="/" className="group-data-[collapsible=icon]:hidden">
                         <AppLogo />
                       </Link>
-                      <ThemeToggle />
+                      <div className="flex-grow group-data-[collapsible=icon]:hidden" />
+                      <ThemeToggle className="group-data-[collapsible=icon]:hidden"/>
                     </div>
                 </SidebarHeader>
                 <SidebarContent>
