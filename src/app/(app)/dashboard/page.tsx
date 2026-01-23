@@ -43,6 +43,7 @@ type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
 type SortConfig = { key: SortableJobKeys; direction: 'ascending' | 'descending' };
 
 const TAX_RATE_KEY = '5280-tax-rate';
+const DASHBOARD_SORT_CONFIG_KEY = '5280-dashboard-sort-config';
 const DEFAULT_TAX_RATE = 8;
 const SHOP_ADDRESS_KEY = '5280-shop-address';
 const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
@@ -91,6 +92,25 @@ export default function Dashboard() {
     const savedPhone = localStorage.getItem(SHOP_PHONE_KEY);
     setShopPhone(savedPhone || DEFAULT_SHOP_PHONE);
   }, []);
+
+  useEffect(() => {
+    const savedSortConfig = localStorage.getItem(DASHBOARD_SORT_CONFIG_KEY);
+    if (savedSortConfig) {
+        try {
+            const parsed = JSON.parse(savedSortConfig);
+            // Allow empty array to be set, as it triggers default sort
+            if (Array.isArray(parsed)) { 
+                setSortConfig(parsed);
+            }
+        } catch (e) {
+            console.error("Failed to parse dashboard sort config", e);
+        }
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(DASHBOARD_SORT_CONFIG_KEY, JSON.stringify(sortConfig));
+  }, [sortConfig]);
 
   const handleAddAction = () => {
     if (newActionText.trim() !== '' && db) {
@@ -329,6 +349,9 @@ export default function Dashboard() {
           } else if (config.key === 'totalCost') {
             aValue = calculateGrandTotal(a);
             bValue = calculateGrandTotal(b);
+          } else if (config.key === 'status') {
+            aValue = statusOrder[a.status] || 99;
+            bValue = statusOrder[b.status] || 99;
           } else {
             aValue = a[config.key as keyof Job];
             bValue = b[config.key as keyof Job];

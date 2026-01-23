@@ -47,6 +47,8 @@ type SortConfig = { key: SortableJobKeys; direction: 'ascending' | 'descending' 
 
 
 const TAX_RATE_KEY = '5280-tax-rate';
+const JOBS_SORT_CONFIG_KEY = '5280-jobs-sort-config';
+const DEFAULT_SORT_CONFIG: SortConfig[] = [{ key: 'status', direction: 'ascending' }];
 const DEFAULT_TAX_RATE = 8;
 const SHOP_ADDRESS_KEY = '5280-shop-address';
 const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
@@ -70,7 +72,7 @@ export default function JobsPage() {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [newNote, setNewNote] = useState('');
-  const [sortConfig, setSortConfig] = useState<SortConfig[]>([{ key: 'createdAt', direction: 'descending' }]);
+  const [sortConfig, setSortConfig] = useState<SortConfig[]>(DEFAULT_SORT_CONFIG);
   const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
   const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
   const [shopPhone, setShopPhone] = useState(DEFAULT_SHOP_PHONE);
@@ -88,6 +90,24 @@ export default function JobsPage() {
     const savedPhone = localStorage.getItem(SHOP_PHONE_KEY);
     setShopPhone(savedPhone || DEFAULT_SHOP_PHONE);
   }, []);
+
+  useEffect(() => {
+    const savedSortConfig = localStorage.getItem(JOBS_SORT_CONFIG_KEY);
+    if (savedSortConfig) {
+      try {
+        const parsed = JSON.parse(savedSortConfig);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setSortConfig(parsed);
+        }
+      } catch (e) {
+        console.error("Failed to parse jobs sort config", e);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(JOBS_SORT_CONFIG_KEY, JSON.stringify(sortConfig));
+  }, [sortConfig]);
 
   const getJobDetails = (jobId: string) => {
     const job = jobs?.find(j => j.id === jobId);
@@ -257,6 +277,13 @@ export default function JobsPage() {
 
   const sortedJobs = useMemo(() => {
     let sortableItems = [...filteredJobs];
+    const statusOrder: { [key in Job['status']]: number } = {
+      'Pen Payment': 1,
+      'In Progress': 2,
+      'Waiting for Parts': 3,
+      'Completed': 4,
+      'Cancelled': 5,
+    };
     if (sortConfig.length > 0) {
       sortableItems.sort((a, b) => {
         for (const config of sortConfig) {
@@ -272,6 +299,9 @@ export default function JobsPage() {
           } else if (config.key === 'totalCost') {
             aValue = calculateGrandTotal(a);
             bValue = calculateGrandTotal(b);
+          } else if (config.key === 'status') {
+            aValue = statusOrder[a.status] || 99;
+            bValue = statusOrder[b.status] || 99;
           } else {
             aValue = a[config.key as keyof Job];
             bValue = b[config.key as keyof Job];

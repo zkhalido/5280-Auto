@@ -42,7 +42,9 @@ type SortConfig = { key: SortableJobKeys; direction: 'ascending' | 'descending' 
 
 
 const TAX_RATE_KEY = '5280-tax-rate';
+const ACCOUNTING_SORT_CONFIG_KEY = '5280-accounting-sort-config';
 const DEFAULT_TAX_RATE = 8;
+const DEFAULT_SORT_CONFIG: SortConfig[] = [{ key: 'status', direction: 'ascending' }];
 
 export default function AccountingPage() {
   const db = useFirestore();
@@ -54,7 +56,7 @@ export default function AccountingPage() {
 
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [newNote, setNewNote] = useState('');
-  const [sortConfig, setSortConfig] = useState<SortConfig[]>([{ key: 'createdAt', direction: 'descending' }]);
+  const [sortConfig, setSortConfig] = useState<SortConfig[]>(DEFAULT_SORT_CONFIG);
   const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
   
   const [page, setPage] = useState(0);
@@ -67,6 +69,25 @@ export default function AccountingPage() {
     const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
     setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
   }, []);
+
+  useEffect(() => {
+    const savedSortConfig = localStorage.getItem(ACCOUNTING_SORT_CONFIG_KEY);
+    if (savedSortConfig) {
+      try {
+        const parsed = JSON.parse(savedSortConfig);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setSortConfig(parsed);
+        }
+      } catch (e) {
+        console.error("Failed to parse accounting sort config", e);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(ACCOUNTING_SORT_CONFIG_KEY, JSON.stringify(sortConfig));
+  }, [sortConfig]);
+
 
   const getCustomerName = (customerId: string) => {
     return customers?.find(c => c.id === customerId)?.name || 'N/A';
@@ -105,6 +126,13 @@ export default function AccountingPage() {
 
   const sortedJobs = useMemo(() => {
     let sortableItems = [...(filteredJobs || [])];
+    const statusOrder: { [key in Job['status']]: number } = {
+        'Pen Payment': 1,
+        'In Progress': 2,
+        'Waiting for Parts': 3,
+        'Completed': 4,
+        'Cancelled': 5,
+    };
     if (sortConfig.length > 0) {
       sortableItems.sort((a, b) => {
         for (const config of sortConfig) {
@@ -120,6 +148,9 @@ export default function AccountingPage() {
           } else if (config.key === 'revenue') {
             aValue = calculateLaborTotal(a);
             bValue = calculateLaborTotal(b);
+          } else if (config.key === 'status') {
+            aValue = statusOrder[a.status] || 99;
+            bValue = statusOrder[b.status] || 99;
           } else {
             aValue = a[config.key as keyof Job];
             bValue = b[config.key as keyof Job];
