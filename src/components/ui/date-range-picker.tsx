@@ -1,19 +1,19 @@
 "use client"
 
 import * as React from "react"
-import { format, startOfDay, endOfDay, subDays, startOfMonth, endOfMonth, subMonths } from "date-fns"
-import { Calendar as CalendarIcon } from "lucide-react"
+import { format } from "date-fns"
+import { Calendar as CalendarIcon, X } from "lucide-react"
 import { type DateRange } from "react-day-picker"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 
 interface DateRangePickerProps extends React.ComponentProps<"div"> {
   date: DateRange | undefined
@@ -26,85 +26,73 @@ export function DateRangePicker({
   setDate,
 }: DateRangePickerProps) {
 
-    const handlePreset = (preset: 'today' | 'last7' | 'last30' | 'thisMonth' | 'lastMonth' | 'clear') => {
-        const now = new Date();
-        let from: Date | undefined;
-        let to: Date | undefined;
-
-        switch (preset) {
-            case 'today':
-                from = startOfDay(now);
-                to = endOfDay(now);
-                break;
-            case 'last7':
-                from = startOfDay(subDays(now, 6));
-                to = endOfDay(now);
-                break;
-            case 'last30':
-                from = startOfDay(subDays(now, 29));
-                to = endOfDay(now);
-                break;
-            case 'thisMonth':
-                from = startOfMonth(now);
-                to = endOfMonth(now);
-                break;
-            case 'lastMonth':
-                const lastMonthStart = startOfMonth(subMonths(now, 1));
-                const lastMonthEnd = endOfMonth(subMonths(now, 1));
-                from = lastMonthStart;
-                to = lastMonthEnd;
-                break;
-            case 'clear':
-                from = undefined;
-                to = undefined;
-                break;
-        }
-        
-        setDate({ from, to });
+  const handleDateChange = (field: 'from' | 'to', value: string) => {
+    const newDate = value ? new Date(value + 'T00:00:00') : undefined; // Add time to avoid timezone issues
+    if (newDate && !isNaN(newDate.getTime())) {
+      setDate({ ...date, [field]: newDate });
+    } else {
+      setDate({ ...date, [field]: undefined });
     }
+  };
+
+  const clearDates = () => {
+    setDate(undefined);
+  }
+
+  // Format date for input field type="date", which requires 'yyyy-MM-dd'
+  const fromValue = date?.from ? format(date.from, 'yyyy-MM-dd') : '';
+  const toValue = date?.to ? format(date.to, 'yyyy-MM-dd') : '';
+
+  const displayValue = date?.from
+    ? (date.to
+        ? `${format(date.from, "LLL dd, y")} - ${format(date.to, "LLL dd, y")}`
+        : format(date.from, "LLL dd, y"))
+    : "Pick a date range";
 
   return (
     <div className={cn("grid gap-2", className)}>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            id="date"
-            variant={"outline"}
-            className={cn(
-              "w-[260px] justify-start text-left font-normal",
-              !date?.from && "text-muted-foreground"
-            )}
-          >
-            <CalendarIcon className="mr-2 h-4 w-4" />
-            {date?.from ? (
-              date.to ? (
-                <>
-                  {format(date.from, "LLL dd, y")} -{" "}
-                  {format(date.to, "LLL dd, y")}
-                </>
-              ) : (
-                format(date.from, "LLL dd, y")
-              )
-            ) : (
-              <span>Pick a date range</span>
-            )}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-[260px]" align="end">
-            <DropdownMenuItem onClick={() => handlePreset('today')}>Today</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handlePreset('last7')}>Last 7 days</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handlePreset('last30')}>Last 30 days</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handlePreset('thisMonth')}>This Month</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handlePreset('lastMonth')}>Last Month</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-                onClick={() => handlePreset('clear')}
-                className="text-destructive focus:text-destructive"
-            >
-                Clear
-            </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        <Popover>
+            <PopoverTrigger asChild>
+                <Button
+                    id="date"
+                    variant={"outline"}
+                    className={cn(
+                    "w-full sm:w-[260px] justify-start text-left font-normal",
+                    !date?.from && "text-muted-foreground"
+                    )}
+                >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    <span className="truncate">{displayValue}</span>
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-4 space-y-4" align="end">
+                <div className="flex gap-2 items-end">
+                    <div className="grid gap-2">
+                        <Label htmlFor="from-date">From</Label>
+                        <Input
+                            id="from-date"
+                            type="date"
+                            value={fromValue}
+                            onChange={(e) => handleDateChange('from', e.target.value)}
+                        />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="to-date">To</Label>
+                        <Input
+                            id="to-date"
+                            type="date"
+                            value={toValue}
+                            onChange={(e) => handleDateChange('to', e.target.value)}
+                            min={fromValue}
+                        />
+                    </div>
+                     <Button variant="ghost" size="icon" onClick={clearDates} disabled={!date?.from}>
+                        <X className="h-4 w-4" />
+                        <span className="sr-only">Clear dates</span>
+                    </Button>
+                </div>
+            </PopoverContent>
+      </Popover>
     </div>
   )
 }

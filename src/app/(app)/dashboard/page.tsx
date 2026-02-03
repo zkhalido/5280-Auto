@@ -598,17 +598,17 @@ export default function Dashboard() {
                   <CardDescription>A list of all jobs.</CardDescription>
                 </div>
                 <div className="flex items-center gap-2 w-full flex-wrap justify-end sm:w-auto">
-                    <DateRangePicker date={dateRange} setDate={setDateRange} />
-                    <div className="flex items-center space-x-2">
-                        <Switch id="show-completed" checked={showCompleted} onCheckedChange={setShowCompleted} />
-                        <Label htmlFor="show-completed" className="whitespace-nowrap">Show Completed</Label>
-                    </div>
                     <Input
                         placeholder="Search jobs..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className="w-full sm:max-w-xs"
                     />
+                    <DateRangePicker date={dateRange} setDate={setDateRange} />
+                    <div className="flex items-center space-x-2">
+                        <Switch id="show-completed" checked={showCompleted} onCheckedChange={setShowCompleted} />
+                        <Label htmlFor="show-completed" className="whitespace-nowrap">Show Completed</Label>
+                    </div>
                 </div>
               </div>
             </CardHeader>
@@ -753,3 +753,4 @@ export default function Dashboard() {
     
 
     
+
