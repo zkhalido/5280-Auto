@@ -2,7 +2,7 @@
 'use client';
 
 import { getInspectionDoc, getCustomerDoc, getVehicleDoc } from "@/lib/data";
-import { notFound, useParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -17,6 +17,8 @@ import { FileText } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { useEffect, useState } from "react";
+import { notFound } from "next/navigation";
+
 
 const SHOP_ADDRESS_KEY = '5280-shop-address';
 const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
@@ -110,35 +112,49 @@ export default function InspectionDetailPage() {
     
     yPos += 25;
 
-    // Inspection Items Tables
+    // Build a single body for the table
+    const tableBody: any[] = [];
     Object.entries(groupedItems).forEach(([category, items]) => {
-      const body = items.map((item: InspectionItem) => {
-        return [
+      // Add a category header row to the body
+      tableBody.push([{ 
+        content: category, 
+        colSpan: 3, 
+        styles: { halign: 'left', fontStyle: 'bold', fillColor: '#f0f0f0', textColor: 10 } 
+      }]);
+      
+      // Add item rows for that category
+      (items as InspectionItem[]).forEach((item: InspectionItem) => {
+        tableBody.push([
           item.name,
-          { content: item.status.toUpperCase(), styles: { 
+          { 
+            content: item.status.charAt(0).toUpperCase() + item.status.slice(1), 
+            styles: { 
               fontStyle: 'bold',
+              halign: 'center',
               textColor: item.status === 'good' ? [0, 128, 0] : item.status === 'attention' ? [255, 165, 0] : [255, 0, 0]
             }
           },
           item.notes || 'N/A'
-        ];
+        ]);
       });
+    });
 
-      autoTable(doc, {
+    autoTable(doc, {
         startY: yPos,
-        head: [[{ content: category, colSpan: 3, styles: { halign: 'left', fontStyle: 'bold', fillColor: [220, 53, 69] } }]],
-        body: body,
+        head: [['Item', 'Status', 'Notes']],
+        body: tableBody,
         theme: 'striped',
+        headStyles: { fillColor: [220, 53, 69] },
         styles: { fontSize: 10, cellPadding: 3 },
         columnStyles: {
-            0: { cellWidth: 'auto' },
-            1: { cellWidth: 30, halign: 'center' },
+            0: { cellWidth: 80 },
+            1: { cellWidth: 25, halign: 'center' },
             2: { cellWidth: 'auto' },
         },
         didDrawPage: (data) => { yPos = data.cursor?.y || yPos },
-      });
-      yPos = (doc as any).lastAutoTable.finalY + 10;
     });
+    
+    yPos = (doc as any).lastAutoTable.finalY + 10;
 
     // Technician Summary
     if (inspection.summaryNotes) {
