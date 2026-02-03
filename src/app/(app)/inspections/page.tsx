@@ -122,12 +122,12 @@ export default function InspectionsPage() {
       const addressLine1 = shopAddress.split('\n')[0] || '';
       doc.text(`${addressLine1} | ${shopPhone}`, leftMargin, yPos);
       
-      yPos += 8;
+      yPos += 6;
       doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(...black);
       doc.text('Multi-Point Vehicle Inspection', pageW / 2, yPos, { align: 'center' });
-      yPos += 10;
+      yPos += 8;
 
       // --- Customer/Vehicle Info Grid ---
       const infoBody = [
@@ -167,13 +167,7 @@ export default function InspectionsPage() {
       doc.text('REQUIRES IMMEDIATE ATTENTION', leftMargin + 135, legendTextY);
       yPos += 10;
       
-      const mainContentStartY = yPos;
-
       // --- Main Content ---
-      const leftTableWidth = contentWidth * 0.6;
-      const rightNotesX = leftMargin + leftTableWidth + 5;
-      const rightNotesWidth = contentWidth - leftTableWidth - 5;
-
       const getItem = (name: string) => inspection.items.find(i => i.name === name) || { status: 'good', notes: '' };
 
       const createCategoryTable = (title: string, itemNames: string[], startY: number) => {
@@ -183,19 +177,11 @@ export default function InspectionsPage() {
               startY: startY,
               head: [
                   [
-                      { content: title, colSpan: 4, styles: { halign: 'left', fillColor: gray, textColor: [255, 255, 255], fontStyle: 'bold', minCellHeight: 5 } }
-                  ],
-                  [
-                      { content: 'Component', styles: { halign: 'left', lineWidth: {top: 0.1, right: 0.1, bottom: 0.1, left: 0.1}, lineColor: black} },
-                      { content: 'OK', styles: { halign: 'center', fillColor: green, textColor: [255, 255, 255], lineWidth: {top: 0.1, right: 0.1, bottom: 0.1, left: 0.1}, lineColor: black } },
-                      { content: 'ATT', styles: { halign: 'center', fillColor: yellow, textColor: black, lineWidth: {top: 0.1, right: 0.1, bottom: 0.1, left: 0.1}, lineColor: black } },
-                      { content: 'REQ', styles: { halign: 'center', fillColor: red, textColor: [255, 255, 255], lineWidth: {top: 0.1, right: 0.1, bottom: 0.1, left: 0.1}, lineColor: black } },
+                      { content: title, colSpan: 4, styles: { halign: 'left', fillColor: gray, textColor: [255, 255, 255], fontStyle: 'bold', minCellHeight: 5, lineWidth: 0.1, lineColor: black } }
                   ]
               ],
               body: body,
               theme: 'grid',
-              tableWidth: leftTableWidth,
-              margin: { left: leftMargin },
               styles: { fontSize: 8, cellPadding: 1, overflow: 'linebreak', lineColor: black, lineWidth: 0.1 },
               headStyles: {
                    fontStyle: 'bold',
@@ -203,12 +189,12 @@ export default function InspectionsPage() {
                    lineWidth: 0.1,
               },
               columnStyles: {
-                  0: { cellWidth: 'auto', fontStyle: 'bold' },
+                  0: { cellWidth: 70, fontStyle: 'bold' },
                   1: { cellWidth: 10, halign: 'center', cellPadding: 0.5 },
                   2: { cellWidth: 10, halign: 'center', cellPadding: 0.5 },
                   3: { cellWidth: 10, halign: 'center', cellPadding: 0.5 },
               },
-              willDrawCell: (data) => {
+              didDrawCell: (data) => {
                   if (data.section === 'body' && data.column.index > 0) {
                       const itemName = data.row.raw[0] as string;
                       const status = getItem(itemName).status;
@@ -216,17 +202,19 @@ export default function InspectionsPage() {
                       const columnStatuses = { 1: 'good', 2: 'attention', 3: 'urgent' };
                       const currentColumnStatus = columnStatuses[data.column.index as keyof typeof columnStatuses];
                       
-                      data.cell.text = '';
+                      data.cell.text = ''; // Clear text
       
+                      // Draw the box outline
                       doc.setDrawColor(...black);
                       doc.setLineWidth(0.1);
                       doc.rect(data.cell.x, data.cell.y, data.cell.width, data.cell.height);
       
                       if (status === currentColumnStatus) {
-                          const checkPadding = 0.5;
                           const columnFillColors = { 1: green, 2: yellow, 3: red };
                           const fillColor = columnFillColors[data.column.index as keyof typeof columnFillColors];
                           doc.setFillColor(...fillColor);
+                          
+                          const checkPadding = 0.5;
                           doc.rect(data.cell.x + checkPadding, data.cell.y + checkPadding, data.cell.width - (checkPadding * 2), data.cell.height - (checkPadding * 2), 'F');
                       }
                   } else if (data.section === 'body' && data.column.index === 0) {
@@ -237,45 +225,59 @@ export default function InspectionsPage() {
           });
           return (doc as any).lastAutoTable.finalY;
       };
-
-      const topsideComponentsCategory = INSPECTION_CATEGORIES.find(c => c.name === 'Topside: Components');
-      const fluidsFiltersCategory = INSPECTION_CATEGORIES.find(c => c.name === 'Topside: Fluids & Filters');
-      const bottomsideComponentsCategory = INSPECTION_CATEGORIES.find(c => c.name === 'Bottomside: Components');
-      const brakesCategory = INSPECTION_CATEGORIES.find(c => c.name === 'Bottomside: Brakes');
       
+      const mainContentStartY = yPos;
+
+      const leftTableWidth = contentWidth * 0.6;
+      const rightNotesX = leftMargin + leftTableWidth + 5;
+      const rightNotesWidth = contentWidth - leftTableWidth - 5;
+
+      // --- Draw Headers ---
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10);
       doc.setTextColor(...black);
       doc.text("TOPSIDE", leftMargin, mainContentStartY);
-      yPos = mainContentStartY + 3;
-      yPos = createCategoryTable('Components', topsideComponentsCategory?.items || [], yPos);
-      yPos += 5;
-      yPos = createCategoryTable('Fluids & Filters', fluidsFiltersCategory?.items || [], yPos);
-      yPos += 6;
 
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      doc.setTextColor(...black);
-      doc.text("BOTTOMSIDE", leftMargin, yPos);
-      yPos += 4;
-      yPos = createCategoryTable('Components', bottomsideComponentsCategory?.items || [], yPos);
-      yPos += 5;
-      yPos = createCategoryTable('Brakes', brakesCategory?.items || [], yPos);
-
-      const mainContentFinalY = yPos;
-      
-      const notesBoxY = mainContentStartY;
-      const notesHeaderY = notesBoxY - 5;
-
+      const notesHeaderY = mainContentStartY - 2.5; // Align text baselines
       doc.setFillColor(...gray);
-      doc.rect(rightNotesX, notesHeaderY, rightNotesWidth, 7, 'F');
+      doc.rect(rightNotesX, notesHeaderY, rightNotesWidth, 7, 'F'); // Notes header gray box
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10);
       doc.setTextColor(255, 255, 255);
       doc.text("NOTES/COMMENTS", rightNotesX + (rightNotesWidth / 2), notesHeaderY + 5, { align: 'center' });
 
-      doc.setDrawColor(...black);
+      // --- Set start Y for the content under headers ---
+      const contentTopY = notesHeaderY + 7;
+
+      // --- Draw Left Column (Tables) ---
+      let leftColumnY = contentTopY;
+      const topsideComponentsCategory = INSPECTION_CATEGORIES.find(c => c.name === 'Topside: Components');
+      leftColumnY = createCategoryTable('Components', topsideComponentsCategory?.items || [], leftColumnY);
+      leftColumnY += 5;
+
+      const fluidsFiltersCategory = INSPECTION_CATEGORIES.find(c => c.name === 'Topside: Fluids & Filters');
+      leftColumnY = createCategoryTable('Fluids & Filters', fluidsFiltersCategory?.items || [], leftColumnY);
+      leftColumnY += 8; // Add more spacing
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(...black);
+      doc.text("BOTTOMSIDE", leftMargin, leftColumnY);
+      leftColumnY += 4;
+      
+      const bottomsideComponentsCategory = INSPECTION_CATEGORIES.find(c => c.name === 'Bottomside: Components');
+      leftColumnY = createCategoryTable('Components', bottomsideComponentsCategory?.items || [], leftColumnY);
+      leftColumnY += 5;
+
+      const brakesCategory = INSPECTION_CATEGORIES.find(c => c.name === 'Bottomside: Brakes');
+      leftColumnY = createCategoryTable('Brakes', brakesCategory?.items || [], leftColumnY);
+
+      const mainContentFinalY = leftColumnY;
+      
+      // --- Draw Right Column (Notes Box) ---
+      const notesBoxY = contentTopY;
       const notesBoxHeight = mainContentFinalY - notesBoxY;
+      doc.setDrawColor(...black);
       doc.rect(rightNotesX, notesBoxY, rightNotesWidth, notesBoxHeight);
 
       doc.setDrawColor(220, 220, 220);
@@ -301,6 +303,7 @@ export default function InspectionsPage() {
       });
       const notesText = doc.splitTextToSize(allNotes.join('\n\n'), rightNotesWidth - 4);
       doc.text(notesText, rightNotesX + 2, notesBoxY + 3);
+
 
       const pdfDataUri = doc.output('datauristring');
       const pdfWindow = window.open();
