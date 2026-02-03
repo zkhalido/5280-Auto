@@ -47,6 +47,7 @@ export function CreateInspectionForm({ isOpen, onOpenChange, onInspectionCreated
   const [customerVehicles, setCustomerVehicles] = useState<Vehicle[]>([]);
   const [selectedVehicle, setSelectedVehicle] = useState('');
   const [technicianName, setTechnicianName] = useState('');
+  const [mileage, setMileage] = useState('');
   const [summaryNotes, setSummaryNotes] = useState('');
   const [items, setItems] = useState<InspectionItem[]>(initialItems);
 
@@ -65,6 +66,7 @@ export function CreateInspectionForm({ isOpen, onOpenChange, onInspectionCreated
       setCustomerSearch('');
       setSelectedVehicle('');
       setTechnicianName('');
+      setMileage('');
       setSummaryNotes('');
       setItems(initialItems);
     }
@@ -91,12 +93,13 @@ export function CreateInspectionForm({ isOpen, onOpenChange, onInspectionCreated
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCustomer || !selectedVehicle || !technicianName) return;
+    if (!selectedCustomer || !selectedVehicle || !technicianName || !mileage) return;
 
     const newInspection: Omit<Inspection, 'id'> = {
       customerId: selectedCustomer,
       vehicleId: selectedVehicle,
       technicianName,
+      mileage,
       inspectionDate: new Date().toISOString(),
       items,
       summaryNotes,
@@ -152,6 +155,10 @@ export function CreateInspectionForm({ isOpen, onOpenChange, onInspectionCreated
              <div className="space-y-2">
                 <Label htmlFor="technician">Technician Name</Label>
                 <Input id="technician" value={technicianName} onChange={e => setTechnicianName(e.target.value)} required />
+             </div>
+             <div className="space-y-2">
+                <Label htmlFor="mileage">Mileage</Label>
+                <Input id="mileage" value={mileage} onChange={e => setMileage(e.target.value)} required placeholder="e.g. 123456" />
              </div>
           </div>
           <ScrollArea className="flex-grow border rounded-md p-4">

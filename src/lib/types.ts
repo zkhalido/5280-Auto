@@ -79,4 +79,5 @@ export type Inspection = {
   inspectionDate: string;
   items: InspectionItem[];
   summaryNotes: string;
+  mileage: string;
 };

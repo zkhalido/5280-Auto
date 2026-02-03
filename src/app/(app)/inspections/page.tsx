@@ -108,8 +108,7 @@ export default function InspectionsPage() {
       doc.setFontSize(16);
       doc.setFont('helvetica', 'bold');
       const textWidth5280 = doc.getStringUnitWidth(text5280) * doc.getFontSize() / doc.internal.scaleFactor;
-      const textWidthAuto = doc.getStringUnitWidth(textAuto) * doc.getFontSize() / doc.internal.scaleFactor;
-      const totalHeaderWidth = textWidth5280 + textWidthAuto;
+      const totalHeaderWidth = textWidth5280 + doc.getStringUnitWidth(textAuto) * doc.getFontSize() / doc.internal.scaleFactor;
       const headerStartX = (pageW - totalHeaderWidth) / 2;
 
       doc.setTextColor(...red);
@@ -121,10 +120,11 @@ export default function InspectionsPage() {
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(...black);
-      const addressLine2 = shopAddress.split('\n').slice(1).join(', ');
-      doc.text(`${addressLine2} | ${shopPhone}`, pageW / 2, yPos, { align: 'center' });
+      const addressLine1 = shopAddress.split('\n')[0] || '';
+      doc.text(`${addressLine1} | ${shopPhone}`, pageW / 2, yPos, { align: 'center' });
+      
       yPos += 8;
-      doc.setFontSize(16);
+      doc.setFontSize(14);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(...black);
       doc.text('Multi-Point Vehicle Inspection', pageW / 2, yPos, { align: 'center' });
@@ -132,7 +132,7 @@ export default function InspectionsPage() {
 
       // --- Customer/Vehicle Info Grid ---
       const infoBody = [
-          [`Customer Name: ${customer.name}`, `Work Order: ${inspection.id.substring(0, 7)}`, `Mileage: `],
+          [`Customer Name: ${customer.name}`, `Work Order: ${inspection.id.substring(0, 7)}`, `Mileage: ${inspection.mileage}`],
           [`Year: ${vehicle.year}`, `Make: ${vehicle.make}`, `Model: ${vehicle.model}`],
           [`VIN: ${vehicle.vin}`, `Technician: ${inspection.technicianName}`, `Date: ${new Date(inspection.inspectionDate).toLocaleDateString()}`]
       ];
@@ -140,34 +140,37 @@ export default function InspectionsPage() {
           startY: yPos,
           body: infoBody,
           theme: 'grid',
-          styles: { fontSize: 9, cellPadding: 1, overflow: 'linebreak', lineColor: black, lineWidth: 0.1, textColor: black },
+          styles: { fontSize: 9, cellPadding: 1.5, overflow: 'linebreak', lineColor: black, lineWidth: 0.1, textColor: black },
           columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 'auto' } }
       });
       yPos = (doc as any).lastAutoTable.finalY + 5;
 
 
       // --- Legend ---
-      autoTable(doc, {
-          startY: yPos,
-          body: [['CHECKED AND OKAY AT THIS TIME', 'MAY REQUIRE FUTURE ATTENTION', 'REQUIRES IMMEDIATE ATTENTION']],
-          theme: 'plain',
-          styles: {
-              fontSize: 8,
-              halign: 'center',
-              valign: 'middle',
-              cellPadding: 2,
-              textColor: [255, 255, 255],
-              fontStyle: 'bold'
-          },
-          willDrawCell: (data) => {
-              if (data.section === 'body') {
-                  if (data.column.index === 0) doc.setFillColor(...green);
-                  if (data.column.index === 1) doc.setFillColor(...yellow);
-                  if (data.column.index === 2) doc.setFillColor(...red);
-              }
-          },
-      });
-      yPos = (doc as any).lastAutoTable.finalY + 5;
+      const legendY = yPos;
+      const legendBoxSize = 3;
+      const legendTextY = legendY + (legendBoxSize / 2) + 1;
+      
+      doc.setFontSize(7);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(...black);
+      
+      // Green
+      doc.setFillColor(...green);
+      doc.rect(leftMargin, legendY, legendBoxSize, legendBoxSize, 'F');
+      doc.text('CHECKED AND OKAY AT THIS TIME', leftMargin + 5, legendTextY);
+      
+      // Yellow
+      doc.setFillColor(...yellow);
+      doc.rect(leftMargin + 65, legendY, legendBoxSize, legendBoxSize, 'F');
+      doc.text('MAY REQUIRE FUTURE ATTENTION', leftMargin + 70, legendTextY);
+      
+      // Red
+      doc.setFillColor(...red);
+      doc.rect(leftMargin + 130, legendY, legendBoxSize, legendBoxSize, 'F');
+      doc.text('REQUIRES IMMEDIATE ATTENTION', leftMargin + 135, legendTextY);
+      yPos += 10;
+      
       const mainContentStartY = yPos;
 
       // --- Main Content ---
@@ -178,10 +181,7 @@ export default function InspectionsPage() {
       const getItem = (name: string) => inspection.items.find(i => i.name === name) || { status: 'good', notes: '' };
 
       const createCategoryTable = (title: string, itemNames: string[], startY: number) => {
-          const body = itemNames.map(name => {
-              const item = getItem(name);
-              return [name, item.status];
-          });
+          const body = itemNames.map(name => [name, getItem(name).status]);
 
           autoTable(doc, {
               startY: startY,
@@ -203,12 +203,32 @@ export default function InspectionsPage() {
               willDrawCell: (data) => {
                   if (data.column.dataKey === 1 && data.section === 'body') {
                       const status = data.cell.raw as string;
-                      let color: [number, number, number] | null = null;
-                      if (status === 'good') color = green;
-                      else if (status === 'attention') color = yellow;
-                      else if (status === 'urgent') color = red;
-                      if (color) {
-                          doc.setFillColor(...color);
+                      data.cell.text = ''; // Prevent drawing text
+
+                      const boxSize = 3;
+                      const initialX = data.cell.x + 4;
+                      const y = data.cell.y + (data.cell.height / 2) - (boxSize / 2);
+                      const spacing = 7;
+
+                      doc.setDrawColor(...black);
+                      doc.setLineWidth(0.1);
+
+                      doc.rect(initialX, y, boxSize, boxSize);
+                      if (status === 'good') {
+                          doc.setFillColor(...green);
+                          doc.rect(initialX, y, boxSize, boxSize, 'F');
+                      }
+
+                      doc.rect(initialX + spacing, y, boxSize, boxSize);
+                      if (status === 'attention') {
+                          doc.setFillColor(...yellow);
+                          doc.rect(initialX + spacing, y, boxSize, boxSize, 'F');
+                      }
+
+                      doc.rect(initialX + spacing * 2, y, boxSize, boxSize);
+                      if (status === 'urgent') {
+                          doc.setFillColor(...red);
+                          doc.rect(initialX + spacing * 2, y, boxSize, boxSize, 'F');
                       }
                   } else if (data.section === 'body') {
                     data.cell.styles.textColor = black;
@@ -217,9 +237,9 @@ export default function InspectionsPage() {
           });
           return (doc as any).lastAutoTable.finalY;
       };
-
-      const topsideComponents = ['Wipers/Washers', 'A/C and Heater Operation', 'Headlights & Taillights', 'Turn Signals & Hazard Lights', 'Drive Belts', 'Hoses', 'Battery & Terminals', 'Emergency Brake Operation', 'Dash Warning Lights'];
-      const topsideFluidsFilters = ['Engine Oil', 'Coolant', 'Brake Fluid', 'Power Steering Fluid', 'Transmission Fluid', 'Air Filter', 'Cabin Air Filter'];
+      
+      const topsideComponents = ['Wipers/Washers', 'A/C and Heater Operation', 'Headlights & Taillights', 'Turn Signals & Hazard Lights', 'Emergency Brake Operation', 'Dash Warning Lights'];
+      const topsideFluidsFilters = ['Engine Oil', 'Coolant', 'Brake Fluid', 'Power Steering Fluid', 'Transmission Fluid', 'Air Filter', 'Cabin Air Filter', 'Drive Belts', 'Hoses', 'Battery & Terminals'];
       const bottomsideComponents = ['Exhaust System', 'Steering Components', 'Suspension Components (Shocks/Struts)', 'CV Axles/Boots'];
       const brakes = ['Front Brake Pads/Shoes', 'Rear Brake Pads/Shoes', 'Brake Rotors/Drums', 'Brake Lines & Hoses'];
 
@@ -229,7 +249,7 @@ export default function InspectionsPage() {
       doc.text("TOPSIDE", leftMargin, yPos);
       yPos += 4;
       yPos = createCategoryTable('Components', topsideComponents.filter(name => getItem(name)), yPos);
-      yPos += 2;
+      yPos += 5;
       yPos = createCategoryTable('Fluids & Filters', topsideFluidsFilters.filter(name => getItem(name)), yPos);
       yPos += 6;
 
@@ -239,20 +259,33 @@ export default function InspectionsPage() {
       doc.text("BOTTOMSIDE", leftMargin, yPos);
       yPos += 4;
       yPos = createCategoryTable('Components', bottomsideComponents.filter(name => getItem(name)), yPos);
-      yPos += 2;
+      yPos += 5;
       yPos = createCategoryTable('Brakes', brakes.filter(name => getItem(name)), yPos);
 
       const mainContentFinalY = yPos;
+      
+      const notesHeaderY = mainContentStartY - 5;
+      const notesBoxY = mainContentStartY;
 
       doc.setFillColor(...gray);
-      doc.rect(rightNotesX, mainContentStartY - 5, rightNotesWidth, 7, 'F');
+      doc.rect(rightNotesX, notesHeaderY, rightNotesWidth, 7, 'F');
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10);
       doc.setTextColor(255, 255, 255);
-      doc.text("NOTES/COMMENTS", rightNotesX + (rightNotesWidth / 2), mainContentStartY - 1, { align: 'center' });
+      doc.text("NOTES/COMMENTS", rightNotesX + (rightNotesWidth / 2), notesHeaderY + 5, { align: 'center' });
 
       doc.setDrawColor(...black);
-      doc.rect(rightNotesX, mainContentStartY - 5, rightNotesWidth, mainContentFinalY - mainContentStartY + 5);
+      const notesBoxHeight = mainContentFinalY - notesBoxY;
+      doc.rect(rightNotesX, notesBoxY, rightNotesWidth, notesBoxHeight);
+
+      doc.setDrawColor(220, 220, 220); // light gray for lines
+      doc.setLineWidth(0.1);
+      const lineHeight = 4.7;
+      let lineY = notesBoxY + lineHeight;
+      while (lineY < (notesBoxY + notesBoxHeight)) {
+          doc.line(rightNotesX + 1, lineY, rightNotesX + rightNotesWidth - 1, lineY);
+          lineY += lineHeight;
+      }
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8);
@@ -266,8 +299,8 @@ export default function InspectionsPage() {
               allNotes.push(`${item.name}: ${item.notes}`);
           }
       });
-      const notesText = doc.splitTextToSize(allNotes.join('\n'), rightNotesWidth - 4);
-      doc.text(notesText, rightNotesX + 2, mainContentStartY + 5);
+      const notesText = doc.splitTextToSize(allNotes.join('\n\n'), rightNotesWidth - 4);
+      doc.text(notesText, rightNotesX + 2, notesBoxY + 4);
 
       const pdfDataUri = doc.output('datauristring');
       const pdfWindow = window.open();

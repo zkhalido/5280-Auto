@@ -33,6 +33,7 @@ type EditInspectionFormProps = {
 export function EditInspectionForm({ isOpen, onOpenChange, onInspectionUpdated, inspection, customers }: EditInspectionFormProps) {
   const db = useFirestore();
   const [technicianName, setTechnicianName] = useState('');
+  const [mileage, setMileage] = useState('');
   const [summaryNotes, setSummaryNotes] = useState('');
   const [items, setItems] = useState<InspectionItem[]>([]);
 
@@ -47,6 +48,7 @@ export function EditInspectionForm({ isOpen, onOpenChange, onInspectionUpdated, 
       setTechnicianName(inspection.technicianName);
       setSummaryNotes(inspection.summaryNotes);
       setItems(JSON.parse(JSON.stringify(inspection.items))); // Deep copy
+      setMileage(inspection.mileage || '');
     }
   }, [inspection, isOpen]);
 
@@ -64,11 +66,12 @@ export function EditInspectionForm({ isOpen, onOpenChange, onInspectionUpdated, 
   
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inspection || !technicianName) return;
+    if (!inspection || !technicianName || !mileage) return;
 
     const updatedInspection: Inspection = {
       ...inspection,
       technicianName,
+      mileage,
       items,
       summaryNotes,
     };
@@ -88,7 +91,7 @@ export function EditInspectionForm({ isOpen, onOpenChange, onInspectionUpdated, 
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex-grow flex flex-col gap-4 overflow-hidden">
-          <div className="grid md:grid-cols-3 gap-4">
+          <div className="grid md:grid-cols-2 gap-4">
              <div className="space-y-2">
                 <Label>Customer</Label>
                 <Input value={customer?.name || ''} readOnly disabled />
@@ -100,6 +103,10 @@ export function EditInspectionForm({ isOpen, onOpenChange, onInspectionUpdated, 
              <div className="space-y-2">
                 <Label htmlFor="technician">Technician Name</Label>
                 <Input id="technician" value={technicianName} onChange={e => setTechnicianName(e.target.value)} required />
+             </div>
+             <div className="space-y-2">
+                <Label htmlFor="mileage-edit">Mileage</Label>
+                <Input id="mileage-edit" value={mileage} onChange={e => setMileage(e.target.value)} required />
              </div>
           </div>
           <ScrollArea className="flex-grow border rounded-md p-4">
