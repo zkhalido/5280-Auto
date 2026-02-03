@@ -103,17 +103,30 @@ export default function InspectionsPage() {
       let yPos = 15;
 
       // --- PDF Header ---
-      doc.setFontSize(14);
+      const text5280 = "5280 ";
+      const textAuto = "Auto";
+      doc.setFontSize(16);
       doc.setFont('helvetica', 'bold');
-      doc.text(shopAddress.split('\n')[0], pageW / 2, yPos, { align: 'center' });
+      const textWidth5280 = doc.getStringUnitWidth(text5280) * doc.getFontSize() / doc.internal.scaleFactor;
+      const textWidthAuto = doc.getStringUnitWidth(textAuto) * doc.getFontSize() / doc.internal.scaleFactor;
+      const totalHeaderWidth = textWidth5280 + textWidthAuto;
+      const headerStartX = (pageW - totalHeaderWidth) / 2;
+
+      doc.setTextColor(...red);
+      doc.text(text5280, headerStartX, yPos);
+      doc.setTextColor(...black);
+      doc.text(textAuto, headerStartX + textWidth5280, yPos);
+
       yPos += 6;
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
+      doc.setTextColor(...black);
       const addressLine2 = shopAddress.split('\n').slice(1).join(', ');
       doc.text(`${addressLine2} | ${shopPhone}`, pageW / 2, yPos, { align: 'center' });
       yPos += 8;
       doc.setFontSize(16);
       doc.setFont('helvetica', 'bold');
+      doc.setTextColor(...black);
       doc.text('Multi-Point Vehicle Inspection', pageW / 2, yPos, { align: 'center' });
       yPos += 10;
 
@@ -126,8 +139,8 @@ export default function InspectionsPage() {
       autoTable(doc, {
           startY: yPos,
           body: infoBody,
-          theme: 'plain',
-          styles: { fontSize: 9, cellPadding: 1, overflow: 'linebreak' },
+          theme: 'grid',
+          styles: { fontSize: 9, cellPadding: 1, overflow: 'linebreak', lineColor: black, lineWidth: 0.1, textColor: black },
           columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 'auto' } }
       });
       yPos = (doc as any).lastAutoTable.finalY + 5;
@@ -178,11 +191,11 @@ export default function InspectionsPage() {
                   { header: 'Component', dataKey: 0 },
                   { header: 'Condition', dataKey: 1 },
               ],
-              theme: 'striped',
+              theme: 'grid',
               tableWidth: leftTableWidth,
               margin: { left: leftMargin },
-              styles: { fontSize: 8, cellPadding: 1.5, overflow: 'linebreak' },
-              headStyles: { fillColor: gray, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
+              styles: { fontSize: 8, cellPadding: 1.5, overflow: 'linebreak', lineColor: black, lineWidth: 0.1 },
+              headStyles: { fillColor: gray, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center', lineColor: black, lineWidth: 0.1 },
               columnStyles: {
                   0: { cellWidth: 'auto' },
                   1: { cellWidth: 25, halign: 'center' },
@@ -197,6 +210,8 @@ export default function InspectionsPage() {
                       if (color) {
                           doc.setFillColor(...color);
                       }
+                  } else if (data.section === 'body') {
+                    data.cell.styles.textColor = black;
                   }
               },
           });
@@ -215,8 +230,8 @@ export default function InspectionsPage() {
       yPos += 4;
       yPos = createCategoryTable('Components', topsideComponents.filter(name => getItem(name)), yPos);
       yPos += 2;
-      yPos = createCategoryTable('Fluids', topsideFluidsFilters.filter(name => getItem(name)), yPos);
-      yPos += 4;
+      yPos = createCategoryTable('Fluids & Filters', topsideFluidsFilters.filter(name => getItem(name)), yPos);
+      yPos += 6;
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10);
@@ -236,7 +251,7 @@ export default function InspectionsPage() {
       doc.setTextColor(255, 255, 255);
       doc.text("NOTES/COMMENTS", rightNotesX + (rightNotesWidth / 2), mainContentStartY - 1, { align: 'center' });
 
-      doc.setDrawColor(...gray);
+      doc.setDrawColor(...black);
       doc.rect(rightNotesX, mainContentStartY - 5, rightNotesWidth, mainContentFinalY - mainContentStartY + 5);
 
       doc.setFont('helvetica', 'normal');
@@ -299,10 +314,6 @@ export default function InspectionsPage() {
     if (db) {
       deleteInspection(db, inspectionId);
     }
-  };
-
-  const handleViewClick = (inspectionId: string) => {
-    router.push(`/inspections/${inspectionId}`);
   };
   
   const filteredAndSortedInspections = useMemo(() => {
