@@ -1,3 +1,4 @@
+
 'use client';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
@@ -17,7 +18,7 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { getInspectionsCollection, getCustomersCollection, getVehiclesCollection, addInspection, deleteInspection, updateInspection } from '@/lib/data';
-import { PlusCircle, Trash2, FileText, FilePenLine } from 'lucide-react';
+import { PlusCircle, Trash2, FilePenLine, Eye } from 'lucide-react';
 import type { Inspection, Customer, Vehicle } from '@/lib/types';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
@@ -27,6 +28,7 @@ import { EditInspectionForm } from './_components/edit-inspection-form';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 const SHOP_ADDRESS_KEY = '5280-shop-address';
 const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
@@ -49,7 +51,7 @@ export default function InspectionsPage() {
   const [page, setPage] = useState(0);
   const [perPage, setPerPage] = useState(25);
   const [searchQuery, setSearchQuery] = useState('');
-
+  const router = useRouter();
   const { toast } = useToast();
   const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
   const [shopPhone, setShopPhone] = useState(DEFAULT_SHOP_PHONE);
@@ -74,181 +76,237 @@ export default function InspectionsPage() {
 
   const generateAndShowPdf = (inspectionId: string) => {
     try {
-        const inspection = inspections?.find(i => i.id === inspectionId);
-        if (!inspection) {
-            toast({
-                title: "Error Generating PDF",
-                description: "Could not find the inspection data.",
-                variant: "destructive",
-            });
-            return;
-        }
+      const inspection = inspections?.find(i => i.id === inspectionId);
+      if (!inspection) {
+        toast({ variant: "destructive", title: "Error", description: "Could not find inspection data." });
+        return;
+      }
+  
+      const { customer, vehicle } = getInspectionDetails(inspection);
+      if (!customer || !vehicle) {
+        toast({ variant: "destructive", title: "Error", description: "Could not find customer or vehicle data." });
+        return;
+      }
 
-        const { customer, vehicle } = getInspectionDetails(inspection);
+      const doc = new jsPDF();
 
-        if (!customer || !vehicle) {
-            toast({
-                title: "Error Generating PDF",
-                description: "Could not find customer or vehicle data for this inspection.",
-                variant: "destructive",
-            });
-            return;
-        }
+      const green = [40, 167, 69];
+      const yellow = [255, 193, 7];
+      const red = [220, 53, 69];
+      const black = [0, 0, 0];
+      const gray = [52, 58, 64];
 
-        const doc = new jsPDF();
+      const pageW = doc.internal.pageSize.width;
+      const leftMargin = 14;
+      const rightMargin = 14;
+      const contentWidth = pageW - leftMargin - rightMargin;
+      let yPos = 15;
 
-        // Constants for layout
-        const pageW = doc.internal.pageSize.width;
-        const leftMargin = 14;
-        const rightMargin = 14;
-        const contentWidth = pageW - leftMargin - rightMargin;
-        const colWidth = pageW / 2 - leftMargin - 4;
-        let yPos = 15;
+      // --- PDF Header ---
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'bold');
+      doc.text(shopAddress.split('\n')[0], pageW / 2, yPos, { align: 'center' });
+      yPos += 6;
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      const addressLine2 = shopAddress.split('\n').slice(1).join(', ');
+      doc.text(`${addressLine2} | ${shopPhone}`, pageW / 2, yPos, { align: 'center' });
+      yPos += 8;
+      doc.setFontSize(16);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Multi-Point Vehicle Inspection', pageW / 2, yPos, { align: 'center' });
+      yPos += 10;
 
-        // --- PDF Header ---
-        doc.setFontSize(18);
-        doc.setFont('helvetica', 'bold');
-        doc.text('VISUAL VEHICLE INSPECTION REPORT', pageW / 2, yPos, { align: 'center' });
-        yPos += 8;
+      // --- Customer/Vehicle Info Grid ---
+      const infoBody = [
+          [`Customer Name: ${customer.name}`, `Work Order: ${inspection.id.substring(0, 7)}`, `Mileage: `],
+          [`Year: ${vehicle.year}`, `Make: ${vehicle.make}`, `Model: ${vehicle.model}`],
+          [`VIN: ${vehicle.vin}`, `Technician: ${inspection.technicianName}`, `Date: ${new Date(inspection.inspectionDate).toLocaleDateString()}`]
+      ];
+      autoTable(doc, {
+          startY: yPos,
+          body: infoBody,
+          theme: 'plain',
+          styles: { fontSize: 9, cellPadding: 1, overflow: 'linebreak' },
+          columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 'auto' } }
+      });
+      yPos = (doc as any).lastAutoTable.finalY + 5;
 
-        // --- Customer/Vehicle Info Grid ---
-        autoTable(doc, {
-            startY: yPos,
-            body: [
-                [`Dealer Name: 5280 Auto`, `Technician: ${inspection.technicianName}`],
-                [`Customer Name: ${customer.name}`, `Date: ${new Date(inspection.inspectionDate).toLocaleDateString()}`],
-                [`Yr./Make/Model: ${vehicle.year} ${vehicle.make} ${vehicle.model}`, `Repair Order #: ${inspection.id.substring(0, 7)}`],
-                [`VIN: ${vehicle.vin}`, ''],
-            ],
-            theme: 'plain',
-            styles: { fontSize: 9, cellPadding: 1 },
-            columnStyles: { 0: { cellWidth: 'auto' }, 1: { cellWidth: 'auto' } }
-        });
-        yPos = (doc as any).lastAutoTable.finalY + 5;
-        
-        // --- Legend ---
-        const legendY = yPos;
-        const legendBoxSize = 5;
-        doc.setFontSize(8);
-        
-        doc.setFillColor(40, 167, 69); // Green
-        doc.rect(leftMargin, legendY, legendBoxSize, legendBoxSize, 'F');
-        doc.text('CHECKED AND OKAY', leftMargin + 7, legendY + 4);
-        
-        doc.setFillColor(255, 193, 7); // Yellow
-        doc.rect(leftMargin + 50, legendY, legendBoxSize, legendBoxSize, 'F');
-        doc.text('MAY NEED FUTURE ATTENTION', leftMargin + 57, legendY + 4);
 
-        doc.setFillColor(220, 53, 69); // Red
-        doc.rect(leftMargin + 110, legendY, legendBoxSize, legendBoxSize, 'F');
-        doc.text('REQUIRES IMMEDIATE ATTENTION', leftMargin + 117, legendY + 4);
-        yPos += 10;
-        
-        const inspectionLayout = {
-            left: [
-                { title: 'INTERIOR/EXTERIOR', items: [ 'Wipers/Washers', 'A/C and Heater Operation', 'Emergency Brake Operation', 'Headlights & Taillights', 'Turn Signals & Hazard Lights', 'Dash Warning Lights'] },
-                { title: 'UNDER VEHICLE', items: ['Exhaust System', 'Steering Components', 'Suspension Components (Shocks/Struts)', 'CV Axles/Boots'] },
-            ],
-            right: [
-                { title: 'BRAKES', items: ['Front Brake Pads/Shoes', 'Rear Brake Pads/Shoes', 'Brake Rotors/Drums', 'Brake Lines & Hoses'] },
-                { title: 'UNDER HOOD', items: ['Engine Oil', 'Coolant', 'Brake Fluid', 'Power Steering Fluid', 'Transmission Fluid', 'Air Filter', 'Cabin Air Filter', 'Drive Belts', 'Hoses', 'Battery & Terminals'] },
-            ]
-        };
+      // --- Legend ---
+      autoTable(doc, {
+          startY: yPos,
+          body: [['CHECKED AND OKAY AT THIS TIME', 'MAY REQUIRE FUTURE ATTENTION', 'REQUIRES IMMEDIATE ATTENTION']],
+          theme: 'plain',
+          styles: {
+              fontSize: 8,
+              halign: 'center',
+              valign: 'middle',
+              cellPadding: 2,
+              textColor: [255, 255, 255],
+              fontStyle: 'bold'
+          },
+          willDrawCell: (data) => {
+              if (data.section === 'body') {
+                  if (data.column.index === 0) doc.setFillColor(...green);
+                  if (data.column.index === 1) doc.setFillColor(...yellow);
+                  if (data.column.index === 2) doc.setFillColor(...red);
+              }
+          },
+      });
+      yPos = (doc as any).lastAutoTable.finalY + 5;
+      const mainContentStartY = yPos;
 
-        const getItem = (name: string) => inspection.items.find(i => i.name === name) || { status: 'good', notes: '' };
+      // --- Main Content ---
+      const leftTableWidth = contentWidth * 0.6;
+      const rightNotesX = leftMargin + leftTableWidth + 5;
+      const rightNotesWidth = contentWidth - leftTableWidth - 5;
 
-        const generateTableForCategory = (title: string, itemNames: string[], startY: number, startX: number) => {
-            const body = itemNames.map(name => {
-                const item = getItem(name);
-                return [item.status, name, item.notes];
-            });
+      const getItem = (name: string) => inspection.items.find(i => i.name === name) || { status: 'good', notes: '' };
 
-            autoTable(doc, {
-                startY: startY,
-                head: [[{ content: title, colSpan: 3, styles: { halign: 'center', fillColor: [52, 58, 64], textColor: 255 } }]],
-                body: body,
-                columns: [
-                    { header: 'Status', dataKey: 0 },
-                    { header: 'Item', dataKey: 1 },
-                    { header: 'Notes', dataKey: 2 },
-                ],
-                theme: 'striped',
-                margin: { left: startX },
-                tableWidth: colWidth,
-                styles: { fontSize: 8, cellPadding: 1.5, overflow: 'linebreak' },
-                headStyles: { fillColor: [108, 117, 125] },
-                columnStyles: {
-                    0: { cellWidth: 18, halign: 'center' },
-                    1: { cellWidth: 'auto' },
-                    2: { cellWidth: 30 },
-                },
-                willDrawCell: (data) => {
-                    if (data.column.index === 0 && data.section === 'body') {
-                        const status = data.cell.raw as string;
-                        let color: [number, number, number] | null = null;
-                        if (status === 'good') color = [40, 167, 69]; // Green
-                        else if (status === 'attention') color = [255, 193, 7]; // Yellow
-                        else if (status === 'urgent') color = [220, 53, 69]; // Red
-                        if (color) {
-                            doc.setFillColor(...color);
-                            doc.setTextColor(255);
-                        }
-                    }
-                },
-                didDrawCell: (data) => {
-                    doc.setTextColor(0);
-                    doc.setFillColor(255);
-                }
-            });
-            return (doc as any).lastAutoTable.finalY;
-        };
+      const createCategoryTable = (title: string, itemNames: string[], startY: number) => {
+          const body = itemNames.map(name => {
+              const item = getItem(name);
+              return [name, item.status];
+          });
 
-        let yLeft = yPos;
-        for (const cat of inspectionLayout.left) {
-            yLeft = generateTableForCategory(cat.title, cat.items, yLeft, leftMargin) + 3;
-        }
+          autoTable(doc, {
+              startY: startY,
+              head: [[title]],
+              body: body,
+              columns: [
+                  { header: 'Component', dataKey: 0 },
+                  { header: 'Condition', dataKey: 1 },
+              ],
+              theme: 'striped',
+              tableWidth: leftTableWidth,
+              margin: { left: leftMargin },
+              styles: { fontSize: 8, cellPadding: 1.5, overflow: 'linebreak' },
+              headStyles: { fillColor: gray, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
+              columnStyles: {
+                  0: { cellWidth: 'auto' },
+                  1: { cellWidth: 25, halign: 'center' },
+              },
+              willDrawCell: (data) => {
+                  if (data.column.dataKey === 1 && data.section === 'body') {
+                      const status = data.cell.raw as string;
+                      let color: [number, number, number] | null = null;
+                      if (status === 'good') color = green;
+                      else if (status === 'attention') color = yellow;
+                      else if (status === 'urgent') color = red;
+                      if (color) {
+                          doc.setFillColor(...color);
+                      }
+                  }
+              },
+          });
+          return (doc as any).lastAutoTable.finalY;
+      };
 
-        let yRight = yPos;
-        for (const cat of inspectionLayout.right) {
-            yRight = generateTableForCategory(cat.title, cat.items, yRight, rightMargin + colWidth + 8) + 3;
-        }
-        
-        let finalY = Math.max(yLeft, yRight);
-        if (inspection.summaryNotes) {
-            doc.setFontSize(10);
-            doc.setFont('helvetica', 'bold');
-            doc.text('COMMENTS / ESTIMATES', leftMargin, finalY + 8);
-            
-            doc.setFontSize(9);
-            doc.setFont('helvetica', 'normal');
-            doc.setDrawColor(150);
-            doc.rect(leftMargin, finalY + 10, contentWidth, 30);
-            const notesLines = doc.splitTextToSize(inspection.summaryNotes, contentWidth - 4);
-            doc.text(notesLines, leftMargin + 2, finalY + 15);
-        }
+      const topsideComponents = ['Wipers/Washers', 'A/C and Heater Operation', 'Headlights & Taillights', 'Turn Signals & Hazard Lights', 'Drive Belts', 'Hoses', 'Battery & Terminals', 'Emergency Brake Operation', 'Dash Warning Lights'];
+      const topsideFluidsFilters = ['Engine Oil', 'Coolant', 'Brake Fluid', 'Power Steering Fluid', 'Transmission Fluid', 'Air Filter', 'Cabin Air Filter'];
+      const bottomsideComponents = ['Exhaust System', 'Steering Components', 'Suspension Components (Shocks/Struts)', 'CV Axles/Boots'];
+      const brakes = ['Front Brake Pads/Shoes', 'Rear Brake Pads/Shoes', 'Brake Rotors/Drums', 'Brake Lines & Hoses'];
 
-        const pdfDataUri = doc.output('datauristring');
-        const pdfWindow = window.open();
-        if (pdfWindow) {
-            pdfWindow.document.write(`<iframe width='100%' height='100%' src='${pdfDataUri}'></iframe>`);
-            pdfWindow.document.title = `Inspection-${inspection.id.substring(0, 7)}`;
-        } else {
-             toast({
-                variant: "destructive",
-                title: "Pop-up Blocked",
-                description: "Your browser blocked the new tab. Please allow pop-ups for this site.",
-            });
-        }
-    } catch (error) {
-        console.error("Failed to generate PDF:", error);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(...black);
+      doc.text("TOPSIDE", leftMargin, yPos);
+      yPos += 4;
+      yPos = createCategoryTable('Components', topsideComponents.filter(name => getItem(name)), yPos);
+      yPos += 2;
+      yPos = createCategoryTable('Fluids', topsideFluidsFilters.filter(name => getItem(name)), yPos);
+      yPos += 4;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(...black);
+      doc.text("BOTTOMSIDE", leftMargin, yPos);
+      yPos += 4;
+      yPos = createCategoryTable('Components', bottomsideComponents.filter(name => getItem(name)), yPos);
+      yPos += 2;
+      yPos = createCategoryTable('Brakes', brakes.filter(name => getItem(name)), yPos);
+
+      const mainContentFinalY = yPos;
+
+      doc.setFillColor(...gray);
+      doc.rect(rightNotesX, mainContentStartY - 5, rightNotesWidth, 7, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(255, 255, 255);
+      doc.text("NOTES/COMMENTS", rightNotesX + (rightNotesWidth / 2), mainContentStartY - 1, { align: 'center' });
+
+      doc.setDrawColor(...gray);
+      doc.rect(rightNotesX, mainContentStartY - 5, rightNotesWidth, mainContentFinalY - mainContentStartY + 5);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(...black);
+      const allNotes: string[] = [];
+      if (inspection.summaryNotes) {
+          allNotes.push(`Summary: ${inspection.summaryNotes}`);
+      }
+      inspection.items.forEach(item => {
+          if (item.notes.trim()) {
+              allNotes.push(`${item.name}: ${item.notes}`);
+          }
+      });
+      const notesText = doc.splitTextToSize(allNotes.join('\n'), rightNotesWidth - 4);
+      doc.text(notesText, rightNotesX + 2, mainContentStartY + 5);
+
+      yPos = mainContentFinalY + 5;
+
+      yPos += 5;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text("Tire & Brake Condition", leftMargin, yPos);
+      yPos += 5;
+
+      const tireBoxWidth = (contentWidth / 2) - 5;
+      const tireBoxHeight = 40;
+
+      const drawTireBox = (x: number, y: number, label: string) => {
+          doc.setDrawColor(150);
+          doc.rect(x, y, tireBoxWidth, tireBoxHeight);
+          doc.setFont('helvetica', 'bold');
+          doc.text(label, x + 2, y + 5);
+          doc.setFont('helvetica', 'normal');
+          const lineY = y + 8;
+          doc.text("Tread Wear: __________", x + 2, lineY + 5);
+          doc.text("Tread Depth: _________", x + 2, lineY + 10);
+          doc.text("Tire Pressure: ________", x + 2, lineY + 15);
+          doc.text("Brake Pads:", x + 2, lineY + 20);
+          doc.text("Outer: _____ Inner: ____", x + 8, lineY + 25);
+      }
+
+      drawTireBox(leftMargin, yPos, 'Left Front');
+      drawTireBox(leftMargin + tireBoxWidth + 10, yPos, 'Right Front');
+      yPos += tireBoxHeight + 5;
+      drawTireBox(leftMargin, yPos, 'Left Rear');
+      drawTireBox(leftMargin + tireBoxWidth + 10, yPos, 'Right Rear');
+
+      const pdfDataUri = doc.output('datauristring');
+      const pdfWindow = window.open();
+      if (pdfWindow) {
+        pdfWindow.document.write(`<iframe width='100%' height='100%' src='${pdfDataUri}'></iframe>`);
+        pdfWindow.document.title = `Inspection-${inspection.id.substring(0, 7)}`;
+      } else {
         toast({
-            variant: "destructive",
-            title: "PDF Generation Failed",
-            description: "An unexpected error occurred while creating the PDF.",
+          variant: "destructive",
+          title: "Pop-up Blocked",
+          description: "Your browser blocked the new tab. Please allow pop-ups for this site.",
         });
+      }
+
+    } catch (error) {
+      console.error("Failed to generate PDF:", error);
+      toast({
+        variant: "destructive",
+        title: "PDF Generation Failed",
+        description: error instanceof Error ? error.message : "An unexpected error occurred.",
+      });
     }
   };
-
 
   const handleAddInspection = (newInspection: Omit<Inspection, 'id'>) => {
     if (db) {
@@ -272,6 +330,10 @@ export default function InspectionsPage() {
     if (db) {
       deleteInspection(db, inspectionId);
     }
+  };
+
+  const handleViewClick = (inspectionId: string) => {
+    router.push(`/inspections/${inspectionId}`);
   };
   
   const filteredAndSortedInspections = useMemo(() => {
@@ -345,7 +407,7 @@ export default function InspectionsPage() {
                       <TableCell className="hidden md:table-cell">{inspection.technicianName}</TableCell>
                       <TableCell className="flex justify-end space-x-1">
                         <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => generateAndShowPdf(inspection.id)}>
-                          <FileText className="h-4 w-4" />
+                           <Eye className="h-4 w-4" />
                           <span className="sr-only">Generate PDF</span>
                         </Button>
                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditClick(inspection)}>
