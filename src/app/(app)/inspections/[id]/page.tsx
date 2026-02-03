@@ -10,38 +10,17 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import type { Inspection, Customer, Vehicle, InspectionItem } from "@/lib/types";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
-import { FileText } from "lucide-react";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import { useEffect, useState, useMemo } from "react";
+import { useMemo } from "react";
 import { notFound } from "next/navigation";
-import { useToast } from "@/hooks/use-toast";
 
-
-const SHOP_ADDRESS_KEY = '5280-shop-address';
-const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
-const SHOP_PHONE_KEY = '5280-shop-phone';
-const DEFAULT_SHOP_PHONE = '(720) 235-9449';
 
 export default function InspectionDetailPage() {
   const db = useFirestore();
   const params = useParams();
   const id = params.id as string;
 
-  const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
-  const [shopPhone, setShopPhone] = useState(DEFAULT_SHOP_PHONE);
-  const { toast } = useToast();
-
-  useEffect(() => {
-    const savedAddress = localStorage.getItem(SHOP_ADDRESS_KEY);
-    setShopAddress(savedAddress || DEFAULT_SHOP_ADDRESS);
-    const savedPhone = localStorage.getItem(SHOP_PHONE_KEY);
-    setShopPhone(savedPhone || DEFAULT_SHOP_PHONE);
-  }, []);
-  
   const inspectionRef = useMemoFirebase(() => db ? getInspectionDoc(db, id) : null, [db, id]);
   const { data: inspection, isLoading: inspectionLoading, error } = useDoc<Inspection>(inspectionRef);
 
@@ -76,128 +55,6 @@ export default function InspectionDetailPage() {
       default: return 'default';
     }
   };
-
-  const generateAndShowPdf = () => {
-    if (!inspection || !customer || !vehicle || !Array.isArray(inspection.items)) {
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "Cannot generate PDF. Required data is not yet available or is incomplete.",
-        });
-        return;
-    }
-    
-    try {
-      const doc = new jsPDF();
-      const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
-      let yPos = 20;
-
-      // Header
-      doc.setFontSize(20);
-      doc.setFont("helvetica", "bold");
-      doc.text("5280 AUTO", 20, yPos);
-      doc.setFontSize(10);
-      doc.setFont("helvetica", "normal");
-      doc.text(shopAddress.split('\n'), 20, yPos + 5);
-      
-      doc.setFontSize(22);
-      doc.setFont("helvetica", "bold");
-      doc.text("Vehicle Inspection Report", 190, yPos, { align: "right" });
-      doc.setFontSize(10);
-      doc.setFont("helvetica", "normal");
-      doc.text(`Report ID: ${inspection.id.substring(0, 7).toUpperCase()}`, 190, yPos + 7, { align: "right" });
-      doc.text(`Date: ${new Date(inspection.inspectionDate).toLocaleDateString()}`, 190, yPos + 12, { align: "right" });
-      
-      yPos += 30;
-      
-      // Customer and Vehicle
-      doc.setFontSize(10);
-      doc.setFont("helvetica", "bold");
-      doc.text("CUSTOMER", 20, yPos);
-      doc.setFont("helvetica", "normal");
-      doc.text(customer.name, 20, yPos + 5);
-
-      doc.setFont("helvetica", "bold");
-      doc.text("VEHICLE", 190, yPos, { align: "right" });
-      doc.setFont("helvetica", "normal");
-      doc.text(`${vehicle.year} ${vehicle.make} ${vehicle.model}`, 190, yPos + 5, { align: "right" });
-      doc.text(`VIN: ${vehicle.vin}`, 190, yPos + 10, { align: "right" });
-      
-      yPos += 25;
-
-      // Create a separate table for each category
-      Object.entries(groupedItems).forEach(([category, items]) => {
-        if (yPos > pageHeight - 60) {
-          doc.addPage();
-          yPos = 20;
-        }
-
-        doc.setFontSize(14);
-        doc.setFont("helvetica", "bold");
-        doc.text(category, 14, yPos);
-        yPos += 8;
-
-        autoTable(doc, {
-          startY: yPos,
-          head: [['Item', 'Status', 'Notes']],
-          body: items.map(item => [
-            item.name,
-            item.status.charAt(0).toUpperCase() + item.status.slice(1),
-            item.notes || 'N/A'
-          ]),
-          theme: 'striped',
-          headStyles: { fillColor: [220, 53, 69] },
-          styles: { fontSize: 10 },
-          margin: { left: 14, right: 14 },
-          didDrawPage: (data) => { yPos = data.cursor?.y || yPos; },
-        });
-
-        const autoTableFinalY = (doc as any).lastAutoTable.finalY;
-        yPos = autoTableFinalY ? autoTableFinalY + 10 : yPos + 10;
-      });
-
-      // Technician Summary
-      if (inspection.summaryNotes) {
-        if (yPos > pageHeight - 40) {
-          doc.addPage();
-          yPos = 20;
-        }
-        doc.setFontSize(12);
-        doc.setFont("helvetica", "bold");
-        doc.text("Technician Summary", 20, yPos);
-        yPos += 7;
-        doc.setFontSize(10);
-        doc.setFont("helvetica", "normal");
-        const summaryLines = doc.splitTextToSize(inspection.summaryNotes, 170);
-        doc.text(summaryLines, 20, yPos);
-        yPos += summaryLines.length * 5;
-      }
-
-      // Footer
-      const footerY = pageHeight - 20;
-      doc.setFontSize(8);
-      doc.text("Thank you for your business!", doc.internal.pageSize.width / 2, footerY, { align: "center" });
-      doc.text(`5280 Auto | ${shopPhone} | 5280AutoLLC@Gmail.com`, doc.internal.pageSize.width / 2, footerY + 5, { align: "center" });
-
-      const pdfDataUri = doc.output('datauristring');
-      const newWindow = window.open(pdfDataUri, '_blank');
-      if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
-        toast({
-          variant: "destructive",
-          title: "Pop-up Blocked",
-          description: "Your browser may have blocked the new tab. Please allow pop-ups for this site.",
-        });
-      }
-
-    } catch (e: any) {
-      console.error("Failed to generate PDF:", e);
-      toast({
-        variant: "destructive",
-        title: "PDF Generation Failed",
-        description: "An unexpected error occurred while creating the PDF: " + e.message,
-      });
-    }
-  };
   
   if (isLoading) {
     return <div className="p-8">Loading...</div>; // Or a skeleton loader
@@ -213,10 +70,6 @@ export default function InspectionDetailPage() {
         <h2 className="text-3xl font-bold tracking-tight">
           Inspection Report: {inspection.id.substring(0,7)}
         </h2>
-        <Button onClick={generateAndShowPdf}>
-            <FileText className="mr-2 h-4 w-4" />
-            Generate PDF
-        </Button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
