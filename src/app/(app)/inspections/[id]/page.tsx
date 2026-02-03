@@ -51,6 +51,17 @@ export default function InspectionDetailPage() {
   const vehicleRef = useMemoFirebase(() => (db && inspection) ? getVehicleDoc(db, inspection.vehicleId) : null, [db, inspection]);
   const { data: vehicle, isLoading: vehicleLoading } = useDoc<Vehicle>(vehicleRef);
   
+  const groupedItems = useMemo(() => {
+    if (!inspection?.items) return {};
+    return inspection.items.reduce((acc, item) => {
+      if (!acc[item.category]) {
+        acc[item.category] = [];
+      }
+      acc[item.category].push(item);
+      return acc;
+    }, {} as Record<string, InspectionItem[]>);
+  }, [inspection]);
+  
   if (error) {
     notFound();
   }
@@ -65,17 +76,6 @@ export default function InspectionDetailPage() {
       default: return 'default';
     }
   };
-  
-  const groupedItems = useMemo(() => {
-    if (!inspection?.items) return {};
-    return inspection.items.reduce((acc, item) => {
-      if (!acc[item.category]) {
-        acc[item.category] = [];
-      }
-      acc[item.category].push(item);
-      return acc;
-    }, {} as Record<string, InspectionItem[]>);
-  }, [inspection]);
 
   const generateAndShowPdf = () => {
     try {
@@ -124,30 +124,19 @@ export default function InspectionDetailPage() {
       doc.text(`VIN: ${vehicle.vin}`, 190, yPos + 10, { align: "right" });
       
       yPos += 25;
-
+      
+      // Build one large table body with category headers
       const tableBody: any[] = [];
-      Object.keys(groupedItems).forEach(category => {
+      Object.entries(groupedItems).forEach(([category, items]) => {
           tableBody.push([{
               content: category,
               colSpan: 3,
-              styles: { fontStyle: 'bold', fillColor: [230, 230, 230], textColor: [20, 20, 20] },
+              styles: { fontStyle: 'bold', fillColor: '#EEEEEE', textColor: '#333333' },
           }]);
-          groupedItems[category].forEach(item => {
-              let statusStyle = {};
-              switch (item.status) {
-                  case 'good':
-                      statusStyle = { textColor: [0, 150, 0] };
-                      break;
-                  case 'attention':
-                      statusStyle = { textColor: [255, 165, 0] };
-                      break;
-                  case 'urgent':
-                      statusStyle = { textColor: [220, 53, 69] };
-                      break;
-              }
+          items.forEach((item: InspectionItem) => {
               tableBody.push([
                   item.name,
-                  { content: item.status.charAt(0).toUpperCase() + item.status.slice(1), styles: { ...statusStyle, fontStyle: 'bold', halign: 'center' } },
+                  item.status.charAt(0).toUpperCase() + item.status.slice(1),
                   item.notes || 'N/A'
               ]);
           });
@@ -157,7 +146,7 @@ export default function InspectionDetailPage() {
           startY: yPos,
           head: [['Item', 'Status', 'Notes']],
           body: tableBody,
-          theme: 'grid',
+          theme: 'striped',
           headStyles: { fillColor: [220, 53, 69], textColor: [255, 255, 255] },
           styles: { fontSize: 10 },
           didDrawPage: (data) => { yPos = data.cursor?.y || yPos },
