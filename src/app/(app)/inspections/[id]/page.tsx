@@ -78,15 +78,24 @@ export default function InspectionDetailPage() {
   };
 
   const generateAndShowPdf = () => {
-    try {
-      if (!inspection || !customer || !vehicle) {
+    if (!inspection || !customer || !vehicle || !Array.isArray(inspection.items)) {
         toast({
           variant: "destructive",
           title: "Error",
-          description: "Cannot generate PDF. Missing inspection, customer, or vehicle data.",
+          description: "Cannot generate PDF. Required data is missing or incomplete.",
         });
         return;
-      }
+    }
+    
+    try {
+      const localGroupedItems = inspection.items.reduce((acc, item) => {
+          const category = item.category || 'Uncategorized';
+          if (!acc[category]) {
+              acc[category] = [];
+          }
+          acc[category].push(item);
+          return acc;
+      }, {} as Record<string, InspectionItem[]>);
 
       const doc = new jsPDF();
       const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
@@ -124,35 +133,37 @@ export default function InspectionDetailPage() {
       doc.text(`VIN: ${vehicle.vin}`, 190, yPos + 10, { align: "right" });
       
       yPos += 25;
-      
-      // Build one large table body with category headers
-      const tableBody: any[] = [];
-      Object.entries(groupedItems).forEach(([category, items]) => {
-          tableBody.push([{
-              content: category,
-              colSpan: 3,
-              styles: { fontStyle: 'bold', fillColor: '#EEEEEE', textColor: '#333333' },
-          }]);
-          items.forEach((item: InspectionItem) => {
-              tableBody.push([
-                  item.name,
-                  item.status.charAt(0).toUpperCase() + item.status.slice(1),
-                  item.notes || 'N/A'
-              ]);
-          });
-      });
 
-      autoTable(doc, {
+      // Create a separate table for each category
+      Object.entries(localGroupedItems).forEach(([category, items]) => {
+        if (yPos > pageHeight - 60) { // Check for space before starting a new category
+          doc.addPage();
+          yPos = 20;
+        }
+
+        doc.setFontSize(14);
+        doc.setFont("helvetica", "bold");
+        doc.text(category, 14, yPos);
+        yPos += 8;
+
+        autoTable(doc, {
           startY: yPos,
           head: [['Item', 'Status', 'Notes']],
-          body: tableBody,
+          body: items.map(item => [
+            item.name,
+            item.status.charAt(0).toUpperCase() + item.status.slice(1),
+            item.notes || 'N/A'
+          ]),
           theme: 'striped',
-          headStyles: { fillColor: [220, 53, 69], textColor: [255, 255, 255] },
+          headStyles: { fillColor: [220, 53, 69] }, // RGB array is safe
           styles: { fontSize: 10 },
-          didDrawPage: (data) => { yPos = data.cursor?.y || yPos },
+          margin: { left: 14, right: 14 },
+          didDrawPage: (data) => { yPos = data.cursor?.y || yPos; },
+        });
+
+        const autoTableFinalY = (doc as any).lastAutoTable.finalY;
+        yPos = autoTableFinalY ? autoTableFinalY + 10 : yPos + 10;
       });
-      
-      yPos = (doc as any).lastAutoTable.finalY + 10;
 
       // Technician Summary
       if (inspection.summaryNotes) {
@@ -183,7 +194,7 @@ export default function InspectionDetailPage() {
       toast({
         variant: "destructive",
         title: "PDF Generation Failed",
-        description: "An unexpected error occurred while creating the PDF.",
+        description: "An unexpected error occurred while creating the PDF: " + e.message,
       });
     }
   };
