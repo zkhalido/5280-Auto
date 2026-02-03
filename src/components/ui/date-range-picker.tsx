@@ -3,17 +3,17 @@
 import * as React from "react"
 import { format, startOfDay, endOfDay, subDays, startOfMonth, endOfMonth, subMonths } from "date-fns"
 import { Calendar as CalendarIcon } from "lucide-react"
-import { DateRange } from "react-day-picker"
+import { type DateRange } from "react-day-picker"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { Calendar } from "@/components/ui/calendar"
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
-import { Separator } from "./separator"
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 interface DateRangePickerProps extends React.ComponentProps<"div"> {
   date: DateRange | undefined
@@ -25,7 +25,6 @@ export function DateRangePicker({
   date,
   setDate,
 }: DateRangePickerProps) {
-    const [isOpen, setIsOpen] = React.useState(false);
 
     const handlePreset = (preset: 'today' | 'last7' | 'last30' | 'thisMonth' | 'lastMonth' | 'clear') => {
         const now = new Date();
@@ -62,19 +61,18 @@ export function DateRangePicker({
         }
         
         setDate({ from, to });
-        setIsOpen(false);
     }
 
   return (
     <div className={cn("grid gap-2", className)}>
-      <Popover open={isOpen} onOpenChange={setIsOpen}>
-        <PopoverTrigger asChild>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
           <Button
             id="date"
             variant={"outline"}
             className={cn(
               "w-[260px] justify-start text-left font-normal",
-              !date && "text-muted-foreground"
+              !date?.from && "text-muted-foreground"
             )}
           >
             <CalendarIcon className="mr-2 h-4 w-4" />
@@ -91,27 +89,22 @@ export function DateRangePicker({
               <span>Pick a date range</span>
             )}
           </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-auto p-0 flex" align="end">
-          <div className="flex flex-col space-y-1 p-2 border-r">
-             <Button variant="ghost" className="justify-start h-8 px-2" onClick={() => handlePreset('today')}>Today</Button>
-             <Button variant="ghost" className="justify-start h-8 px-2" onClick={() => handlePreset('last7')}>Last 7 days</Button>
-             <Button variant="ghost" className="justify-start h-8 px-2" onClick={() => handlePreset('last30')}>Last 30 days</Button>
-             <Button variant="ghost" className="justify-start h-8 px-2" onClick={() => handlePreset('thisMonth')}>This Month</Button>
-             <Button variant="ghost" className="justify-start h-8 px-2" onClick={() => handlePreset('lastMonth')}>Last Month</Button>
-             <Separator className="my-2" />
-             <Button variant="ghost" className="justify-start h-8 px-2 text-destructive hover:text-destructive" onClick={() => handlePreset('clear')}>Clear</Button>
-          </div>
-          <Calendar
-            initialFocus
-            mode="range"
-            defaultMonth={date?.from}
-            selected={date}
-            onSelect={setDate}
-            numberOfMonths={2}
-          />
-        </PopoverContent>
-      </Popover>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-[260px]" align="end">
+            <DropdownMenuItem onClick={() => handlePreset('today')}>Today</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handlePreset('last7')}>Last 7 days</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handlePreset('last30')}>Last 30 days</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handlePreset('thisMonth')}>This Month</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handlePreset('lastMonth')}>Last Month</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+                onClick={() => handlePreset('clear')}
+                className="text-destructive focus:text-destructive"
+            >
+                Clear
+            </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   )
 }
