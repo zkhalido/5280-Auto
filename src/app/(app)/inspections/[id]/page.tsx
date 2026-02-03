@@ -16,7 +16,7 @@ import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { FileText } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { notFound } from "next/navigation";
 
 
@@ -64,13 +64,16 @@ export default function InspectionDetailPage() {
     }
   };
   
-  const groupedItems = inspection?.items.reduce((acc, item) => {
-    if (!acc[item.category]) {
-      acc[item.category] = [];
-    }
-    acc[item.category].push(item);
-    return acc;
-  }, {} as Record<string, typeof inspection.items>);
+  const groupedItems = useMemo(() => {
+    if (!inspection?.items) return null;
+    return inspection.items.reduce((acc, item) => {
+      if (!acc[item.category]) {
+        acc[item.category] = [];
+      }
+      acc[item.category].push(item);
+      return acc;
+    }, {} as Record<string, InspectionItem[]>);
+  }, [inspection]);
 
   const generateAndShowPdf = () => {
     if (!inspection || !customer || !vehicle || !groupedItems) return;
@@ -112,45 +115,41 @@ export default function InspectionDetailPage() {
     
     yPos += 25;
 
-    // Build a single body for the table
     const tableBody: any[] = [];
-    Object.entries(groupedItems).forEach(([category, items]) => {
-      // Add a category header row to the body
-      tableBody.push([{ 
-        content: category, 
-        colSpan: 3, 
-        styles: { halign: 'left', fontStyle: 'bold', fillColor: '#f0f0f0', textColor: [0, 0, 0] } 
-      }]);
-      
-      // Add item rows for that category
-      (items as InspectionItem[]).forEach((item: InspectionItem) => {
-        tableBody.push([
-          item.name,
-          { 
-            content: item.status.charAt(0).toUpperCase() + item.status.slice(1), 
-            styles: { 
-              fontStyle: 'bold',
-              halign: 'center',
-              textColor: item.status === 'good' ? [0, 128, 0] : item.status === 'attention' ? [255, 165, 0] : [255, 0, 0]
+    Object.keys(groupedItems).forEach(category => {
+        tableBody.push([{
+            content: category,
+            colSpan: 3,
+            styles: { fontStyle: 'bold', fillColor: [230, 230, 230], textColor: 20 },
+        }]);
+        groupedItems[category].forEach(item => {
+            let statusStyle = {};
+            switch (item.status) {
+                case 'good':
+                    statusStyle = { textColor: [0, 150, 0] };
+                    break;
+                case 'attention':
+                    statusStyle = { textColor: [255, 165, 0] };
+                    break;
+                case 'urgent':
+                    statusStyle = { textColor: [220, 53, 69] };
+                    break;
             }
-          },
-          item.notes || 'N/A'
-        ]);
-      });
+            tableBody.push([
+                item.name,
+                { content: item.status.charAt(0).toUpperCase() + item.status.slice(1), styles: { ...statusStyle, fontStyle: 'bold', halign: 'center' } },
+                item.notes || 'N/A'
+            ]);
+        });
     });
 
     autoTable(doc, {
         startY: yPos,
         head: [['Item', 'Status', 'Notes']],
         body: tableBody,
-        theme: 'striped',
-        headStyles: { fillColor: [220, 53, 69] },
-        styles: { fontSize: 10, cellPadding: 3 },
-        columnStyles: {
-            0: { cellWidth: 80 },
-            1: { cellWidth: 25, halign: 'center' },
-            2: { cellWidth: 'auto' },
-        },
+        theme: 'grid',
+        headStyles: { fillColor: [220, 53, 69], textColor: [255, 255, 255] },
+        styles: { fontSize: 10 },
         didDrawPage: (data) => { yPos = data.cursor?.y || yPos },
     });
     
@@ -252,7 +251,7 @@ export default function InspectionDetailPage() {
                 <div key={category}>
                     <h3 className="text-lg font-semibold mb-2">{category}</h3>
                     <div className="grid gap-4">
-                        {items.map((item, index) => (
+                        {(items as InspectionItem[]).map((item, index) => (
                              <div key={index} className="grid grid-cols-1 md:grid-cols-3 gap-2 items-start p-3 rounded-md border bg-muted/50">
                                 <span className="font-medium">{item.name}</span>
                                 <div className="flex items-center">
