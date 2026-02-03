@@ -88,16 +88,6 @@ export default function InspectionDetailPage() {
     }
     
     try {
-      // Isolate the data processing logic inside the function
-      const localGroupedItems = inspection.items.reduce((acc, item) => {
-          const category = item.category || 'Uncategorized';
-          if (!acc[category]) {
-              acc[category] = [];
-          }
-          acc[category].push(item);
-          return acc;
-      }, {} as Record<string, InspectionItem[]>);
-
       const doc = new jsPDF();
       const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
       let yPos = 20;
@@ -136,8 +126,8 @@ export default function InspectionDetailPage() {
       yPos += 25;
 
       // Create a separate table for each category
-      Object.entries(localGroupedItems).forEach(([category, items]) => {
-        if (yPos > pageHeight - 60) { // Check for space before starting a new category
+      Object.entries(groupedItems).forEach(([category, items]) => {
+        if (yPos > pageHeight - 60) {
           doc.addPage();
           yPos = 20;
         }
@@ -189,7 +179,16 @@ export default function InspectionDetailPage() {
       doc.text("Thank you for your business!", doc.internal.pageSize.width / 2, footerY, { align: "center" });
       doc.text(`5280 Auto | ${shopPhone} | 5280AutoLLC@Gmail.com`, doc.internal.pageSize.width / 2, footerY + 5, { align: "center" });
 
-      doc.output('dataurlnewwindow');
+      const pdfDataUri = doc.output('datauristring');
+      const newWindow = window.open(pdfDataUri, '_blank');
+      if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+        toast({
+          variant: "destructive",
+          title: "Pop-up Blocked",
+          description: "Your browser may have blocked the new tab. Please allow pop-ups for this site.",
+        });
+      }
+
     } catch (e: any) {
       console.error("Failed to generate PDF:", e);
       toast({
