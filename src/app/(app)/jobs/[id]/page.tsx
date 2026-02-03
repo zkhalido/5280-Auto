@@ -2,7 +2,7 @@
 'use client';
 
 import { getJobDoc, getCustomerDoc, getVehicleDoc, addNoteToJob } from "@/lib/data";
-import { notFound } from "next/navigation";
+import { notFound, useParams } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -19,17 +19,13 @@ import type { Job, Customer, Vehicle, JobNote } from "@/lib/types";
 import { useState, useMemo, useEffect } from "react";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 
-type JobDetailPageProps = {
-  params: {
-    id: string;
-  };
-};
-
 const TAX_RATE_KEY = '5280-tax-rate';
 const DEFAULT_TAX_RATE = 8;
 
-export default function JobDetailPage({ params }: JobDetailPageProps) {
+export default function JobDetailPage() {
   const db = useFirestore();
+  const params = useParams();
+  const id = params.id as string;
   const [newNote, setNewNote] = useState('');
   const [taxRate, setTaxRate] = useState(DEFAULT_TAX_RATE);
 
@@ -38,7 +34,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
     setTaxRate(savedTaxRate ? parseFloat(savedTaxRate) : DEFAULT_TAX_RATE);
   }, []);
 
-  const jobRef = useMemoFirebase(() => db ? getJobDoc(db, params.id) : null, [db, params.id]);
+  const jobRef = useMemoFirebase(() => db ? getJobDoc(db, id) : null, [db, id]);
   const { data: job, isLoading: jobLoading, error } = useDoc<Job>(jobRef);
 
   const customerRef = useMemoFirebase(() => (db && job) ? getCustomerDoc(db, job.customerId) : null, [db, job]);

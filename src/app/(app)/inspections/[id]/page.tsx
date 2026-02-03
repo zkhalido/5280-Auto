@@ -2,7 +2,7 @@
 'use client';
 
 import { getInspectionDoc, getCustomerDoc, getVehicleDoc } from "@/lib/data";
-import { notFound } from "next/navigation";
+import { notFound, useParams } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -18,19 +18,16 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { useEffect, useState } from "react";
 
-type InspectionDetailPageProps = {
-  params: {
-    id: string;
-  };
-};
-
 const SHOP_ADDRESS_KEY = '5280-shop-address';
 const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
 const SHOP_PHONE_KEY = '5280-shop-phone';
 const DEFAULT_SHOP_PHONE = '(720) 235-9449';
 
-export default function InspectionDetailPage({ params }: InspectionDetailPageProps) {
+export default function InspectionDetailPage() {
   const db = useFirestore();
+  const params = useParams();
+  const id = params.id as string;
+
   const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
   const [shopPhone, setShopPhone] = useState(DEFAULT_SHOP_PHONE);
 
@@ -41,7 +38,7 @@ export default function InspectionDetailPage({ params }: InspectionDetailPagePro
     setShopPhone(savedPhone || DEFAULT_SHOP_PHONE);
   }, []);
   
-  const inspectionRef = useMemoFirebase(() => db ? getInspectionDoc(db, params.id) : null, [db, params.id]);
+  const inspectionRef = useMemoFirebase(() => db ? getInspectionDoc(db, id) : null, [db, id]);
   const { data: inspection, isLoading: inspectionLoading, error } = useDoc<Inspection>(inspectionRef);
 
   const customerRef = useMemoFirebase(() => (db && inspection) ? getCustomerDoc(db, inspection.customerId) : null, [db, inspection]);
