@@ -1,6 +1,6 @@
 
 'use client';
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Card,
   CardContent,
@@ -18,14 +18,22 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { getInspectionsCollection, getCustomersCollection, getVehiclesCollection, addInspection, deleteInspection, updateInspection } from '@/lib/data';
-import { PlusCircle, Trash2, Eye, FilePenLine } from 'lucide-react';
-import Link from 'next/link';
+import { PlusCircle, Trash2, FileText, FilePenLine } from 'lucide-react';
 import type { Inspection, Customer, Vehicle } from '@/lib/types';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { Input } from '@/components/ui/input';
 import { CreateInspectionForm } from './_components/create-inspection-form';
 import { EditInspectionForm } from './_components/edit-inspection-form';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { useToast } from '@/hooks/use-toast';
+import { INSPECTION_CATEGORIES } from '@/lib/inspection-items';
+
+const SHOP_ADDRESS_KEY = '5280-shop-address';
+const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
+const SHOP_PHONE_KEY = '5280-shop-phone';
+const DEFAULT_SHOP_PHONE = '(720) 235-9449';
 
 export default function InspectionsPage() {
   const db = useFirestore();
@@ -44,6 +52,17 @@ export default function InspectionsPage() {
   const [perPage, setPerPage] = useState(25);
   const [searchQuery, setSearchQuery] = useState('');
 
+  const { toast } = useToast();
+  const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
+  const [shopPhone, setShopPhone] = useState(DEFAULT_SHOP_PHONE);
+
+  useEffect(() => {
+    const savedAddress = localStorage.getItem(SHOP_ADDRESS_KEY);
+    setShopAddress(savedAddress || DEFAULT_SHOP_ADDRESS);
+    const savedPhone = localStorage.getItem(SHOP_PHONE_KEY);
+    setShopPhone(savedPhone || DEFAULT_SHOP_PHONE);
+  }, []);
+
   const getInspectionDetails = (inspection: Inspection) => {
     const customer = customers?.find(c => c.id === inspection.customerId);
     const vehicle = vehicles?.find(v => v.id === inspection.vehicleId);
@@ -52,6 +71,139 @@ export default function InspectionsPage() {
       vehicleName: vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : 'N/A',
     };
   };
+
+  const generateAndShowPdf = (inspection: Inspection) => {
+    const customer = customers?.find(c => c.id === inspection.customerId);
+    const vehicle = vehicles?.find(v => v.id === inspection.vehicleId);
+
+    if (!customer || !vehicle) {
+        toast({
+            title: "Error",
+            description: "Customer or vehicle data not found for this inspection.",
+            variant: "destructive"
+        });
+        return;
+    }
+
+    try {
+        const doc = new jsPDF();
+        const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
+        let yPos = 20;
+
+        // --- Header ---
+        doc.setFontSize(20);
+        doc.setFont("helvetica", "bold");
+        doc.text("5280 AUTO", 20, yPos);
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "normal");
+        doc.text(shopAddress.split('\n'), 20, yPos + 5);
+
+        doc.setFontSize(22);
+        doc.setFont("helvetica", "bold");
+        doc.text("INSPECTION REPORT", 190, yPos, { align: "right" });
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "normal");
+        doc.text(`# ${inspection.id.substring(0, 7).toUpperCase()}`, 190, yPos + 7, { align: "right" });
+        doc.text(`Date: ${new Date(inspection.inspectionDate).toLocaleDateString()}`, 190, yPos + 12, { align: "right" });
+
+        yPos += 30;
+
+        // --- Customer & Vehicle Info ---
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "bold");
+        doc.text("CUSTOMER", 20, yPos);
+        doc.setFont("helvetica", "normal");
+        doc.text(customer.name, 20, yPos + 5);
+        doc.text(customer.phone || 'No phone', 20, yPos + 10);
+
+        doc.setFont("helvetica", "bold");
+        doc.text("VEHICLE", 190, yPos, { align: "right" });
+        doc.setFont("helvetica", "normal");
+        doc.text(`${vehicle.year} ${vehicle.make} ${vehicle.model}`, 190, yPos + 5, { align: "right" });
+        doc.text(`VIN: ${vehicle.vin}`, 190, yPos + 10, { align: "right" });
+
+        yPos += 25;
+
+        // --- Inspection Items ---
+        const groupedItems = INSPECTION_CATEGORIES.reduce((acc, category) => {
+            const items = inspection.items.filter(item => item.category === category.name);
+            if (items.length > 0) {
+                acc[category.name] = items;
+            }
+            return acc;
+        }, {} as Record<string, typeof inspection.items>);
+        
+        for (const categoryName in groupedItems) {
+            const items = groupedItems[categoryName];
+
+            // Add space before table
+            yPos += 5;
+            if (yPos > pageHeight - 40) { // check for space
+                doc.addPage();
+                yPos = 20;
+            }
+
+            // Category Header as simple text
+            doc.setFontSize(12);
+            doc.setFont("helvetica", "bold");
+            doc.text(categoryName, 14, yPos);
+            yPos += 6;
+
+            autoTable(doc, {
+                startY: yPos,
+                head: [['Item', 'Status', 'Notes']],
+                body: items.map(item => [item.name, item.status, item.notes || '']),
+                theme: 'striped',
+                headStyles: { fillColor: [220, 53, 69] },
+                styles: { fontSize: 10 },
+                columnStyles: {
+                  0: { cellWidth: 60 },
+                  1: { cellWidth: 25 },
+                  2: { cellWidth: 'auto' },
+                },
+                didDrawPage: (data) => { yPos = data.cursor?.y || yPos },
+            });
+            yPos = (doc as any).lastAutoTable.finalY;
+        }
+
+        // --- Summary Notes ---
+        if (inspection.summaryNotes) {
+            yPos += 10;
+            if (yPos > pageHeight - 40) {
+                doc.addPage();
+                yPos = 20;
+            }
+            doc.setFontSize(12);
+            doc.setFont("helvetica", "bold");
+            doc.text("Technician Summary", 14, yPos);
+            yPos += 7;
+            doc.setFontSize(10);
+            doc.setFont("helvetica", "normal");
+            const summaryLines = doc.splitTextToSize(inspection.summaryNotes, 180);
+            doc.text(summaryLines, 14, yPos);
+        }
+
+        const pdfDataUri = doc.output('datauristring');
+        const newWindow = window.open();
+        if (newWindow) {
+            newWindow.document.write(`<iframe width='100%' height='100%' src='${pdfDataUri}'></iframe>`);
+        } else {
+            toast({
+                variant: "destructive",
+                title: "Pop-up Blocked",
+                description: "Your browser blocked the new tab. Please allow pop-ups for this site.",
+            });
+        }
+    } catch (error) {
+        console.error("Failed to generate PDF:", error);
+        toast({
+            variant: "destructive",
+            title: "PDF Generation Failed",
+            description: "An unexpected error occurred.",
+        });
+    }
+  };
+
 
   const handleAddInspection = (newInspection: Omit<Inspection, 'id'>) => {
     if (db) {
@@ -147,11 +299,9 @@ export default function InspectionsPage() {
                       <TableCell className="hidden sm:table-cell">{new Date(inspection.inspectionDate).toLocaleDateString()}</TableCell>
                       <TableCell className="hidden md:table-cell">{inspection.technicianName}</TableCell>
                       <TableCell className="flex justify-end space-x-1">
-                        <Button asChild variant="outline" size="icon" className="h-8 w-8">
-                          <Link href={`/inspections/${inspection.id}`}>
-                            <Eye className="h-4 w-4" />
-                            <span className="sr-only">View Inspection</span>
-                          </Link>
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => generateAndShowPdf(inspection)}>
+                          <FileText className="h-4 w-4" />
+                          <span className="sr-only">Generate PDF</span>
                         </Button>
                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditClick(inspection)}>
                           <FilePenLine className="h-4 w-4" />
