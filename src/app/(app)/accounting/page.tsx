@@ -1,4 +1,3 @@
-
 'use client';
 import React, { useState, useMemo, useEffect } from "react";
 import {
@@ -36,6 +35,8 @@ import { DataTablePagination } from "@/components/ui/data-table-pagination";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { type DateRange } from "react-day-picker";
 
 type SortableJobKeys = keyof Job | 'customerName' | 'totalCost' | 'revenue';
 type SortConfig = { key: SortableJobKeys; direction: 'ascending' | 'descending' };
@@ -63,6 +64,7 @@ export default function AccountingPage() {
   const [perPage, setPerPage] = useState(25);
   const [searchQuery, setSearchQuery] = useState('');
   const [showCompleted, setShowCompleted] = useState(true);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
 
 
   useEffect(() => {
@@ -108,6 +110,20 @@ export default function AccountingPage() {
     if (!jobs) return [];
     
     let jobsToFilter = jobs.filter(job => job.status !== 'Cancelled');
+
+    if (dateRange?.from) {
+        jobsToFilter = jobsToFilter.filter(job => {
+            const jobDate = new Date(job.createdAt);
+            const fromDate = new Date(dateRange.from!);
+            fromDate.setHours(0, 0, 0, 0);
+    
+            const toDate = dateRange.to ? new Date(dateRange.to) : new Date(dateRange.from!);
+            toDate.setHours(23, 59, 59, 999);
+            
+            return jobDate >= fromDate && jobDate <= toDate;
+        });
+    }
+
     if (!showCompleted) {
         jobsToFilter = jobsToFilter.filter(job => job.status !== 'Completed');
     }
@@ -122,7 +138,7 @@ export default function AccountingPage() {
         job.status.toLowerCase().includes(lowercasedQuery)
       );
     });
-  }, [jobs, searchQuery, customers, showCompleted]);
+  }, [jobs, searchQuery, customers, showCompleted, dateRange]);
 
   const sortedJobs = useMemo(() => {
     let sortableItems = [...(filteredJobs || [])];
@@ -299,7 +315,8 @@ export default function AccountingPage() {
               <CardTitle>All Jobs</CardTitle>
               <CardDescription>A detailed list of all jobs, excluding cancelled ones.</CardDescription>
             </div>
-             <div className="flex items-center gap-4 w-full sm:w-auto">
+             <div className="flex items-center gap-2 flex-wrap justify-end w-full sm:w-auto">
+                <DateRangePicker date={dateRange} setDate={setDateRange} />
                 <div className="flex items-center space-x-2">
                     <Switch id="show-completed" checked={showCompleted} onCheckedChange={setShowCompleted} />
                     <Label htmlFor="show-completed" className="whitespace-nowrap">Show Completed</Label>

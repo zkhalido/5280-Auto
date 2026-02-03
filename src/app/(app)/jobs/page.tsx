@@ -42,6 +42,8 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { SendMessageDialog } from './_components/send-message-dialog';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { type DateRange } from 'react-day-picker';
 
 type SortableJobKeys = keyof Job | 'customerName' | 'vehicleName' | 'totalCost';
 type SortConfig = { key: SortableJobKeys; direction: 'ascending' | 'descending' };
@@ -82,6 +84,7 @@ export default function JobsPage() {
   const [perPage, setPerPage] = useState(25);
   const [searchQuery, setSearchQuery] = useState('');
   const [showCompleted, setShowCompleted] = useState(true);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
 
   useEffect(() => {
     const savedTaxRate = localStorage.getItem(TAX_RATE_KEY);
@@ -312,8 +315,22 @@ export default function JobsPage() {
     if (!jobs) return [];
 
     let jobsToFilter = jobs;
+
+    if (dateRange?.from) {
+        jobsToFilter = jobsToFilter.filter(job => {
+            const jobDate = new Date(job.createdAt);
+            const fromDate = new Date(dateRange.from!);
+            fromDate.setHours(0, 0, 0, 0);
+    
+            const toDate = dateRange.to ? new Date(dateRange.to) : new Date(dateRange.from!);
+            toDate.setHours(23, 59, 59, 999);
+            
+            return jobDate >= fromDate && jobDate <= toDate;
+        });
+    }
+
     if (!showCompleted) {
-        jobsToFilter = jobs.filter(job => job.status !== 'Completed');
+        jobsToFilter = jobsToFilter.filter(job => job.status !== 'Completed');
     }
 
     const lowercasedQuery = searchQuery.toLowerCase();
@@ -327,7 +344,7 @@ export default function JobsPage() {
         job.status.toLowerCase().includes(lowercasedQuery)
       );
     });
-  }, [jobs, searchQuery, customers, vehicles, showCompleted]);
+  }, [jobs, searchQuery, customers, vehicles, showCompleted, dateRange]);
 
   const sortedJobs = useMemo(() => {
     let sortableItems = [...filteredJobs];
@@ -507,7 +524,8 @@ export default function JobsPage() {
                 <CardTitle>Job List</CardTitle>
                 <CardDescription>Manage and track all repair jobs.</CardDescription>
               </div>
-              <div className="flex items-center gap-4 w-full sm:w-auto">
+              <div className="flex items-center gap-2 flex-wrap justify-end w-full sm:w-auto">
+                <DateRangePicker date={dateRange} setDate={setDateRange} />
                 <div className="flex items-center space-x-2">
                     <Switch id="show-completed" checked={showCompleted} onCheckedChange={setShowCompleted} />
                     <Label htmlFor="show-completed" className="whitespace-nowrap">Show Completed</Label>
