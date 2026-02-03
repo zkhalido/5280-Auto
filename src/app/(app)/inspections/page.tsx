@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { getInspectionsCollection, getCustomersCollection, getVehiclesCollection, addInspection, deleteInspection, updateInspection } from '@/lib/data';
-import { PlusCircle, Trash2, FilePenLine, Eye } from 'lucide-react';
+import { PlusCircle, Trash2, FilePenLine, Eye, ArrowUpDown } from 'lucide-react';
 import type { Inspection, Customer, Vehicle } from '@/lib/types';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
@@ -36,6 +36,10 @@ const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
 const SHOP_PHONE_KEY = '5280-shop-phone';
 const DEFAULT_SHOP_PHONE = '(720) 235-9449';
 
+type SortableInspectionKeys = 'customerName' | 'vehicleName' | 'inspectionDate' | 'technicianName';
+type SortConfig = { key: SortableInspectionKeys; direction: 'ascending' | 'descending' };
+
+
 export default function InspectionsPage() {
   const db = useFirestore();
   const inspectionsCollection = useMemoFirebase(() => db ? getInspectionsCollection(db) : null, [db]);
@@ -52,6 +56,7 @@ export default function InspectionsPage() {
   const [page, setPage] = useState(0);
   const [perPage, setPerPage] = useState(25);
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortConfig, setSortConfig] = useState<SortConfig[]>([]);
   const router = useRouter();
   const { toast } = useToast();
   const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
@@ -352,6 +357,33 @@ export default function InspectionsPage() {
     }
   };
   
+  const requestSort = (key: SortableInspectionKeys, isShiftHeld: boolean) => {
+    if (!isShiftHeld) {
+      // Default single-column sort behavior
+      let direction: 'ascending' | 'descending' = 'ascending';
+      const currentSort = sortConfig.find(sc => sc.key === key);
+      if (currentSort && currentSort.direction === 'ascending') {
+        direction = 'descending';
+      }
+      setSortConfig([{ key, direction }]);
+    } else {
+      // Multi-column sort behavior
+      const existingSortIndex = sortConfig.findIndex(sc => sc.key === key);
+      const newSortConfig = [...sortConfig];
+      if (existingSortIndex > -1) {
+        const currentDirection = newSortConfig[existingSortIndex].direction;
+        if (currentDirection === 'ascending') {
+          newSortConfig[existingSortIndex].direction = 'descending';
+        } else {
+          newSortConfig.splice(existingSortIndex, 1);
+        }
+      } else {
+        newSortConfig.push({ key, direction: 'ascending' });
+      }
+      setSortConfig(newSortConfig);
+    }
+  };
+
   const filteredAndSortedInspections = useMemo(() => {
     if (!inspections) return [];
     const lowercasedQuery = searchQuery.toLowerCase();
@@ -365,8 +397,51 @@ export default function InspectionsPage() {
       );
     });
     
-    return [...filtered].sort((a, b) => new Date(b.inspectionDate).getTime() - new Date(a.inspectionDate).getTime());
-  }, [inspections, customers, vehicles, searchQuery]);
+    let sortableItems = [...filtered];
+    if (sortConfig.length > 0) {
+      sortableItems.sort((a, b) => {
+        for (const config of sortConfig) {
+          const { customerName: aCustomerName, vehicleName: aVehicleName } = getInspectionDetails(a);
+          const { customerName: bCustomerName, vehicleName: bVehicleName } = getInspectionDetails(b);
+          
+          let aValue: any;
+          let bValue: any;
+
+          switch (config.key) {
+            case 'customerName':
+              aValue = aCustomerName;
+              bValue = bCustomerName;
+              break;
+            case 'vehicleName':
+              aValue = aVehicleName;
+              bValue = bVehicleName;
+              break;
+            case 'inspectionDate':
+              aValue = new Date(a.inspectionDate).getTime();
+              bValue = new Date(b.inspectionDate).getTime();
+              break;
+            case 'technicianName':
+              aValue = a.technicianName;
+              bValue = b.technicianName;
+              break;
+          }
+
+          if (aValue < bValue) {
+            return config.direction === 'ascending' ? -1 : 1;
+          }
+          if (aValue > bValue) {
+            return config.direction === 'ascending' ? 1 : -1;
+          }
+        }
+        return 0;
+      });
+    } else {
+      // Default sort
+      sortableItems.sort((a, b) => new Date(b.inspectionDate).getTime() - new Date(a.inspectionDate).getTime());
+    }
+
+    return sortableItems;
+  }, [inspections, customers, vehicles, searchQuery, sortConfig]);
 
   const paginatedInspections = useMemo(() => {
     const startIndex = page * perPage;
@@ -404,10 +479,30 @@ export default function InspectionsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Vehicle</TableHead>
-                  <TableHead className="hidden sm:table-cell">Date</TableHead>
-                  <TableHead className="hidden md:table-cell">Technician</TableHead>
+                  <TableHead>
+                    <Button variant="ghost" onClick={(e) => requestSort('customerName', e.shiftKey)}>
+                        Customer
+                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                    </Button>
+                  </TableHead>
+                  <TableHead>
+                     <Button variant="ghost" onClick={(e) => requestSort('vehicleName', e.shiftKey)}>
+                        Vehicle
+                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                    </Button>
+                  </TableHead>
+                  <TableHead className="hidden sm:table-cell">
+                    <Button variant="ghost" onClick={(e) => requestSort('inspectionDate', e.shiftKey)}>
+                        Date
+                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                    </Button>
+                  </TableHead>
+                  <TableHead className="hidden md:table-cell">
+                    <Button variant="ghost" onClick={(e) => requestSort('technicianName', e.shiftKey)}>
+                        Technician
+                        <ArrowUpDown className="ml-2 h-4 w-4" />
+                    </Button>
+                  </TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
