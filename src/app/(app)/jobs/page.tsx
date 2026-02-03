@@ -17,7 +17,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { getJobsCollection, getCustomersCollection, getVehiclesCollection, updateJob, deleteJob, addJob, addNoteToJob } from '@/lib/data';
+import { getJobsCollection, getCustomersCollection, getVehiclesCollection, updateJob, deleteJob, addJob, addNoteToJob, getCustomerDoc, getVehicleDoc } from '@/lib/data';
 import { PlusCircle, Trash2, FilePenLine, ChevronDown, ArrowUpDown, FileText, Eye, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 import type { Job, Customer, Vehicle, JobNote } from '@/lib/types';
@@ -34,6 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { getDoc, setDoc } from 'firebase/firestore';
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
@@ -90,6 +91,59 @@ export default function JobsPage() {
     const savedPhone = localStorage.getItem(SHOP_PHONE_KEY);
     setShopPhone(savedPhone || DEFAULT_SHOP_PHONE);
   }, []);
+
+  useEffect(() => {
+    if (!db) return;
+
+    const setupPlaceholderCustomer = async () => {
+        const customerId = 'placeholder-customer';
+        const customerRef = getCustomerDoc(db, customerId);
+        try {
+            const docSnap = await getDoc(customerRef);
+            if (!docSnap.exists()) {
+                console.log("Creating placeholder customer...");
+                await setDoc(customerRef, {
+                    id: customerId,
+                    name: 'Shop Account',
+                    email: '',
+                    phone: '',
+                    avatarUrl: '',
+                    vehicleIds: [],
+                });
+            }
+        } catch (error) {
+            console.error("Error setting up placeholder customer:", error);
+        }
+    };
+
+    const setupShopVehicle = async () => {
+      const shopVehicleId = 'shop-task-vehicle';
+      const vehicleRef = getVehicleDoc(db, shopVehicleId);
+      
+      try {
+        const docSnap = await getDoc(vehicleRef);
+        if (!docSnap.exists()) {
+          console.log("Creating shop task vehicle...");
+          await setDoc(vehicleRef, {
+            id: shopVehicleId,
+            make: 'Shop',
+            model: 'Task',
+            year: new Date().getFullYear(),
+            vin: 'N/A',
+            customerId: 'placeholder-customer',
+            serviceHistory: []
+          });
+        }
+      } catch (error) {
+        console.error("Error setting up shop vehicle:", error);
+      }
+    };
+    
+    setupPlaceholderCustomer().then(() => {
+        setupShopVehicle();
+    });
+  }, [db]);
+
 
   useEffect(() => {
     const savedSortConfig = localStorage.getItem(JOBS_SORT_CONFIG_KEY);

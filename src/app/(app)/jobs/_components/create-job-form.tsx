@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -16,12 +17,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SelectSeparator,
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import type { Customer, Vehicle, Job } from '@/lib/types';
 import { Textarea } from '@/components/ui/textarea';
 import { useFirestore } from '@/firebase';
-import { getVehiclesByCustomer } from '@/lib/data';
+import { getVehiclesByCustomer, getVehicle } from '@/lib/data';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 
@@ -40,7 +42,21 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
   const [description, setDescription] = useState('');
   const [createdAt, setCreatedAt] = useState<Date | undefined>(new Date());
   const [customerVehicles, setCustomerVehicles] = useState<Vehicle[]>([]);
+  const [shopTaskVehicle, setShopTaskVehicle] = useState<Vehicle | null>(null);
   const [customerSearch, setCustomerSearch] = useState('');
+
+  useEffect(() => {
+    if (db) {
+        const fetchShopTaskVehicle = async () => {
+            const vehicle = await getVehicle(db, 'shop-task-vehicle');
+            if (vehicle) {
+                setShopTaskVehicle(vehicle);
+            }
+        };
+        fetchShopTaskVehicle();
+    }
+  }, [db]);
+
 
   useEffect(() => {
     if (selectedCustomer && db) {
@@ -139,6 +155,12 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
                   {customerVehicles.map(v => (
                     <SelectItem key={v.id} value={v.id}>{v.year} {v.make} {v.model}</SelectItem>
                   ))}
+                  {customerVehicles.length > 0 && shopTaskVehicle && <SelectSeparator />}
+                  {shopTaskVehicle && (
+                    <SelectItem key={shopTaskVehicle.id} value={shopTaskVehicle.id}>
+                        {shopTaskVehicle.make} {shopTaskVehicle.model} (Not vehicle-specific)
+                    </SelectItem>
+                  )}
                 </SelectContent>
               </Select>
             </div>
