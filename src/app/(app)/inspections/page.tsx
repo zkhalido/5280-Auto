@@ -187,7 +187,7 @@ export default function InspectionsPage() {
                   [
                       { content: 'Component', styles: { halign: 'left' } },
                       { content: 'OK', styles: { halign: 'center', fillColor: green, textColor: [255, 255, 255] } },
-                      { content: 'REC', styles: { halign: 'center', fillColor: yellow, textColor: black } },
+                      { content: 'ATT', styles: { halign: 'center', fillColor: yellow, textColor: black } },
                       { content: 'REQ', styles: { halign: 'center', fillColor: red, textColor: [255, 255, 255] } },
                   ]
               ],
@@ -215,12 +215,9 @@ export default function InspectionsPage() {
                       const columnStatuses = { 1: 'good', 2: 'attention', 3: 'urgent' };
                       const currentColumnStatus = columnStatuses[data.column.index as keyof typeof columnStatuses];
                       
-                      const columnBorderColors = { 1: green, 2: yellow, 3: red };
-                      const borderColor = columnBorderColors[data.column.index as keyof typeof columnBorderColors];
-      
                       data.cell.text = '';
       
-                      doc.setDrawColor(...borderColor);
+                      doc.setDrawColor(...black);
                       doc.setLineWidth(0.5);
                       doc.rect(data.cell.x, data.cell.y, data.cell.width, data.cell.height);
       
@@ -230,7 +227,9 @@ export default function InspectionsPage() {
       
                       if (status === currentColumnStatus) {
                           const checkPadding = 1.2;
-                          doc.setFillColor(...borderColor);
+                          const columnFillColors = { 1: green, 2: yellow, 3: red };
+                          const fillColor = columnFillColors[data.column.index as keyof typeof columnFillColors];
+                          doc.setFillColor(...fillColor);
                           doc.rect(data.cell.x + checkPadding, data.cell.y + checkPadding, data.cell.width - (checkPadding * 2), data.cell.height - (checkPadding * 2), 'F');
                       }
                   } else if (data.section === 'body' && data.column.index === 0) {
