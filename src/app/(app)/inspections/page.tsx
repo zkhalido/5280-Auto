@@ -254,37 +254,6 @@ export default function InspectionsPage() {
       const notesText = doc.splitTextToSize(allNotes.join('\n'), rightNotesWidth - 4);
       doc.text(notesText, rightNotesX + 2, mainContentStartY + 5);
 
-      yPos = mainContentFinalY + 5;
-
-      yPos += 5;
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      doc.text("Tire & Brake Condition", leftMargin, yPos);
-      yPos += 5;
-
-      const tireBoxWidth = (contentWidth / 2) - 5;
-      const tireBoxHeight = 40;
-
-      const drawTireBox = (x: number, y: number, label: string) => {
-          doc.setDrawColor(150);
-          doc.rect(x, y, tireBoxWidth, tireBoxHeight);
-          doc.setFont('helvetica', 'bold');
-          doc.text(label, x + 2, y + 5);
-          doc.setFont('helvetica', 'normal');
-          const lineY = y + 8;
-          doc.text("Tread Wear: __________", x + 2, lineY + 5);
-          doc.text("Tread Depth: _________", x + 2, lineY + 10);
-          doc.text("Tire Pressure: ________", x + 2, lineY + 15);
-          doc.text("Brake Pads:", x + 2, lineY + 20);
-          doc.text("Outer: _____ Inner: ____", x + 8, lineY + 25);
-      }
-
-      drawTireBox(leftMargin, yPos, 'Left Front');
-      drawTireBox(leftMargin + tireBoxWidth + 10, yPos, 'Right Front');
-      yPos += tireBoxHeight + 5;
-      drawTireBox(leftMargin, yPos, 'Left Rear');
-      drawTireBox(leftMargin + tireBoxWidth + 10, yPos, 'Right Rear');
-
       const pdfDataUri = doc.output('datauristring');
       const pdfWindow = window.open();
       if (pdfWindow) {
