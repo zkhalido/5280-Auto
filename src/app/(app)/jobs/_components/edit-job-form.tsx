@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -172,6 +173,7 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
                   <SelectValue placeholder="Select a status" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="Estimate">Estimate</SelectItem>
                   <SelectItem value="In Progress">In Progress</SelectItem>
                   <SelectItem value="Waiting for Parts">Waiting for Parts</SelectItem>
                   <SelectItem value="Pen Payment">Pen Payment</SelectItem>

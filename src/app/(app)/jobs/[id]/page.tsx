@@ -78,6 +78,7 @@ export default function JobDetailPage({ params }: JobDetailPageProps) {
 
   const getStatusVariant = (status: Job['status']) => {
     switch (status) {
+      case 'Estimate': return 'outline';
       case 'Completed': return 'success';
       case 'In Progress': return 'secondary';
       case 'Cancelled': return 'destructive';

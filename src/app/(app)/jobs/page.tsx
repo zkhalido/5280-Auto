@@ -332,11 +332,12 @@ export default function JobsPage() {
   const sortedJobs = useMemo(() => {
     let sortableItems = [...filteredJobs];
     const statusOrder: { [key in Job['status']]: number } = {
-      'Pen Payment': 1,
-      'In Progress': 2,
-      'Waiting for Parts': 3,
-      'Completed': 4,
-      'Cancelled': 5,
+      'Estimate': 1,
+      'Pen Payment': 2,
+      'In Progress': 3,
+      'Waiting for Parts': 4,
+      'Completed': 5,
+      'Cancelled': 6,
     };
     if (sortConfig.length > 0) {
       sortableItems.sort((a, b) => {
@@ -605,6 +606,7 @@ export default function JobsPage() {
                             onValueChange={(newStatus: Job['status']) => handleStatusChange(job, newStatus)}
                           >
                             <SelectTrigger className={`w-[150px] focus:ring-0 border-none !bg-transparent ${
+                                  job.status === 'Estimate' ? 'text-purple-500' :
                                   job.status === 'Completed' ? 'text-green-500' :
                                   job.status === 'In Progress' ? 'text-blue-500' :
                                   job.status === 'Waiting for Parts' ? 'text-yellow-500' :
@@ -614,6 +616,7 @@ export default function JobsPage() {
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
+                              <SelectItem value="Estimate">Estimate</SelectItem>
                               <SelectItem value="In Progress">In Progress</SelectItem>
                               <SelectItem value="Waiting for Parts">Waiting for Parts</SelectItem>
                               <SelectItem value="Pen Payment">Pen Payment</SelectItem>

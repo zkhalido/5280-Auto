@@ -31,16 +31,24 @@ export default function CustomerPortalPage() {
   const { data: allCustomers, isLoading: customersLoading } = useCollection<Customer>(customersCollection);
   const { data: allVehicles, isLoading: vehiclesLoading } = useCollection<Vehicle>(vehiclesCollection);
 
+  const statusOrder: { [key in Job['status']]: number } = {
+      'In Progress': 1,
+      'Waiting for Parts': 2,
+      'Pen Payment': 3,
+      'Estimate': 4,
+      'Completed': 5,
+      'Cancelled': 6,
+  };
+
   const sortedJobs = useMemo(() => {
     if (!allJobs) return [];
 
     return [...allJobs].sort((a, b) => {
-      // Primary sort: 'Completed' jobs go to the bottom
-      if (a.status === 'Completed' && b.status !== 'Completed') {
-        return 1;
-      }
-      if (a.status !== 'Completed' && b.status === 'Completed') {
-        return -1;
+      const statusA = statusOrder[a.status] || 99;
+      const statusB = statusOrder[b.status] || 99;
+      
+      if (statusA !== statusB) {
+        return statusA - statusB;
       }
 
       // Secondary sort: for all jobs, sort by most recent date
@@ -48,8 +56,9 @@ export default function CustomerPortalPage() {
     });
   }, [allJobs]);
 
-  const getStatusVariant = (status: Job['status']): 'success' | 'secondary' | 'destructive' | 'warning' | 'pending' | 'default' => {
+  const getStatusVariant = (status: Job['status']): 'success' | 'secondary' | 'destructive' | 'warning' | 'pending' | 'default' | 'outline' => {
     switch (status) {
+      case 'Estimate': return 'outline';
       case 'Completed': return 'success';
       case 'In Progress': return 'secondary';
       case 'Cancelled': return 'destructive';

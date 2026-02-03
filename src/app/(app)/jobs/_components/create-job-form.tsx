@@ -94,7 +94,7 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
         customerId: selectedCustomer,
         vehicleId: selectedVehicle,
         description,
-        status: 'In Progress',
+        status: 'Estimate',
         assignedTechnician: 'Unassigned',
         technicianAvatarUrl: '',
         createdAt: createdAt.toISOString(),
