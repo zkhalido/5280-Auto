@@ -82,12 +82,13 @@ export default function InspectionDetailPage() {
         toast({
           variant: "destructive",
           title: "Error",
-          description: "Cannot generate PDF. Required data is missing or incomplete.",
+          description: "Cannot generate PDF. Required data is not yet available or is incomplete.",
         });
         return;
     }
     
     try {
+      // Isolate the data processing logic inside the function
       const localGroupedItems = inspection.items.reduce((acc, item) => {
           const category = item.category || 'Uncategorized';
           if (!acc[category]) {
@@ -155,7 +156,7 @@ export default function InspectionDetailPage() {
             item.notes || 'N/A'
           ]),
           theme: 'striped',
-          headStyles: { fillColor: [220, 53, 69] }, // RGB array is safe
+          headStyles: { fillColor: [220, 53, 69] },
           styles: { fontSize: 10 },
           margin: { left: 14, right: 14 },
           didDrawPage: (data) => { yPos = data.cursor?.y || yPos; },
