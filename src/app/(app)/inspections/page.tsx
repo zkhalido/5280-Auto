@@ -108,23 +108,21 @@ export default function InspectionsPage() {
       doc.setFontSize(16);
       doc.setFont('helvetica', 'bold');
       const textWidth5280 = doc.getStringUnitWidth(text5280) * doc.getFontSize() / doc.internal.scaleFactor;
-      const totalHeaderWidth = textWidth5280 + doc.getStringUnitWidth(textAuto) * doc.getFontSize() / doc.internal.scaleFactor;
-      const headerStartX = (pageW - totalHeaderWidth) / 2;
-
+      
       doc.setTextColor(...red);
-      doc.text(text5280, headerStartX, yPos);
+      doc.text(text5280, leftMargin, yPos);
       doc.setTextColor(...black);
-      doc.text(textAuto, headerStartX + textWidth5280, yPos);
+      doc.text(textAuto, leftMargin + textWidth5280, yPos);
 
       yPos += 6;
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(...black);
       const addressLine1 = shopAddress.split('\n')[0] || '';
-      doc.text(`${addressLine1} | ${shopPhone}`, pageW / 2, yPos, { align: 'center' });
+      doc.text(`${addressLine1} | ${shopPhone}`, leftMargin, yPos);
       
       yPos += 8;
-      doc.setFontSize(12);
+      doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(...black);
       doc.text('Multi-Point Vehicle Inspection', pageW / 2, yPos, { align: 'center' });
@@ -232,7 +230,7 @@ export default function InspectionsPage() {
       
                       if (status === currentColumnStatus) {
                           const checkPadding = 1.2;
-                          doc.setFillColor(...black);
+                          doc.setFillColor(...borderColor);
                           doc.rect(data.cell.x + checkPadding, data.cell.y + checkPadding, data.cell.width - (checkPadding * 2), data.cell.height - (checkPadding * 2), 'F');
                       }
                   } else if (data.section === 'body' && data.column.index === 0) {
@@ -252,7 +250,7 @@ export default function InspectionsPage() {
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10);
       doc.setTextColor(...black);
-      doc.text("TOPSIDE", leftMargin, mainContentStartY - 1);
+      doc.text("TOPSIDE", leftMargin, mainContentStartY);
       yPos = mainContentStartY + 3;
       yPos = createCategoryTable('Components', topsideComponents.filter(name => getItem(name)), yPos);
       yPos += 5;
@@ -270,8 +268,8 @@ export default function InspectionsPage() {
 
       const mainContentFinalY = yPos;
       
-      const notesBoxY = mainContentStartY - 5;
-      const notesHeaderY = notesBoxY;
+      const notesBoxY = mainContentStartY;
+      const notesHeaderY = notesBoxY - 5;
 
       doc.setFillColor(...gray);
       doc.rect(rightNotesX, notesHeaderY, rightNotesWidth, 7, 'F');
@@ -306,7 +304,7 @@ export default function InspectionsPage() {
           }
       });
       const notesText = doc.splitTextToSize(allNotes.join('\n\n'), rightNotesWidth - 4);
-      doc.text(notesText, rightNotesX + 2, notesBoxY + 10); // Start notes text lower
+      doc.text(notesText, rightNotesX + 2, notesBoxY + 3);
 
       const pdfDataUri = doc.output('datauristring');
       const pdfWindow = window.open();
