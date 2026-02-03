@@ -29,6 +29,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { INSPECTION_CATEGORIES } from '@/lib/inspection-items';
 
 const SHOP_ADDRESS_KEY = '5280-shop-address';
 const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
@@ -185,10 +186,10 @@ export default function InspectionsPage() {
                       { content: title, colSpan: 4, styles: { halign: 'left', fillColor: gray, textColor: [255, 255, 255], fontStyle: 'bold', minCellHeight: 5 } }
                   ],
                   [
-                      { content: 'Component', styles: { halign: 'left' } },
-                      { content: 'OK', styles: { halign: 'center', fillColor: green, textColor: [255, 255, 255] } },
-                      { content: 'ATT', styles: { halign: 'center', fillColor: yellow, textColor: black } },
-                      { content: 'REQ', styles: { halign: 'center', fillColor: red, textColor: [255, 255, 255] } },
+                      { content: 'Component', styles: { halign: 'left', lineWidth: {top: 0.1, right: 0.1, bottom: 0.1, left: 0.1}, lineColor: black} },
+                      { content: 'OK', styles: { halign: 'center', fillColor: green, textColor: [255, 255, 255], lineWidth: {top: 0.1, right: 0.1, bottom: 0.1, left: 0.1}, lineColor: black } },
+                      { content: 'ATT', styles: { halign: 'center', fillColor: yellow, textColor: black, lineWidth: {top: 0.1, right: 0.1, bottom: 0.1, left: 0.1}, lineColor: black } },
+                      { content: 'REQ', styles: { halign: 'center', fillColor: red, textColor: [255, 255, 255], lineWidth: {top: 0.1, right: 0.1, bottom: 0.1, left: 0.1}, lineColor: black } },
                   ]
               ],
               body: body,
@@ -218,15 +219,11 @@ export default function InspectionsPage() {
                       data.cell.text = '';
       
                       doc.setDrawColor(...black);
-                      doc.setLineWidth(0.5);
+                      doc.setLineWidth(0.1);
                       doc.rect(data.cell.x, data.cell.y, data.cell.width, data.cell.height);
       
-                      const innerPadding = 0.5;
-                      doc.setFillColor(255, 255, 255);
-                      doc.rect(data.cell.x + innerPadding, data.cell.y + innerPadding, data.cell.width - (innerPadding * 2), data.cell.height - (innerPadding * 2), 'F');
-      
                       if (status === currentColumnStatus) {
-                          const checkPadding = 1.2;
+                          const checkPadding = 0.5;
                           const columnFillColors = { 1: green, 2: yellow, 3: red };
                           const fillColor = columnFillColors[data.column.index as keyof typeof columnFillColors];
                           doc.setFillColor(...fillColor);
@@ -240,20 +237,20 @@ export default function InspectionsPage() {
           });
           return (doc as any).lastAutoTable.finalY;
       };
-      
-      const topsideComponents = ['Wipers/Washers', 'A/C and Heater Operation', 'Headlights & Taillights', 'Turn Signals & Hazard Lights', 'Emergency Brake Operation', 'Dash Warning Lights'];
-      const topsideFluidsFilters = ['Engine Oil', 'Coolant', 'Brake Fluid', 'Power Steering Fluid', 'Transmission Fluid', 'Air Filter', 'Cabin Air Filter', 'Drive Belts', 'Hoses', 'Battery & Terminals'];
-      const bottomsideComponents = ['Exhaust System', 'Steering Components', 'Suspension Components (Shocks/Struts)', 'CV Axles/Boots'];
-      const brakes = ['Front Brake Pads/Shoes', 'Rear Brake Pads/Shoes', 'Brake Rotors/Drums', 'Brake Lines & Hoses'];
+
+      const topsideComponentsCategory = INSPECTION_CATEGORIES.find(c => c.name === 'Topside: Components');
+      const fluidsFiltersCategory = INSPECTION_CATEGORIES.find(c => c.name === 'Topside: Fluids & Filters');
+      const bottomsideComponentsCategory = INSPECTION_CATEGORIES.find(c => c.name === 'Bottomside: Components');
+      const brakesCategory = INSPECTION_CATEGORIES.find(c => c.name === 'Bottomside: Brakes');
       
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10);
       doc.setTextColor(...black);
       doc.text("TOPSIDE", leftMargin, mainContentStartY);
       yPos = mainContentStartY + 3;
-      yPos = createCategoryTable('Components', topsideComponents.filter(name => getItem(name)), yPos);
+      yPos = createCategoryTable('Components', topsideComponentsCategory?.items || [], yPos);
       yPos += 5;
-      yPos = createCategoryTable('Fluids & Filters', topsideFluidsFilters.filter(name => getItem(name)), yPos);
+      yPos = createCategoryTable('Fluids & Filters', fluidsFiltersCategory?.items || [], yPos);
       yPos += 6;
 
       doc.setFont('helvetica', 'bold');
@@ -261,9 +258,9 @@ export default function InspectionsPage() {
       doc.setTextColor(...black);
       doc.text("BOTTOMSIDE", leftMargin, yPos);
       yPos += 4;
-      yPos = createCategoryTable('Components', bottomsideComponents.filter(name => getItem(name)), yPos);
+      yPos = createCategoryTable('Components', bottomsideComponentsCategory?.items || [], yPos);
       yPos += 5;
-      yPos = createCategoryTable('Brakes', brakes.filter(name => getItem(name)), yPos);
+      yPos = createCategoryTable('Brakes', brakesCategory?.items || [], yPos);
 
       const mainContentFinalY = yPos;
       

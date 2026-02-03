@@ -6,7 +6,7 @@ export type InspectionCategory = {
 
 export const INSPECTION_CATEGORIES: InspectionCategory[] = [
   {
-    name: 'Interior/Exterior',
+    name: 'Topside: Components',
     items: [
       'Wipers/Washers',
       'A/C and Heater Operation',
@@ -17,7 +17,7 @@ export const INSPECTION_CATEGORIES: InspectionCategory[] = [
     ]
   },
   {
-    name: 'Under Hood',
+    name: 'Topside: Fluids & Filters',
     items: [
       'Engine Oil',
       'Coolant',
@@ -32,7 +32,7 @@ export const INSPECTION_CATEGORIES: InspectionCategory[] = [
     ]
   },
   {
-    name: 'Under Vehicle',
+    name: 'Bottomside: Components',
     items: [
       'Exhaust System',
       'Steering Components',
@@ -41,7 +41,7 @@ export const INSPECTION_CATEGORIES: InspectionCategory[] = [
     ]
   },
   {
-    name: 'Brakes',
+    name: 'Bottomside: Brakes',
     items: [
         'Front Brake Pads/Shoes',
         'Rear Brake Pads/Shoes',
