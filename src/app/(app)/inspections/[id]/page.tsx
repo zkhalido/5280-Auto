@@ -18,6 +18,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { useEffect, useState, useMemo } from "react";
 import { notFound } from "next/navigation";
+import { useToast } from "@/hooks/use-toast";
 
 
 const SHOP_ADDRESS_KEY = '5280-shop-address';
@@ -32,6 +33,7 @@ export default function InspectionDetailPage() {
 
   const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
   const [shopPhone, setShopPhone] = useState(DEFAULT_SHOP_PHONE);
+  const { toast } = useToast();
 
   useEffect(() => {
     const savedAddress = localStorage.getItem(SHOP_ADDRESS_KEY);
@@ -65,7 +67,7 @@ export default function InspectionDetailPage() {
   };
   
   const groupedItems = useMemo(() => {
-    if (!inspection?.items) return null;
+    if (!inspection?.items) return {};
     return inspection.items.reduce((acc, item) => {
       if (!acc[item.category]) {
         acc[item.category] = [];
@@ -76,109 +78,125 @@ export default function InspectionDetailPage() {
   }, [inspection]);
 
   const generateAndShowPdf = () => {
-    if (!inspection || !customer || !vehicle || !groupedItems) return;
-
-    const doc = new jsPDF();
-    const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
-    let yPos = 20;
-
-    // Header
-    doc.setFontSize(20);
-    doc.setFont("helvetica", "bold");
-    doc.text("5280 AUTO", 20, yPos);
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "normal");
-    doc.text(shopAddress.split('\n'), 20, yPos + 5);
-    
-    doc.setFontSize(22);
-    doc.setFont("helvetica", "bold");
-    doc.text("Vehicle Inspection Report", 190, yPos, { align: "right" });
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "normal");
-    doc.text(`Report ID: ${inspection.id.substring(0, 7).toUpperCase()}`, 190, yPos + 7, { align: "right" });
-    doc.text(`Date: ${new Date(inspection.inspectionDate).toLocaleDateString()}`, 190, yPos + 12, { align: "right" });
-    
-    yPos += 30;
-    
-    // Customer and Vehicle
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "bold");
-    doc.text("CUSTOMER", 20, yPos);
-    doc.setFont("helvetica", "normal");
-    doc.text(customer.name, 20, yPos + 5);
-
-    doc.setFont("helvetica", "bold");
-    doc.text("VEHICLE", 190, yPos, { align: "right" });
-    doc.setFont("helvetica", "normal");
-    doc.text(`${vehicle.year} ${vehicle.make} ${vehicle.model}`, 190, yPos + 5, { align: "right" });
-    doc.text(`VIN: ${vehicle.vin}`, 190, yPos + 10, { align: "right" });
-    
-    yPos += 25;
-
-    const tableBody: any[] = [];
-    Object.keys(groupedItems).forEach(category => {
-        tableBody.push([{
-            content: category,
-            colSpan: 3,
-            styles: { fontStyle: 'bold', fillColor: [230, 230, 230], textColor: 20 },
-        }]);
-        groupedItems[category].forEach(item => {
-            let statusStyle = {};
-            switch (item.status) {
-                case 'good':
-                    statusStyle = { textColor: [0, 150, 0] };
-                    break;
-                case 'attention':
-                    statusStyle = { textColor: [255, 165, 0] };
-                    break;
-                case 'urgent':
-                    statusStyle = { textColor: [220, 53, 69] };
-                    break;
-            }
-            tableBody.push([
-                item.name,
-                { content: item.status.charAt(0).toUpperCase() + item.status.slice(1), styles: { ...statusStyle, fontStyle: 'bold', halign: 'center' } },
-                item.notes || 'N/A'
-            ]);
+    try {
+      if (!inspection || !customer || !vehicle) {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Cannot generate PDF. Missing inspection, customer, or vehicle data.",
         });
-    });
-
-    autoTable(doc, {
-        startY: yPos,
-        head: [['Item', 'Status', 'Notes']],
-        body: tableBody,
-        theme: 'grid',
-        headStyles: { fillColor: [220, 53, 69], textColor: [255, 255, 255] },
-        styles: { fontSize: 10 },
-        didDrawPage: (data) => { yPos = data.cursor?.y || yPos },
-    });
-    
-    yPos = (doc as any).lastAutoTable.finalY + 10;
-
-    // Technician Summary
-    if (inspection.summaryNotes) {
-      if (yPos > pageHeight - 40) {
-        doc.addPage();
-        yPos = 20;
+        return;
       }
-      doc.setFontSize(12);
+
+      const doc = new jsPDF();
+      const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
+      let yPos = 20;
+
+      // Header
+      doc.setFontSize(20);
       doc.setFont("helvetica", "bold");
-      doc.text("Technician Summary", 20, yPos);
-      yPos += 7;
+      doc.text("5280 AUTO", 20, yPos);
       doc.setFontSize(10);
       doc.setFont("helvetica", "normal");
-      const summaryLines = doc.splitTextToSize(inspection.summaryNotes, 170);
-      doc.text(summaryLines, 20, yPos);
-      yPos += summaryLines.length * 5;
+      doc.text(shopAddress.split('\n'), 20, yPos + 5);
+      
+      doc.setFontSize(22);
+      doc.setFont("helvetica", "bold");
+      doc.text("Vehicle Inspection Report", 190, yPos, { align: "right" });
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Report ID: ${inspection.id.substring(0, 7).toUpperCase()}`, 190, yPos + 7, { align: "right" });
+      doc.text(`Date: ${new Date(inspection.inspectionDate).toLocaleDateString()}`, 190, yPos + 12, { align: "right" });
+      
+      yPos += 30;
+      
+      // Customer and Vehicle
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "bold");
+      doc.text("CUSTOMER", 20, yPos);
+      doc.setFont("helvetica", "normal");
+      doc.text(customer.name, 20, yPos + 5);
+
+      doc.setFont("helvetica", "bold");
+      doc.text("VEHICLE", 190, yPos, { align: "right" });
+      doc.setFont("helvetica", "normal");
+      doc.text(`${vehicle.year} ${vehicle.make} ${vehicle.model}`, 190, yPos + 5, { align: "right" });
+      doc.text(`VIN: ${vehicle.vin}`, 190, yPos + 10, { align: "right" });
+      
+      yPos += 25;
+
+      const tableBody: any[] = [];
+      Object.keys(groupedItems).forEach(category => {
+          tableBody.push([{
+              content: category,
+              colSpan: 3,
+              styles: { fontStyle: 'bold', fillColor: [230, 230, 230], textColor: [20, 20, 20] },
+          }]);
+          groupedItems[category].forEach(item => {
+              let statusStyle = {};
+              switch (item.status) {
+                  case 'good':
+                      statusStyle = { textColor: [0, 150, 0] };
+                      break;
+                  case 'attention':
+                      statusStyle = { textColor: [255, 165, 0] };
+                      break;
+                  case 'urgent':
+                      statusStyle = { textColor: [220, 53, 69] };
+                      break;
+              }
+              tableBody.push([
+                  item.name,
+                  { content: item.status.charAt(0).toUpperCase() + item.status.slice(1), styles: { ...statusStyle, fontStyle: 'bold', halign: 'center' } },
+                  item.notes || 'N/A'
+              ]);
+          });
+      });
+
+      autoTable(doc, {
+          startY: yPos,
+          head: [['Item', 'Status', 'Notes']],
+          body: tableBody,
+          theme: 'grid',
+          headStyles: { fillColor: [220, 53, 69], textColor: [255, 255, 255] },
+          styles: { fontSize: 10 },
+          didDrawPage: (data) => { yPos = data.cursor?.y || yPos },
+      });
+      
+      yPos = (doc as any).lastAutoTable.finalY + 10;
+
+      // Technician Summary
+      if (inspection.summaryNotes) {
+        if (yPos > pageHeight - 40) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.setFontSize(12);
+        doc.setFont("helvetica", "bold");
+        doc.text("Technician Summary", 20, yPos);
+        yPos += 7;
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "normal");
+        const summaryLines = doc.splitTextToSize(inspection.summaryNotes, 170);
+        doc.text(summaryLines, 20, yPos);
+        yPos += summaryLines.length * 5;
+      }
+
+      // Footer
+      const footerY = pageHeight - 20;
+      doc.setFontSize(8);
+      doc.text("Thank you for your business!", doc.internal.pageSize.width / 2, footerY, { align: "center" });
+      doc.text(`5280 Auto | ${shopPhone} | 5280AutoLLC@Gmail.com`, doc.internal.pageSize.width / 2, footerY + 5, { align: "center" });
+
+      doc.output('dataurlnewwindow');
+    } catch (e: any) {
+      console.error("Failed to generate PDF:", e);
+      toast({
+        variant: "destructive",
+        title: "PDF Generation Failed",
+        description: "An unexpected error occurred while creating the PDF.",
+      });
     }
-
-    // Footer
-    const footerY = pageHeight - 20;
-    doc.setFontSize(8);
-    doc.text("Thank you for your business!", doc.internal.pageSize.width / 2, footerY, { align: "center" });
-    doc.text(`5280 Auto | ${shopPhone} | 5280AutoLLC@Gmail.com`, doc.internal.pageSize.width / 2, footerY + 5, { align: "center" });
-
-    doc.output('dataurlnewwindow');
   };
   
   if (isLoading) {
