@@ -1,4 +1,3 @@
-
 'use client';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
@@ -133,7 +132,7 @@ export default function InspectionsPage() {
         doc.text('MAY NEED FUTURE ATTENTION', leftMargin + 57, legendY + 4);
 
         doc.setFillColor(220, 53, 69); // Red
-        doc.rect(leftMargin + 110, legendY, legendBoxSize, legendBoxZise, 'F');
+        doc.rect(leftMargin + 110, legendY, legendBoxSize, legendBoxSize, 'F');
         doc.text('REQUIRES IMMEDIATE ATTENTION', leftMargin + 117, legendY + 4);
         yPos += 10;
 
@@ -155,7 +154,7 @@ export default function InspectionsPage() {
         const generateTableForCategory = (title: string, itemNames: string[], startY: number, startX: number) => {
             const body = itemNames.map(name => {
                 const item = getItem(name);
-                return [item.status, item.name, item.notes];
+                return [item.status, name, item.notes];
             });
 
             autoTable(doc, {
