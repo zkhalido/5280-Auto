@@ -119,7 +119,7 @@ export default function InspectionDetailPage() {
       tableBody.push([{ 
         content: category, 
         colSpan: 3, 
-        styles: { halign: 'left', fontStyle: 'bold', fillColor: '#f0f0f0', textColor: 10 } 
+        styles: { halign: 'left', fontStyle: 'bold', fillColor: '#f0f0f0', textColor: [0, 0, 0] } 
       }]);
       
       // Add item rows for that category
