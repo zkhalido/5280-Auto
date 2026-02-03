@@ -1,3 +1,4 @@
+
 'use client';
 
 export type PartLineItem = {
@@ -61,4 +62,21 @@ export type UrgentAction = {
   text: string;
   createdAt: string;
   position: number;
+};
+
+export type InspectionItem = {
+  category: string;
+  name: string;
+  status: 'good' | 'attention' | 'urgent';
+  notes: string;
+};
+
+export type Inspection = {
+  id: string;
+  customerId: string;
+  vehicleId: string;
+  technicianName: string;
+  inspectionDate: string;
+  items: InspectionItem[];
+  summaryNotes: string;
 };

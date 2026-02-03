@@ -22,6 +22,7 @@ import {
     Car,
     Banknote,
     Settings,
+    ClipboardCheck,
 } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -30,6 +31,7 @@ const navItems = [
     { href: "/jobs", icon: Wrench, label: "Jobs" },
     { href: "/customers", icon: Users, label: "Customers" },
     { href: "/vehicles", icon: Car, label: "Vehicles" },
+    { href: "/inspections", icon: ClipboardCheck, label: "Inspections" },
     { href: "/accounting", icon: Banknote, label: "Accounting" },
 ];
 
@@ -40,12 +42,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <SidebarProvider>
             <Sidebar collapsible="icon">
                 <SidebarHeader>
-                    <div className="flex items-center justify-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0 p-2">
-                      <Link href="/" className="group-data-[collapsible=icon]:hidden">
+                    <div className="flex items-center justify-center group-data-[collapsible=icon]:hidden p-2">
+                      <Link href="/">
                         <AppLogo />
                       </Link>
-                      <div className="flex-grow group-data-[collapsible=icon]:hidden" />
-                      <ThemeToggle className="group-data-[collapsible=icon]:hidden"/>
+                      <div className="flex-grow" />
+                      <ThemeToggle />
                     </div>
                 </SidebarHeader>
                 <SidebarContent>
@@ -55,7 +57,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                 <SidebarMenuButton
                                     asChild
                                     variant="default"
-                                    isActive={pathname === item.href}
+                                    isActive={pathname.startsWith(item.href)}
                                     className="h-full justify-start font-bold data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground"
                                     tooltip={item.label}
                                 >
@@ -90,7 +92,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <SidebarInset>
                 <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-                    <SidebarTrigger />
+                    <SidebarTrigger className="md:hidden"/>
                     <div className="ml-auto">
                         {/* UserNav removed */}
                     </div>
@@ -102,5 +104,3 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SidebarProvider>
     );
 }
-
-    

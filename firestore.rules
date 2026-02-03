@@ -55,6 +55,13 @@ service cloud.firestore {
       allow read, write: if isSignedIn();
     }
 
+    // --- Inspection Rules ---
+    // Inspections are for internal use and generating reports for customers.
+    // They should be fully restricted to signed-in employees.
+    match /inspections/{inspectionId} {
+      allow read, write: if isSignedIn();
+    }
+
     // --- Fail-Safe Default ---
     // Explicitly deny access to any other collections or paths by default.
     // This ensures that if you create a new collection, it is not accidentally exposed.

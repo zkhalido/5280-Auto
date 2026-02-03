@@ -1,3 +1,4 @@
+
 'use client';
 import {
   collection,
@@ -20,7 +21,7 @@ import {
   deleteDocumentNonBlocking,
 } from '@/firebase/non-blocking-updates';
 
-import type { Customer, Vehicle, Job, JobNote, UrgentAction } from './types';
+import type { Customer, Vehicle, Job, JobNote, UrgentAction, Inspection } from './types';
 
 // --- Customer Functions ---
 
@@ -212,4 +213,29 @@ export function updateUrgentActionsOrder(db: Firestore, actions: UrgentAction[])
         console.error("Error updating actions order: ", error);
         // Here you might want to handle the error, e.g., by showing a toast
     });
+}
+
+// --- Inspection Functions ---
+
+export function getInspectionsCollection(db: Firestore) {
+  return collection(db, 'inspections');
+}
+
+export function getInspectionDoc(db: Firestore, inspectionId: string) {
+  return doc(db, 'inspections', inspectionId);
+}
+
+export function addInspection(db: Firestore, inspection: Omit<Inspection, 'id'>) {
+    const newInspectionRef = doc(getInspectionsCollection(db));
+    const newInspection = { ...inspection, id: newInspectionRef.id };
+    setDocumentNonBlocking(newInspectionRef, newInspection, { merge: false });
+    return newInspection;
+}
+
+export function updateInspection(db: Firestore, inspectionId: string, updatedData: Partial<Inspection>) {
+    updateDocumentNonBlocking(getInspectionDoc(db, inspectionId), updatedData);
+}
+
+export function deleteInspection(db: Firestore, inspectionId: string) {
+    deleteDocumentNonBlocking(getInspectionDoc(db, inspectionId));
 }

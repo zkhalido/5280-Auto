@@ -219,6 +219,73 @@
         "createdAt",
         "position"
       ]
+    },
+    "Inspection": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Inspection",
+      "type": "object",
+      "description": "Represents a multi-point vehicle inspection.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the inspection."
+        },
+        "customerId": {
+          "type": "string",
+          "description": "ID of the customer who owns the vehicle."
+        },
+        "vehicleId": {
+          "type": "string",
+          "description": "ID of the vehicle being inspected."
+        },
+        "technicianName": {
+          "type": "string",
+          "description": "Name of the technician who performed the inspection."
+        },
+        "inspectionDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The date and time the inspection was performed."
+        },
+        "items": {
+          "type": "array",
+          "description": "A list of all checked items in the inspection.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "category": {
+                "type": "string",
+                "description": "The category of the inspection item (e.g., 'Fluids', 'Tires')."
+              },
+              "name": {
+                "type": "string",
+                "description": "The name of the specific item being checked (e.g., 'Engine Oil')."
+              },
+              "status": {
+                "type": "string",
+                "description": "The condition of the item.",
+                "enum": ["good", "attention", "urgent"]
+              },
+              "notes": {
+                "type": "string",
+                "description": "Technician's notes for the item."
+              }
+            },
+            "required": ["category", "name", "status"]
+          }
+        },
+        "summaryNotes": {
+          "type": "string",
+          "description": "Overall summary and recommendations from the technician."
+        }
+      },
+      "required": [
+        "id",
+        "customerId",
+        "vehicleId",
+        "inspectionDate",
+        "items"
+      ]
     }
   },
   "auth": {
@@ -360,8 +427,24 @@
             }
           ]
         }
+      },
+      {
+        "path": "/inspections/{inspectionId}",
+        "definition": {
+          "entityName": "Inspection",
+          "schema": {
+            "$ref": "#/backend/entities/Inspection"
+          },
+          "description": "Stores multi-point inspection reports. Not directly nested under vehicles to allow for easier querying of all inspections.",
+          "params": [
+            {
+              "name": "inspectionId",
+              "description": "Unique identifier for the inspection."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to support the 5280 Auto application, focusing on customer and vehicle management, job tracking, and accounting. The structure prioritizes Authorization Independence and follows a hierarchical path-based ownership model where appropriate. Customers are stored at the root level. Vehicles are stored as a subcollection of Customers, Jobs as a subcollection of Vehicles, Notes as a subcollection of Jobs, and Accounting as a subcollection of Jobs. This enables easy querying and management of related data. This design enforces Authorization Independence; all child collections can be secured without `get()` calls to parent documents.\n\n**Authorization Independence:** The design avoids hierarchical authorization dependencies. For example, security rules for the `vehicles` subcollection do not need to `get()` data from the parent `/customers/{customerId}` document to validate access. The `customerId` is explicitly part of the `Vehicle` document. Similarly, `vehicleId` is included in the `Job` document, ensuring each document contains the necessary context for authorization, which eliminates the need for complex `get()` calls in security rules.\n\n**QAPs (Rules are not Filters):** This structure facilitates secure `list` operations (QAPs) by using path-based ownership. Listing vehicles is done within the scope of a customer (`/customers/{customerId}/vehicles`). The rules can simply check `request.auth.uid == customerId` for listing vehicles, without needing to filter based on document content. The same applies to other collections.\n\n**Structure overview:**\n\n*   `/customers/{customerId}`: Stores customer data.\n*   `/customers/{customerId}/vehicles/{vehicleId}`: Stores vehicles owned by a specific customer.\n*   `/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}`: Stores jobs for a specific vehicle.\n*   `/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}/notes/{noteId}`: Stores notes related to a job.\n*   `/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}/accounting/{accountingId}`: Stores accounting data for a job.\n*   `/urgentActions/{actionId}`: Stores the list of urgent action items for the dashboard."
+    "reasoning": "The Firestore data structure is designed to support the 5280 Auto application, focusing on customer and vehicle management, job tracking, and accounting. The structure prioritizes Authorization Independence and follows a hierarchical path-based ownership model where appropriate. Customers are stored at the root level. Vehicles are stored as a subcollection of Customers, Jobs as a subcollection of Vehicles, Notes as a subcollection of Jobs, and Accounting as a subcollection of Jobs. This enables easy querying and management of related data. This design enforces Authorization Independence; all child collections can be secured without `get()` calls to parent documents.\n\n**Authorization Independence:** The design avoids hierarchical authorization dependencies. For example, security rules for the `vehicles` subcollection do not need to `get()` data from the parent `/customers/{customerId}` document to validate access. The `customerId` is explicitly part of the `Vehicle` document. Similarly, `vehicleId` is included in the `Job` document, ensuring each document contains the necessary context for authorization, which eliminates the need for complex `get()` calls in security rules.\n\n**QAPs (Rules are not Filters):** This structure facilitates secure `list` operations (QAPs) by using path-based ownership. Listing vehicles is done within the scope of a customer (`/customers/{customerId}/vehicles`). The rules can simply check `request.auth.uid == customerId` for listing vehicles, without needing to filter based on document content. The same applies to other collections.\n\n**Structure overview:**\n\n*   `/customers/{customerId}`: Stores customer data.\n*   `/customers/{customerId}/vehicles/{vehicleId}`: Stores vehicles owned by a specific customer.\n*   `/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}`: Stores jobs for a specific vehicle.\n*   `/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}/notes/{noteId}`: Stores notes related to a job.\n*   `/customers/{customerId}/vehicles/{vehicleId}/jobs/{jobId}/accounting/{accountingId}`: Stores accounting data for a job.\n*   `/urgentActions/{actionId}`: Stores the list of urgent action items for the dashboard.\n*   `/inspections/{inspectionId}`: Stores multi-point inspection reports."
   }
 }
