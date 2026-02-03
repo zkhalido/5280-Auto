@@ -17,14 +17,15 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { getInspectionsCollection, getCustomersCollection, getVehiclesCollection, addInspection, deleteInspection } from '@/lib/data';
-import { PlusCircle, Trash2, Eye } from 'lucide-react';
+import { getInspectionsCollection, getCustomersCollection, getVehiclesCollection, addInspection, deleteInspection, updateInspection } from '@/lib/data';
+import { PlusCircle, Trash2, Eye, FilePenLine } from 'lucide-react';
 import Link from 'next/link';
 import type { Inspection, Customer, Vehicle } from '@/lib/types';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { Input } from '@/components/ui/input';
 import { CreateInspectionForm } from './_components/create-inspection-form';
+import { EditInspectionForm } from './_components/edit-inspection-form';
 
 export default function InspectionsPage() {
   const db = useFirestore();
@@ -37,6 +38,8 @@ export default function InspectionsPage() {
   const { data: vehicles, isLoading: vehiclesLoading } = useCollection<Vehicle>(vehiclesCollection);
   
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setEditModalOpen] = useState(false);
+  const [selectedInspection, setSelectedInspection] = useState<Inspection | null>(null);
   const [page, setPage] = useState(0);
   const [perPage, setPerPage] = useState(25);
   const [searchQuery, setSearchQuery] = useState('');
@@ -53,6 +56,18 @@ export default function InspectionsPage() {
   const handleAddInspection = (newInspection: Omit<Inspection, 'id'>) => {
     if (db) {
       addInspection(db, newInspection);
+    }
+  };
+
+  const handleEditClick = (inspection: Inspection) => {
+    setSelectedInspection(inspection);
+    setEditModalOpen(true);
+  }
+
+  const handleUpdateInspection = (updatedInspection: Inspection) => {
+    if (db) {
+      const { id, ...inspectionData } = updatedInspection;
+      updateInspection(db, id, inspectionData);
     }
   };
 
@@ -138,6 +153,10 @@ export default function InspectionsPage() {
                             <span className="sr-only">View Inspection</span>
                           </Link>
                         </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditClick(inspection)}>
+                          <FilePenLine className="h-4 w-4" />
+                          <span className="sr-only">Edit Inspection</span>
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon"
@@ -170,6 +189,13 @@ export default function InspectionsPage() {
         isOpen={isCreateModalOpen}
         onOpenChange={setCreateModalOpen}
         onInspectionCreated={handleAddInspection}
+        customers={customers || []}
+      />
+       <EditInspectionForm
+        isOpen={isEditModalOpen}
+        onOpenChange={setEditModalOpen}
+        onInspectionUpdated={handleUpdateInspection}
+        inspection={selectedInspection}
         customers={customers || []}
       />
     </>

@@ -24,7 +24,6 @@ export const INSPECTION_CATEGORIES: InspectionCategory[] = [
       'Coolant',
       'Brake Fluid',
       'Power Steering Fluid',
-      'Washer Fluid',
       'Transmission Fluid'
     ]
   },
@@ -45,19 +44,6 @@ export const INSPECTION_CATEGORIES: InspectionCategory[] = [
       'Steering Components',
       'Suspension Components (Shocks/Struts)',
       'CV Axles/Boots'
-    ]
-  },
-  {
-    name: 'Tires',
-    items: [
-      'Tire Pressure (Front Left)',
-      'Tire Pressure (Front Right)',
-      'Tire Pressure (Rear Left)',
-      'Tire Pressure (Rear Right)',
-      'Tread Depth (Front Left)',
-      'Tread Depth (Front Right)',
-      'Tread Depth (Rear Left)',
-      'Tread Depth (Rear Right)'
     ]
   },
   {

@@ -6,17 +6,17 @@ import { notFound } from "next/navigation";
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import type { Inspection, Customer, Vehicle } from "@/lib/types";
+import type { Inspection, Customer, Vehicle, InspectionItem } from "@/lib/types";
 import { useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { FileText } from "lucide-react";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import { useEffect, useState } from "react";
 
 type InspectionDetailPageProps = {
   params: {
@@ -24,8 +24,22 @@ type InspectionDetailPageProps = {
   };
 };
 
+const SHOP_ADDRESS_KEY = '5280-shop-address';
+const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
+const SHOP_PHONE_KEY = '5280-shop-phone';
+const DEFAULT_SHOP_PHONE = '(720) 235-9449';
+
 export default function InspectionDetailPage({ params }: InspectionDetailPageProps) {
   const db = useFirestore();
+  const [shopAddress, setShopAddress] = useState(DEFAULT_SHOP_ADDRESS);
+  const [shopPhone, setShopPhone] = useState(DEFAULT_SHOP_PHONE);
+
+  useEffect(() => {
+    const savedAddress = localStorage.getItem(SHOP_ADDRESS_KEY);
+    setShopAddress(savedAddress || DEFAULT_SHOP_ADDRESS);
+    const savedPhone = localStorage.getItem(SHOP_PHONE_KEY);
+    setShopPhone(savedPhone || DEFAULT_SHOP_PHONE);
+  }, []);
   
   const inspectionRef = useMemoFirebase(() => db ? getInspectionDoc(db, params.id) : null, [db, params.id]);
   const { data: inspection, isLoading: inspectionLoading, error } = useDoc<Inspection>(inspectionRef);
@@ -41,15 +55,7 @@ export default function InspectionDetailPage({ params }: InspectionDetailPagePro
   }
 
   const isLoading = inspectionLoading || customerLoading || vehicleLoading;
-  
-  if (isLoading) {
-    return <div className="p-8">Loading...</div>; // Or a skeleton loader
-  }
-  
-  if (!inspection) {
-      return notFound();
-  }
-  
+
   const getStatusVariant = (status: 'good' | 'attention' | 'urgent') => {
     switch (status) {
       case 'good': return 'success';
@@ -59,7 +65,7 @@ export default function InspectionDetailPage({ params }: InspectionDetailPagePro
     }
   };
   
-  const groupedItems = inspection.items.reduce((acc, item) => {
+  const groupedItems = inspection?.items.reduce((acc, item) => {
     if (!acc[item.category]) {
       acc[item.category] = [];
     }
@@ -67,6 +73,109 @@ export default function InspectionDetailPage({ params }: InspectionDetailPagePro
     return acc;
   }, {} as Record<string, typeof inspection.items>);
 
+  const generateAndShowPdf = () => {
+    if (!inspection || !customer || !vehicle || !groupedItems) return;
+
+    const doc = new jsPDF();
+    const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
+    let yPos = 20;
+
+    // Header
+    doc.setFontSize(20);
+    doc.setFont("helvetica", "bold");
+    doc.text("5280 AUTO", 20, yPos);
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(shopAddress.split('\n'), 20, yPos + 5);
+    
+    doc.setFontSize(22);
+    doc.setFont("helvetica", "bold");
+    doc.text("Vehicle Inspection Report", 190, yPos, { align: "right" });
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Report ID: ${inspection.id.substring(0, 7).toUpperCase()}`, 190, yPos + 7, { align: "right" });
+    doc.text(`Date: ${new Date(inspection.inspectionDate).toLocaleDateString()}`, 190, yPos + 12, { align: "right" });
+    
+    yPos += 30;
+    
+    // Customer and Vehicle
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "bold");
+    doc.text("CUSTOMER", 20, yPos);
+    doc.setFont("helvetica", "normal");
+    doc.text(customer.name, 20, yPos + 5);
+
+    doc.setFont("helvetica", "bold");
+    doc.text("VEHICLE", 190, yPos, { align: "right" });
+    doc.setFont("helvetica", "normal");
+    doc.text(`${vehicle.year} ${vehicle.make} ${vehicle.model}`, 190, yPos + 5, { align: "right" });
+    doc.text(`VIN: ${vehicle.vin}`, 190, yPos + 10, { align: "right" });
+    
+    yPos += 25;
+
+    // Inspection Items Tables
+    Object.entries(groupedItems).forEach(([category, items]) => {
+      const body = items.map((item: InspectionItem) => {
+        return [
+          item.name,
+          { content: item.status.toUpperCase(), styles: { 
+              fontStyle: 'bold',
+              textColor: item.status === 'good' ? [0, 128, 0] : item.status === 'attention' ? [255, 165, 0] : [255, 0, 0]
+            }
+          },
+          item.notes || 'N/A'
+        ];
+      });
+
+      autoTable(doc, {
+        startY: yPos,
+        head: [[{ content: category, colSpan: 3, styles: { halign: 'left', fontStyle: 'bold', fillColor: [220, 53, 69] } }]],
+        body: body,
+        theme: 'striped',
+        styles: { fontSize: 10, cellPadding: 3 },
+        columnStyles: {
+            0: { cellWidth: 'auto' },
+            1: { cellWidth: 30, halign: 'center' },
+            2: { cellWidth: 'auto' },
+        },
+        didDrawPage: (data) => { yPos = data.cursor?.y || yPos },
+      });
+      yPos = (doc as any).lastAutoTable.finalY + 10;
+    });
+
+    // Technician Summary
+    if (inspection.summaryNotes) {
+      if (yPos > pageHeight - 40) {
+        doc.addPage();
+        yPos = 20;
+      }
+      doc.setFontSize(12);
+      doc.setFont("helvetica", "bold");
+      doc.text("Technician Summary", 20, yPos);
+      yPos += 7;
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      const summaryLines = doc.splitTextToSize(inspection.summaryNotes, 170);
+      doc.text(summaryLines, 20, yPos);
+      yPos += summaryLines.length * 5;
+    }
+
+    // Footer
+    const footerY = pageHeight - 20;
+    doc.setFontSize(8);
+    doc.text("Thank you for your business!", doc.internal.pageSize.width / 2, footerY, { align: "center" });
+    doc.text(`5280 Auto | ${shopPhone} | 5280AutoLLC@Gmail.com`, doc.internal.pageSize.width / 2, footerY + 5, { align: "center" });
+
+    doc.output('dataurlnewwindow');
+  };
+  
+  if (isLoading) {
+    return <div className="p-8">Loading...</div>; // Or a skeleton loader
+  }
+  
+  if (!inspection) {
+      return notFound();
+  }
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -74,7 +183,7 @@ export default function InspectionDetailPage({ params }: InspectionDetailPagePro
         <h2 className="text-3xl font-bold tracking-tight">
           Inspection Report: {inspection.id.substring(0,7)}
         </h2>
-        <Button disabled>
+        <Button onClick={generateAndShowPdf}>
             <FileText className="mr-2 h-4 w-4" />
             Generate PDF
         </Button>
@@ -126,7 +235,7 @@ export default function InspectionDetailPage({ params }: InspectionDetailPagePro
             <CardTitle>Checklist Results</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-            {Object.entries(groupedItems).map(([category, items]) => (
+            {groupedItems && Object.entries(groupedItems).map(([category, items]) => (
                 <div key={category}>
                     <h3 className="text-lg font-semibold mb-2">{category}</h3>
                     <div className="grid gap-4">
