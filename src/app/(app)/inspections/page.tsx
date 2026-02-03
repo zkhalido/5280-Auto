@@ -27,7 +27,6 @@ import { EditInspectionForm } from './_components/edit-inspection-form';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useToast } from '@/hooks/use-toast';
-import { INSPECTION_CATEGORIES } from '@/lib/inspection-items';
 
 const SHOP_ADDRESS_KEY = '5280-shop-address';
 const DEFAULT_SHOP_ADDRESS = '332 Norfolk St Unit C\nAurora CO 80011';
@@ -68,13 +67,24 @@ export default function InspectionsPage() {
     return {
       customerName: customer?.name || 'N/A',
       vehicleName: vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : 'N/A',
+      customer,
+      vehicle,
     };
   };
 
-  const generateAndShowPdf = (inspection: Inspection) => {
+  const generateAndShowPdf = (inspectionId: string) => {
     try {
-        const customer = customers?.find(c => c.id === inspection.customerId);
-        const vehicle = vehicles?.find(v => v.id === inspection.vehicleId);
+        const inspection = inspections?.find(i => i.id === inspectionId);
+        if (!inspection) {
+            toast({
+                title: "Error Generating PDF",
+                description: "Could not find the inspection data.",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        const { customer, vehicle } = getInspectionDetails(inspection);
 
         if (!customer || !vehicle) {
             toast({
@@ -92,8 +102,6 @@ export default function InspectionsPage() {
         const leftMargin = 14;
         const rightMargin = 14;
         const contentWidth = pageW - leftMargin - rightMargin;
-        const leftColX = leftMargin;
-        const rightColX = pageW / 2 + 4;
         const colWidth = pageW / 2 - leftMargin - 4;
         let yPos = 15;
 
@@ -135,17 +143,15 @@ export default function InspectionsPage() {
         doc.rect(leftMargin + 110, legendY, legendBoxSize, legendBoxSize, 'F');
         doc.text('REQUIRES IMMEDIATE ATTENTION', leftMargin + 117, legendY + 4);
         yPos += 10;
-
-        // --- Organize Items for Layout ---
+        
         const inspectionLayout = {
             left: [
-                { title: 'INTERIOR/EXTERIOR', items: ['Horn', 'Wipers/Washers', 'A/C and Heater Operation', 'Emergency Brake Operation', 'Headlights & Taillights', 'Turn Signals & Hazard Lights', 'Brake Lights', 'Windshield Condition', 'Mirrors / Glass', 'Fuel Tank Cap Gasket', 'Clutch Operation', 'Back-up Lights Left / Right', 'Dash Warning Lights'] },
-                { title: 'UNDER VEHICLE', items: ['Exhaust System', 'Steering Components', 'Suspension Components (Shocks/Struts)', 'CV Axles/Boots', 'Inspect Nuts and Bolts on Body Chassis'] },
-                { title: 'UNDER HOOD', items: ['Engine Oil', 'Coolant', 'Brake Fluid', 'Power Steering Fluid', 'Transmission Fluid', 'Air Filter', 'Cabin Air Filter', 'Drive Belts', 'Hoses', 'Battery & Terminals'] },
+                { title: 'INTERIOR/EXTERIOR', items: [ 'Wipers/Washers', 'A/C and Heater Operation', 'Emergency Brake Operation', 'Headlights & Taillights', 'Turn Signals & Hazard Lights', 'Dash Warning Lights'] },
+                { title: 'UNDER VEHICLE', items: ['Exhaust System', 'Steering Components', 'Suspension Components (Shocks/Struts)', 'CV Axles/Boots'] },
             ],
             right: [
                 { title: 'BRAKES', items: ['Front Brake Pads/Shoes', 'Rear Brake Pads/Shoes', 'Brake Rotors/Drums', 'Brake Lines & Hoses'] },
-                { title: 'TIRES', items: ['Tire Pressure - Left Front', 'Tire Pressure - Right Front', 'Tire Pressure - Left Rear', 'Tire Pressure - Right Rear', 'Tread Depth - Left Front', 'Tread Depth - Right Front', 'Tread Depth - Left Rear', 'Tread Depth - Right Rear', 'Tire Condition / Wear Pattern'] }
+                { title: 'UNDER HOOD', items: ['Engine Oil', 'Coolant', 'Brake Fluid', 'Power Steering Fluid', 'Transmission Fluid', 'Air Filter', 'Cabin Air Filter', 'Drive Belts', 'Hoses', 'Battery & Terminals'] },
             ]
         };
 
@@ -199,15 +205,14 @@ export default function InspectionsPage() {
 
         let yLeft = yPos;
         for (const cat of inspectionLayout.left) {
-            yLeft = generateTableForCategory(cat.title, cat.items, yLeft, leftColX) + 3;
+            yLeft = generateTableForCategory(cat.title, cat.items, yLeft, leftMargin) + 3;
         }
 
         let yRight = yPos;
         for (const cat of inspectionLayout.right) {
-            yRight = generateTableForCategory(cat.title, cat.items, yRight, rightColX) + 3;
+            yRight = generateTableForCategory(cat.title, cat.items, yRight, rightMargin + colWidth + 8) + 3;
         }
-
-        // --- Comments Footer ---
+        
         let finalY = Math.max(yLeft, yRight);
         if (inspection.summaryNotes) {
             doc.setFontSize(10);
@@ -222,14 +227,13 @@ export default function InspectionsPage() {
             doc.text(notesLines, leftMargin + 2, finalY + 15);
         }
 
-        // --- Open PDF in new tab ---
         const pdfDataUri = doc.output('datauristring');
-        const newWindow = window.open();
-        if (newWindow) {
-            newWindow.document.write(`<iframe width='100%' height='100%' src='${pdfDataUri}'></iframe>`);
-            newWindow.document.title = `Inspection-${inspection.id.substring(0, 7)}`;
+        const pdfWindow = window.open();
+        if (pdfWindow) {
+            pdfWindow.document.write(`<iframe width='100%' height='100%' src='${pdfDataUri}'></iframe>`);
+            pdfWindow.document.title = `Inspection-${inspection.id.substring(0, 7)}`;
         } else {
-            toast({
+             toast({
                 variant: "destructive",
                 title: "Pop-up Blocked",
                 description: "Your browser blocked the new tab. Please allow pop-ups for this site.",
@@ -340,7 +344,7 @@ export default function InspectionsPage() {
                       <TableCell className="hidden sm:table-cell">{new Date(inspection.inspectionDate).toLocaleDateString()}</TableCell>
                       <TableCell className="hidden md:table-cell">{inspection.technicianName}</TableCell>
                       <TableCell className="flex justify-end space-x-1">
-                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => generateAndShowPdf(inspection)}>
+                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => generateAndShowPdf(inspection.id)}>
                           <FileText className="h-4 w-4" />
                           <span className="sr-only">Generate PDF</span>
                         </Button>
