@@ -1,4 +1,3 @@
-
 'use client';
 import React, { useState, useMemo } from 'react';
 import {
@@ -17,13 +16,8 @@ import {
   startOfWeek,
   endOfWeek,
   eachDayOfInterval,
-  isSameDay,
   isToday,
   parseISO,
-  getHours,
-  getMinutes,
-  setHours,
-  setMinutes,
 } from 'date-fns';
 import type { Job, Customer, Vehicle } from '@/lib/types';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -33,10 +27,6 @@ import { cn } from '@/lib/utils';
 import { CreateJobForm } from '../jobs/_components/create-job-form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
-
-const HOUR_HEIGHT = 64; // pixels per hour
-const CALENDAR_START_HOUR = 8;
-const CALENDAR_END_HOUR = 18;
 
 export default function CalendarPage() {
   const db = useFirestore();
@@ -72,12 +62,17 @@ export default function CalendarPage() {
         map.get(jobDateStr)?.push(job);
       }
     });
+    
+    // Sort jobs within each day by time
+    map.forEach((dayJobs, key) => {
+      dayJobs.sort((a, b) => new Date(a.scheduledAt!).getTime() - new Date(b.scheduledAt!).getTime());
+      map.set(key, dayJobs);
+    });
+
     return map;
   }, [jobs]);
 
   const getCustomerName = (customerId: string) => customers?.find(c => c.id === customerId)?.name || 'N/A';
-
-  const timeSlots = Array.from({ length: CALENDAR_END_HOUR - CALENDAR_START_HOUR + 1 }, (_, i) => `${String(i + CALENDAR_START_HOUR).padStart(2, '0')}:00`);
 
   const handleAddJob = (newJob: Omit<Job, 'id'>) => {
     if (db) {
@@ -88,7 +83,7 @@ export default function CalendarPage() {
   const jobsForSelectedDay = useMemo(() => {
     if (!selectedDay || !jobsByDay) return [];
     const key = format(selectedDay, 'yyyy-MM-dd');
-    return jobsByDay.get(key)?.sort((a, b) => new Date(a.scheduledAt!).getTime() - new Date(b.scheduledAt!).getTime()) || [];
+    return jobsByDay.get(key) || [];
   }, [selectedDay, jobsByDay]);
   
   const isLoading = jobsLoading || customersLoading || vehiclesLoading;
@@ -121,57 +116,35 @@ export default function CalendarPage() {
                     <Loader2 className="h-8 w-8 animate-spin" />
                 </div>
             ) : (
-                <div className="grid grid-cols-[auto,repeat(7,1fr)] h-full">
-                  {/* Time column */}
-                  <div className="flex flex-col border-r bg-muted/20">
-                    <div className="h-20"></div> {/* Spacer for day headers */}
-                    {timeSlots.map(time => (
-                      <div key={time} style={{ height: `${HOUR_HEIGHT}px` }} className="text-right pr-2 text-xs text-muted-foreground border-t -mt-px pt-1">
-                        {time}
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Day columns */}
-                  {weekDays.map(day => (
-                    <div key={day.toString()} className="flex flex-col border-r">
-                      <div
-                        className="h-20 border-b text-center p-2 cursor-pointer hover:bg-muted"
-                        onClick={() => setSelectedDay(day)}
-                      >
-                        <p className="font-semibold text-sm">{format(day, 'EEE')}</p>
-                        <p className={cn("text-2xl mt-1", isToday(day) && "bg-primary rounded-full w-8 h-8 flex items-center justify-center text-primary-foreground mx-auto")}>{format(day, 'd')}</p>
-                      </div>
-                      <div className="relative flex-grow bg-background">
-                         {/* Hour lines */}
-                        {timeSlots.slice(0, -1).map(time => (
-                          <div key={`line-${time}`} style={{ height: `${HOUR_HEIGHT}px` }} className="border-t"></div>
-                        ))}
-                        {/* Jobs for this day */}
-                        {(jobsByDay.get(format(day, 'yyyy-MM-dd')) || []).map(job => {
-                          if (!job.scheduledAt || !job.estimatedDuration) return null;
-                          const scheduledDate = parseISO(job.scheduledAt);
-                          const startMinutes = getHours(scheduledDate) * 60 + getMinutes(scheduledDate);
-                          const calendarStartMinutes = CALENDAR_START_HOUR * 60;
-                          
-                          const top = ((startMinutes - calendarStartMinutes) / 60) * HOUR_HEIGHT;
-                          const height = job.estimatedDuration * HOUR_HEIGHT;
-                          
-                          return (
-                            <Link href={`/jobs/${job.id}`} key={job.id}>
-                              <div
-                                className="absolute w-[95%] left-[2.5%] p-2 rounded-lg text-primary-foreground shadow-lg overflow-hidden cursor-pointer hover:opacity-90 bg-primary"
-                                style={{ top: `${top}px`, height: `${height}px` }}
-                              >
-                                <p className="font-semibold text-xs truncate">{job.description}</p>
-                                <p className="text-xs truncate opacity-80">{getCustomerName(job.customerId)}</p>
-                              </div>
-                            </Link>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  ))}
+                <div className="grid grid-cols-7 h-full">
+                  {weekDays.map(day => {
+                    const dayJobs = jobsByDay.get(format(day, 'yyyy-MM-dd')) || [];
+                    return (
+                        <div key={day.toString()} className="flex flex-col border-r">
+                        <div
+                            className="h-20 border-b text-center p-2 cursor-pointer hover:bg-muted"
+                            onClick={() => setSelectedDay(day)}
+                        >
+                            <p className="font-semibold text-sm">{format(day, 'EEE')}</p>
+                            <p className={cn("text-2xl mt-1", isToday(day) && "bg-primary rounded-full w-8 h-8 flex items-center justify-center text-primary-foreground mx-auto")}>{format(day, 'd')}</p>
+                        </div>
+                        <div className="relative flex-grow bg-background p-2 space-y-2 overflow-y-auto">
+                            {dayJobs.map(job => (
+                                <Link href={`/jobs/${job.id}`} key={job.id}>
+                                <div
+                                    className="p-2 rounded-lg text-primary-foreground shadow-md overflow-hidden cursor-pointer hover:opacity-90 bg-primary"
+                                >
+                                    <p className="font-semibold text-xs truncate">{job.description}</p>
+                                    <p className="text-xs truncate opacity-80">{getCustomerName(job.customerId)}</p>
+                                    {job.scheduledAt && <p className="text-xs truncate opacity-80 font-medium">{format(parseISO(job.scheduledAt), 'h:mm a')}</p>}
+                                </div>
+                                </Link>
+                            ))}
+                            {dayJobs.length === 0 && <div className="text-center text-xs text-muted-foreground pt-4">No Jobs</div>}
+                        </div>
+                        </div>
+                    );
+                  })}
                 </div>
             )}
           </CardContent>
