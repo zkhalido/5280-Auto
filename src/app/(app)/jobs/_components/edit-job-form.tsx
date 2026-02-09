@@ -185,6 +185,23 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
               />
             </div>
             <div className="space-y-2">
+              <Label htmlFor="created-date-edit">Job Date</Label>
+              <Input
+                id="created-date-edit"
+                type="date"
+                value={createdAt ? format(createdAt, 'yyyy-MM-dd') : ''}
+                onChange={(e) => {
+                    if (e.target.value) {
+                        const date = new Date(e.target.value);
+                        const userTimezoneOffset = date.getTimezoneOffset() * 60000;
+                        setCreatedAt(new Date(date.getTime() + userTimezoneOffset));
+                    } else {
+                        setCreatedAt(undefined);
+                    }
+                }}
+              />
+            </div>
+            <div className="space-y-2">
               <Label htmlFor="status">Status</Label>
                <Select onValueChange={(value) => setStatus(value as Job['status'])} value={status}>
                 <SelectTrigger>

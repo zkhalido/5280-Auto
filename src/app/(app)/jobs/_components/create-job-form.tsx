@@ -196,6 +196,24 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers, i
                 placeholder="e.g. Oil change and tire rotation"
               />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="created-date-create">Job Date</Label>
+              <Input
+                id="created-date-create"
+                type="date"
+                value={createdAt ? format(createdAt, 'yyyy-MM-dd') : ''}
+                onChange={(e) => {
+                    if (e.target.value) {
+                        const date = new Date(e.target.value);
+                        // Adjust for timezone offset to ensure the correct day is selected
+                        const userTimezoneOffset = date.getTimezoneOffset() * 60000;
+                        setCreatedAt(new Date(date.getTime() + userTimezoneOffset));
+                    } else {
+                        setCreatedAt(undefined);
+                    }
+                }}
+              />
+            </div>
              <div className="space-y-2">
               <Label htmlFor="scheduled-date-create">Scheduled Appointment</Label>
               <Input
