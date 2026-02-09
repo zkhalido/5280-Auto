@@ -1,4 +1,3 @@
-
 'use client';
 
 export type PartLineItem = {
@@ -55,6 +54,8 @@ export type Job = {
   notes: JobNote[];
   invoiceId: string;
   taxable: boolean;
+  scheduledAt?: string;
+  estimatedDuration?: number; // in hours
 };
 
 export type UrgentAction = {

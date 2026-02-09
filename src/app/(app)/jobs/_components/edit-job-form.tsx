@@ -25,6 +25,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { useFirestore } from '@/firebase';
 import { getVehiclesByCustomer } from '@/lib/data';
 import { DatePicker } from '@/components/ui/date-picker';
+import { format, setHours, setMinutes } from 'date-fns';
+
+
+const timeSlots = Array.from({ length: (18 - 8) * 2 }, (_, i) => {
+  const hour = 8 + Math.floor(i / 2);
+  const minute = i % 2 === 0 ? '00' : '30';
+  return `${String(hour).padStart(2, '0')}:${minute}`;
+});
 
 type EditJobFormProps = {
   isOpen: boolean;
@@ -42,6 +50,9 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<Job['status']>('In Progress');
   const [createdAt, setCreatedAt] = useState<Date | undefined>();
+  const [scheduledDate, setScheduledDate] = useState<Date | undefined>();
+  const [scheduledTime, setScheduledTime] = useState('');
+  const [estimatedDuration, setEstimatedDuration] = useState('1');
   const [customerVehicles, setCustomerVehicles] = useState<Vehicle[]>([]);
   const [customerSearch, setCustomerSearch] = useState('');
 
@@ -53,6 +64,16 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
       setStatus(job.status);
       setCreatedAt(new Date(job.createdAt));
       setCustomerSearch(''); // Reset search on new job
+
+      if (job.scheduledAt) {
+        const d = new Date(job.scheduledAt);
+        setScheduledDate(d);
+        setScheduledTime(format(d, 'HH:mm'));
+      } else {
+        setScheduledDate(undefined);
+        setScheduledTime('');
+      }
+      setEstimatedDuration(job.estimatedDuration?.toString() ?? '1');
     }
   }, [job]);
 
@@ -88,6 +109,15 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
       };
       notes = [...notes, newNote];
     }
+    
+    let scheduledAtISO: string | undefined;
+    if (scheduledDate && scheduledTime) {
+        const [hours, minutes] = scheduledTime.split(':').map(Number);
+        let scheduledDateTime = setHours(scheduledDate, hours);
+        scheduledDateTime = setMinutes(scheduledDateTime, minutes);
+        scheduledAtISO = scheduledDateTime.toISOString();
+    }
+
 
     const updatedJob: Job = {
         ...job,
@@ -97,6 +127,8 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
         status,
         createdAt: createdAt.toISOString(),
         notes,
+        scheduledAt: scheduledAtISO,
+        estimatedDuration: parseFloat(estimatedDuration) || 1,
     };
     
     onJobUpdated(updatedJob);
@@ -105,7 +137,7 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit Job</DialogTitle>
           <DialogDescription>
@@ -114,35 +146,29 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="customer-search" className="text-right">
-                Customer
-              </Label>
-              <div className="col-span-3 space-y-2">
-                <Input
-                    id="customer-search"
-                    placeholder="Search for a customer..."
-                    value={customerSearch}
-                    onChange={(e) => setCustomerSearch(e.target.value)}
-                />
-                <Select onValueChange={setSelectedCustomer} value={selectedCustomer}>
-                    <SelectTrigger>
-                    <SelectValue placeholder="Select a customer" />
-                    </SelectTrigger>
-                    <SelectContent>
-                    {sortedAndFilteredCustomers.map(c => (
-                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                    ))}
-                    </SelectContent>
-                </Select>
-              </div>
+             <div className="space-y-2">
+              <Label htmlFor="customer-search">Customer</Label>
+              <Input
+                  id="customer-search-edit"
+                  placeholder="Search for a customer..."
+                  value={customerSearch}
+                  onChange={(e) => setCustomerSearch(e.target.value)}
+              />
+              <Select onValueChange={setSelectedCustomer} value={selectedCustomer}>
+                  <SelectTrigger>
+                  <SelectValue placeholder="Select a customer" />
+                  </SelectTrigger>
+                  <SelectContent>
+                  {sortedAndFilteredCustomers.map(c => (
+                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                  ))}
+                  </SelectContent>
+              </Select>
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="vehicle" className="text-right">
-                Vehicle
-              </Label>
+            <div className="space-y-2">
+              <Label htmlFor="vehicle">Vehicle</Label>
               <Select onValueChange={setSelectedVehicle} value={selectedVehicle} disabled={!selectedCustomer}>
-                <SelectTrigger className="col-span-3">
+                <SelectTrigger>
                   <SelectValue placeholder="Select a vehicle" />
                 </SelectTrigger>
                 <SelectContent>
@@ -152,24 +178,19 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-4 items-start gap-4">
-              <Label htmlFor="description" className="text-right pt-2">
-                Description
-              </Label>
+            <div className="space-y-2">
+              <Label htmlFor="description">Description</Label>
               <Textarea
-                id="description"
+                id="description-edit"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="col-span-3"
                 placeholder="e.g. Oil change and tire rotation"
               />
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="status" className="text-right">
-                Status
-              </Label>
+            <div className="space-y-2">
+              <Label htmlFor="status">Status</Label>
                <Select onValueChange={(value) => setStatus(value as Job['status'])} value={status}>
-                <SelectTrigger className="col-span-3">
+                <SelectTrigger>
                   <SelectValue placeholder="Select a status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -182,11 +203,32 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
                 </SelectContent>
               </Select>
             </div>
-             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="date" className="text-right">
-                Date
-              </Label>
-              <DatePicker date={createdAt} setDate={setCreatedAt} className="col-span-3" />
+            <div className="space-y-2">
+              <Label>Scheduled Appointment</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <DatePicker date={scheduledDate} setDate={setScheduledDate} />
+                <Select onValueChange={setScheduledTime} value={scheduledTime}>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Time" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {timeSlots.map(time => (
+                            <SelectItem key={time} value={time}>{format(new Date(`1970-01-01T${time}`), 'h:mm a')}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+              </div>
+            </div>
+             <div className="space-y-2">
+              <Label htmlFor="duration-edit">Estimated Duration (hours)</Label>
+              <Input
+                id="duration-edit"
+                type="number"
+                value={estimatedDuration}
+                onChange={(e) => setEstimatedDuration(e.target.value)}
+                min="0.5"
+                step="0.5"
+              />
             </div>
           </div>
           <DialogFooter>

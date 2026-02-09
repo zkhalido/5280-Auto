@@ -113,6 +113,15 @@
           "items": {
             "type": "string"
           }
+        },
+        "scheduledAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The scheduled date and time for the job appointment."
+        },
+        "estimatedDuration": {
+          "type": "number",
+          "description": "The estimated duration of the job in hours."
         }
       },
       "required": [

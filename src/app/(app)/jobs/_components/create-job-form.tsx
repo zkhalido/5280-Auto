@@ -26,6 +26,7 @@ import { useFirestore } from '@/firebase';
 import { getVehiclesByCustomer, getVehicle } from '@/lib/data';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
+import { format, setHours, setMinutes } from 'date-fns';
 
 type CreateJobFormProps = {
   isOpen: boolean;
@@ -35,12 +36,22 @@ type CreateJobFormProps = {
   vehicles: Vehicle[]; // Pass all vehicles, we will filter
 };
 
+const timeSlots = Array.from({ length: (18 - 8) * 2 }, (_, i) => {
+  const hour = 8 + Math.floor(i / 2);
+  const minute = i % 2 === 0 ? '00' : '30';
+  return `${String(hour).padStart(2, '0')}:${minute}`;
+});
+
+
 export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }: CreateJobFormProps) {
   const db = useFirestore();
   const [selectedCustomer, setSelectedCustomer] = useState<string>('');
   const [selectedVehicle, setSelectedVehicle] = useState<string>('');
   const [description, setDescription] = useState('');
   const [createdAt, setCreatedAt] = useState<Date | undefined>(new Date());
+  const [scheduledDate, setScheduledDate] = useState<Date | undefined>();
+  const [scheduledTime, setScheduledTime] = useState('');
+  const [estimatedDuration, setEstimatedDuration] = useState('1');
   const [customerVehicles, setCustomerVehicles] = useState<Vehicle[]>([]);
   const [shopTaskVehicle, setShopTaskVehicle] = useState<Vehicle | null>(null);
   const [customerSearch, setCustomerSearch] = useState('');
@@ -76,6 +87,9 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
         setSelectedVehicle('');
         setDescription('');
         setCustomerSearch('');
+        setScheduledDate(undefined);
+        setScheduledTime('');
+        setEstimatedDuration('1');
     }
   }, [isOpen]);
 
@@ -90,6 +104,14 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
     e.preventDefault();
     if (!selectedCustomer || !selectedVehicle || !description || !createdAt) return;
     
+    let scheduledAtISO: string | undefined;
+    if (scheduledDate && scheduledTime) {
+        const [hours, minutes] = scheduledTime.split(':').map(Number);
+        let scheduledDateTime = setHours(scheduledDate, hours);
+        scheduledDateTime = setMinutes(scheduledDateTime, minutes);
+        scheduledAtISO = scheduledDateTime.toISOString();
+    }
+    
     const newJob: Omit<Job, 'id'> = {
         customerId: selectedCustomer,
         vehicleId: selectedVehicle,
@@ -103,6 +125,8 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
         labor: [],
         invoiceId: `inv_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
         taxable: false,
+        scheduledAt: scheduledAtISO,
+        estimatedDuration: parseFloat(estimatedDuration) || 1,
     };
     
     onJobCreated(newJob);
@@ -111,7 +135,7 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Create New Job</DialogTitle>
           <DialogDescription>
@@ -120,35 +144,29 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="customer-search" className="text-right">
-                Customer
-              </Label>
-              <div className="col-span-3 space-y-2">
-                <Input
-                    id="customer-search"
-                    placeholder="Search for a customer..."
-                    value={customerSearch}
-                    onChange={(e) => setCustomerSearch(e.target.value)}
-                />
-                <Select onValueChange={setSelectedCustomer} value={selectedCustomer}>
-                    <SelectTrigger>
-                    <SelectValue placeholder="Select a customer" />
-                    </SelectTrigger>
-                    <SelectContent>
-                    {sortedAndFilteredCustomers.map(c => (
-                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                    ))}
-                    </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="customer-search">Customer</Label>
+              <Input
+                  id="customer-search"
+                  placeholder="Search for a customer..."
+                  value={customerSearch}
+                  onChange={(e) => setCustomerSearch(e.target.value)}
+              />
+              <Select onValueChange={setSelectedCustomer} value={selectedCustomer}>
+                  <SelectTrigger>
+                  <SelectValue placeholder="Select a customer" />
+                  </SelectTrigger>
+                  <SelectContent>
+                  {sortedAndFilteredCustomers.map(c => (
+                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                  ))}
+                  </SelectContent>
+              </Select>
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="vehicle" className="text-right">
-                Vehicle
-              </Label>
+            <div className="space-y-2">
+              <Label htmlFor="vehicle">Vehicle</Label>
               <Select onValueChange={setSelectedVehicle} value={selectedVehicle} disabled={!selectedCustomer}>
-                <SelectTrigger className="col-span-3">
+                <SelectTrigger>
                   <SelectValue placeholder="Select a vehicle" />
                 </SelectTrigger>
                 <SelectContent>
@@ -164,23 +182,41 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-4 items-start gap-4">
-              <Label htmlFor="description" className="text-right pt-2">
-                Description
-              </Label>
+            <div className="space-y-2">
+              <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="col-span-3"
                 placeholder="e.g. Oil change and tire rotation"
               />
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="date" className="text-right">
-                Date
-              </Label>
-              <DatePicker date={createdAt} setDate={setCreatedAt} className="col-span-3" />
+             <div className="space-y-2">
+              <Label>Scheduled Appointment</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <DatePicker date={scheduledDate} setDate={setScheduledDate} />
+                <Select onValueChange={setScheduledTime} value={scheduledTime}>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Time" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {timeSlots.map(time => (
+                            <SelectItem key={time} value={time}>{format(new Date(`1970-01-01T${time}`), 'h:mm a')}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+              </div>
+            </div>
+             <div className="space-y-2">
+              <Label htmlFor="duration">Estimated Duration (hours)</Label>
+              <Input
+                id="duration"
+                type="number"
+                value={estimatedDuration}
+                onChange={(e) => setEstimatedDuration(e.target.value)}
+                min="0.5"
+                step="0.5"
+              />
             </div>
           </div>
           <DialogFooter>
