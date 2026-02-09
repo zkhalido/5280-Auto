@@ -1,3 +1,4 @@
+
 'use client';
 import React, { useState, useMemo } from 'react';
 import {
@@ -21,20 +22,20 @@ import {
 } from 'date-fns';
 import type { Job, Customer, Vehicle } from '@/lib/types';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { getJobsCollection, getCustomersCollection, getVehiclesCollection, addJob } from '@/lib/data';
-import Link from 'next/link';
+import { getJobsCollection, getCustomersCollection, getVehiclesCollection, addJob, updateJob } from '@/lib/data';
 import { cn } from '@/lib/utils';
 import { CreateJobForm } from '../jobs/_components/create-job-form';
+import { EditJobForm } from '../jobs/_components/edit-job-form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 
 export default function CalendarPage() {
   const db = useFirestore();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
-  const [viewingJob, setViewingJob] = useState<Job | null>(null);
+  const [editingJob, setEditingJob] = useState<Job | null>(null);
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setEditModalOpen] = useState(false);
 
   const jobsCollection = useMemoFirebase(() => db ? getJobsCollection(db) : null, [db]);
   const customersCollection = useMemoFirebase(() => db ? getCustomersCollection(db) : null, [db]);
@@ -75,28 +76,23 @@ export default function CalendarPage() {
   }, [jobs]);
 
   const getCustomerName = (customerId: string) => customers?.find(c => c.id === customerId)?.name || 'N/A';
-  const getVehicleName = (vehicleId: string) => {
-    const vehicle = vehicles?.find(v => v.id === vehicleId);
-    return vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : 'N/A';
-  }
-
-  const getStatusVariant = (status: Job['status']) => {
-    switch (status) {
-      case 'Estimate': return 'outline';
-      case 'Completed': return 'success';
-      case 'In Progress': return 'secondary';
-      case 'Cancelled': return 'destructive';
-      case 'Waiting for Parts': return 'warning';
-      case 'Pen Payment': return 'pending';
-      default: return 'default';
-    }
-  };
-
 
   const handleAddJob = (newJob: Omit<Job, 'id'>) => {
     if (db) {
       addJob(db, newJob);
     }
+  };
+
+  const handleUpdateJob = (updatedJob: Job) => {
+    if (db) {
+      const { id, ...jobData } = updatedJob;
+      updateJob(db, id, jobData);
+    }
+  };
+
+  const handleEditClick = (job: Job) => {
+    setEditingJob(job);
+    setEditModalOpen(true);
   };
 
   const jobsForSelectedDay = useMemo(() => {
@@ -151,7 +147,7 @@ export default function CalendarPage() {
                             {dayJobs.map(job => (
                                 <div
                                     key={job.id}
-                                    onClick={() => setViewingJob(job)}
+                                    onClick={() => handleEditClick(job)}
                                     className="p-2 rounded-lg text-primary-foreground shadow-md overflow-hidden cursor-pointer hover:opacity-90 bg-primary"
                                 >
                                     <p className="font-semibold text-xs truncate">{job.description}</p>
@@ -191,7 +187,7 @@ export default function CalendarPage() {
                 className="hover:bg-muted cursor-pointer"
                 onClick={() => {
                   setSelectedDay(null);
-                  setViewingJob(job);
+                  handleEditClick(job);
                 }}
               >
                   <CardHeader>
@@ -205,46 +201,14 @@ export default function CalendarPage() {
           </div>
         </DialogContent>
        </Dialog>
-
-        <Dialog open={!!viewingJob} onOpenChange={(isOpen) => !isOpen && setViewingJob(null)}>
-            <DialogContent className="max-w-lg">
-                <DialogHeader>
-                    <DialogTitle>Job Details</DialogTitle>
-                    <DialogDescription>
-                        A quick overview of the scheduled job.
-                    </DialogDescription>
-                </DialogHeader>
-                {viewingJob && (
-                    <div className="space-y-4 pt-4">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="text-xl">{viewingJob.description}</CardTitle>
-                                <CardDescription>Job ID: {viewingJob.id.substring(0, 7)}</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-2">
-                                <div className="flex items-center gap-2">
-                                    <span className="font-semibold">Status:</span>
-                                    <Badge variant={getStatusVariant(viewingJob.status)}>{viewingJob.status}</Badge>
-                                </div>
-                                <p><span className="font-semibold">Scheduled for:</span> {viewingJob.scheduledAt ? format(parseISO(viewingJob.scheduledAt), 'MMMM d, yyyy') : 'N/A'}</p>
-                            </CardContent>
-                        </Card>
-                         <Card>
-                            <CardHeader>
-                                <CardTitle>Customer & Vehicle</CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-1">
-                                <p><span className="font-semibold">Customer:</span> {getCustomerName(viewingJob.customerId)}</p>
-                                <p><span className="font-semibold">Vehicle:</span> {getVehicleName(viewingJob.vehicleId)}</p>
-                            </CardContent>
-                        </Card>
-                         <Button asChild className="w-full">
-                            <Link href={`/jobs/${viewingJob.id}`}>View Full Job Details</Link>
-                        </Button>
-                    </div>
-                )}
-            </DialogContent>
-        </Dialog>
+      <EditJobForm
+        isOpen={isEditModalOpen}
+        onOpenChange={setEditModalOpen}
+        onJobUpdated={handleUpdateJob}
+        job={editingJob}
+        customers={customers || []}
+        vehicles={vehicles || []}
+      />
     </>
   );
 }
