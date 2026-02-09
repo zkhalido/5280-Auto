@@ -1,4 +1,3 @@
-
 'use client';
 import React, { useState, useMemo } from 'react';
 import {
@@ -248,5 +247,4 @@ export default function CalendarPage() {
         </Dialog>
     </>
   );
-
-    
+}
