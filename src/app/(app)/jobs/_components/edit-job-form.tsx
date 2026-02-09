@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -124,7 +125,18 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent
+        className="sm:max-w-md"
+        onPointerDownOutside={(e) => {
+          const target = e.target as HTMLElement;
+          if (
+            target.closest('[data-radix-select-content]') ||
+            target.closest('.rdp')
+          ) {
+            e.preventDefault();
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Edit Job</DialogTitle>
           <DialogDescription>

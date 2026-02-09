@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -118,8 +119,11 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers, i
         labor: [],
         invoiceId: `inv_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
         taxable: false,
-        ...(scheduledAtISO && { scheduledAt: scheduledAtISO }),
     };
+    
+    if (scheduledAtISO) {
+        newJob.scheduledAt = scheduledAtISO;
+    }
     
     onJobCreated(newJob);
     onOpenChange(false);
@@ -127,7 +131,18 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers, i
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent
+        className="sm:max-w-md"
+        onPointerDownOutside={(e) => {
+          const target = e.target as HTMLElement;
+          if (
+            target.closest('[data-radix-select-content]') ||
+            target.closest('.rdp')
+          ) {
+            e.preventDefault();
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Create New Job</DialogTitle>
           <DialogDescription>

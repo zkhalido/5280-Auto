@@ -110,7 +110,15 @@ export function CreateInspectionForm({ isOpen, onOpenChange, onInspectionCreated
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+      <DialogContent
+        className="max-w-4xl h-[90vh] flex flex-col"
+        onPointerDownOutside={(e) => {
+          const target = e.target as HTMLElement;
+          if (target.closest('[data-radix-select-content]')) {
+            e.preventDefault();
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Create New Inspection</DialogTitle>
           <DialogDescription>
