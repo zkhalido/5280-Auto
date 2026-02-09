@@ -450,6 +450,7 @@ export default function JobsPage() {
   const handleDeleteJob = (jobId: string) => {
     if (db) {
       deleteJob(db, jobId);
+      setSelectedJob(null);
     }
   };
   

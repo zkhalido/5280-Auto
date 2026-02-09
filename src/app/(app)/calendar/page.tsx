@@ -93,6 +93,7 @@ export default function CalendarPage() {
   const handleDeleteJob = (jobId: string) => {
     if (db) {
       deleteJob(db, jobId);
+      setEditingJob(null);
     }
   };
 
