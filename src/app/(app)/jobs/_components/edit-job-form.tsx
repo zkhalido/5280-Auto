@@ -9,6 +9,17 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -29,12 +40,13 @@ type EditJobFormProps = {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   onJobUpdated: (job: Job) => void;
+  onJobDeleted: (jobId: string) => void;
   job: Job | null;
   customers: Customer[];
   vehicles: Vehicle[];
 };
 
-export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers }: EditJobFormProps) {
+export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, onJobDeleted, job, customers }: EditJobFormProps) {
   const db = useFirestore();
   const [selectedCustomer, setSelectedCustomer] = useState<string>('');
   const [selectedVehicle, setSelectedVehicle] = useState<string>('');
@@ -119,6 +131,12 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
     }
     
     onJobUpdated(updatedJob);
+    onOpenChange(false);
+  };
+  
+  const handleDelete = () => {
+    if (!job) return;
+    onJobDeleted(job.id);
     onOpenChange(false);
   };
 
@@ -236,7 +254,27 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
               />
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="sm:justify-between pt-4">
+            <AlertDialog>
+                <AlertDialogTrigger asChild>
+                    <Button type="button" variant="destructive">
+                        Delete Job
+                    </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This action cannot be undone. This will permanently delete this
+                        job and remove its data from our servers.
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
             <Button type="submit">Save Changes</Button>
           </DialogFooter>
         </form>
