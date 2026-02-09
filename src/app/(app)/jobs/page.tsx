@@ -84,6 +84,7 @@ export default function JobsPage() {
   const [perPage, setPerPage] = useState(25);
   const [searchQuery, setSearchQuery] = useState('');
   const [showCompleted, setShowCompleted] = useState(true);
+  const [showEstimates, setShowEstimates] = useState(true);
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
 
   useEffect(() => {
@@ -333,6 +334,10 @@ export default function JobsPage() {
         jobsToFilter = jobsToFilter.filter(job => job.status !== 'Completed');
     }
 
+    if (!showEstimates) {
+        jobsToFilter = jobsToFilter.filter(job => job.status !== 'Estimate');
+    }
+
     const lowercasedQuery = searchQuery.toLowerCase();
     return jobsToFilter.filter(job => {
       const customerName = getJobDetails(job.id).customerName.toLowerCase();
@@ -344,7 +349,7 @@ export default function JobsPage() {
         job.status.toLowerCase().includes(lowercasedQuery)
       );
     });
-  }, [jobs, searchQuery, customers, vehicles, showCompleted, dateRange]);
+  }, [jobs, searchQuery, customers, vehicles, showCompleted, showEstimates, dateRange]);
 
   const sortedJobs = useMemo(() => {
     let sortableItems = [...filteredJobs];
@@ -532,6 +537,10 @@ export default function JobsPage() {
                     className="w-full sm:max-w-xs"
                 />
                 <DateRangePicker date={dateRange} setDate={setDateRange} />
+                <div className="flex items-center space-x-2">
+                    <Switch id="show-estimates" checked={showEstimates} onCheckedChange={setShowEstimates} />
+                    <Label htmlFor="show-estimates" className="whitespace-nowrap">Show Estimates</Label>
+                </div>
                 <div className="flex items-center space-x-2">
                     <Switch id="show-completed" checked={showCompleted} onCheckedChange={setShowCompleted} />
                     <Label htmlFor="show-completed" className="whitespace-nowrap">Show Completed</Label>
@@ -766,3 +775,5 @@ export default function JobsPage() {
     </>
   );
 }
+
+    

@@ -64,6 +64,7 @@ export default function AccountingPage() {
   const [perPage, setPerPage] = useState(25);
   const [searchQuery, setSearchQuery] = useState('');
   const [showCompleted, setShowCompleted] = useState(true);
+  const [showEstimates, setShowEstimates] = useState(true);
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
 
 
@@ -128,6 +129,10 @@ export default function AccountingPage() {
         jobsToFilter = jobsToFilter.filter(job => job.status !== 'Completed');
     }
 
+    if (!showEstimates) {
+        jobsToFilter = jobsToFilter.filter(job => job.status !== 'Estimate');
+    }
+
     const lowercasedQuery = searchQuery.toLowerCase();
     return jobsToFilter.filter(job => {
       const customerName = getCustomerName(job.customerId).toLowerCase();
@@ -138,7 +143,7 @@ export default function AccountingPage() {
         job.status.toLowerCase().includes(lowercasedQuery)
       );
     });
-  }, [jobs, searchQuery, customers, showCompleted, dateRange]);
+  }, [jobs, searchQuery, customers, showCompleted, showEstimates, dateRange]);
 
   const sortedJobs = useMemo(() => {
     let sortableItems = [...(filteredJobs || [])];
@@ -324,6 +329,10 @@ export default function AccountingPage() {
                 />
                 <DateRangePicker date={dateRange} setDate={setDateRange} />
                 <div className="flex items-center space-x-2">
+                    <Switch id="show-estimates" checked={showEstimates} onCheckedChange={setShowEstimates} />
+                    <Label htmlFor="show-estimates" className="whitespace-nowrap">Show Estimates</Label>
+                </div>
+                <div className="flex items-center space-x-2">
                     <Switch id="show-completed" checked={showCompleted} onCheckedChange={setShowCompleted} />
                     <Label htmlFor="show-completed" className="whitespace-nowrap">Show Completed</Label>
                 </div>
@@ -490,5 +499,7 @@ export default function AccountingPage() {
     </div>
   );
 }
+
+    
 
     
