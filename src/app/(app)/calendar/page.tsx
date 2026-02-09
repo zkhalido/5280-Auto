@@ -1,3 +1,4 @@
+
 'use client';
 import React, { useState, useMemo } from 'react';
 import {
@@ -27,11 +28,13 @@ import { cn } from '@/lib/utils';
 import { CreateJobForm } from '../jobs/_components/create-job-form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 
 export default function CalendarPage() {
   const db = useFirestore();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
+  const [viewingJob, setViewingJob] = useState<Job | null>(null);
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
 
   const jobsCollection = useMemoFirebase(() => db ? getJobsCollection(db) : null, [db]);
@@ -73,6 +76,23 @@ export default function CalendarPage() {
   }, [jobs]);
 
   const getCustomerName = (customerId: string) => customers?.find(c => c.id === customerId)?.name || 'N/A';
+  const getVehicleName = (vehicleId: string) => {
+    const vehicle = vehicles?.find(v => v.id === vehicleId);
+    return vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : 'N/A';
+  }
+
+  const getStatusVariant = (status: Job['status']) => {
+    switch (status) {
+      case 'Estimate': return 'outline';
+      case 'Completed': return 'success';
+      case 'In Progress': return 'secondary';
+      case 'Cancelled': return 'destructive';
+      case 'Waiting for Parts': return 'warning';
+      case 'Pen Payment': return 'pending';
+      default: return 'default';
+    }
+  };
+
 
   const handleAddJob = (newJob: Omit<Job, 'id'>) => {
     if (db) {
@@ -130,14 +150,14 @@ export default function CalendarPage() {
                         </div>
                         <div className="relative flex-grow bg-background p-2 space-y-2 overflow-y-auto">
                             {dayJobs.map(job => (
-                                <Link href={`/jobs/${job.id}`} key={job.id}>
                                 <div
+                                    key={job.id}
+                                    onClick={() => setViewingJob(job)}
                                     className="p-2 rounded-lg text-primary-foreground shadow-md overflow-hidden cursor-pointer hover:opacity-90 bg-primary"
                                 >
                                     <p className="font-semibold text-xs truncate">{job.description}</p>
                                     <p className="text-xs truncate opacity-80">{getCustomerName(job.customerId)}</p>
                                 </div>
-                                </Link>
                             ))}
                             {dayJobs.length === 0 && <div className="text-center text-xs text-muted-foreground pt-4">No Jobs</div>}
                         </div>
@@ -167,20 +187,66 @@ export default function CalendarPage() {
           </DialogHeader>
           <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-4">
             {jobsForSelectedDay.map(job => (
-              <Link href={`/jobs/${job.id}`} key={job.id} className="block">
-                <Card className="hover:bg-muted">
-                    <CardHeader>
-                        <CardTitle className="text-lg flex justify-between">
-                            <span>{job.description}</span>
-                        </CardTitle>
-                        <CardDescription>{getCustomerName(job.customerId)}</CardDescription>
-                    </CardHeader>
-                </Card>
-              </Link>
+              <Card 
+                key={job.id}
+                className="hover:bg-muted cursor-pointer"
+                onClick={() => {
+                  setSelectedDay(null);
+                  setViewingJob(job);
+                }}
+              >
+                  <CardHeader>
+                      <CardTitle className="text-lg flex justify-between">
+                          <span>{job.description}</span>
+                      </CardTitle>
+                      <CardDescription>{getCustomerName(job.customerId)}</CardDescription>
+                  </CardHeader>
+              </Card>
             ))}
           </div>
         </DialogContent>
        </Dialog>
+
+        <Dialog open={!!viewingJob} onOpenChange={(isOpen) => !isOpen && setViewingJob(null)}>
+            <DialogContent className="max-w-lg">
+                <DialogHeader>
+                    <DialogTitle>Job Details</DialogTitle>
+                    <DialogDescription>
+                        A quick overview of the scheduled job.
+                    </DialogDescription>
+                </DialogHeader>
+                {viewingJob && (
+                    <div className="space-y-4 pt-4">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-xl">{viewingJob.description}</CardTitle>
+                                <CardDescription>Job ID: {viewingJob.id.substring(0, 7)}</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-2">
+                                <div className="flex items-center gap-2">
+                                    <span className="font-semibold">Status:</span>
+                                    <Badge variant={getStatusVariant(viewingJob.status)}>{viewingJob.status}</Badge>
+                                </div>
+                                <p><span className="font-semibold">Scheduled for:</span> {viewingJob.scheduledAt ? format(parseISO(viewingJob.scheduledAt), 'MMMM d, yyyy') : 'N/A'}</p>
+                            </CardContent>
+                        </Card>
+                         <Card>
+                            <CardHeader>
+                                <CardTitle>Customer & Vehicle</CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-1">
+                                <p><span className="font-semibold">Customer:</span> {getCustomerName(viewingJob.customerId)}</p>
+                                <p><span className="font-semibold">Vehicle:</span> {getVehicleName(viewingJob.vehicleId)}</p>
+                            </CardContent>
+                        </Card>
+                         <Button asChild className="w-full">
+                            <Link href={`/jobs/${viewingJob.id}`}>View Full Job Details</Link>
+                        </Button>
+                    </div>
+                )}
+            </DialogContent>
+        </Dialog>
     </>
   );
-}
+
+    
