@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -125,7 +124,7 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
         labor: [],
         invoiceId: `inv_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
         taxable: false,
-        scheduledAt: scheduledAtISO,
+        ...(scheduledAtISO && { scheduledAt: scheduledAtISO }),
         estimatedDuration: parseFloat(estimatedDuration) || 1,
     };
     

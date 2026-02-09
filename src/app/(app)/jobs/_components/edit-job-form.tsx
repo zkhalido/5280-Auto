@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -127,9 +126,14 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
         status,
         createdAt: createdAt.toISOString(),
         notes,
-        scheduledAt: scheduledAtISO,
         estimatedDuration: parseFloat(estimatedDuration) || 1,
     };
+    
+    if (scheduledAtISO) {
+        updatedJob.scheduledAt = scheduledAtISO;
+    } else {
+        delete (updatedJob as Partial<Job>).scheduledAt;
+    }
     
     onJobUpdated(updatedJob);
     onOpenChange(false);
