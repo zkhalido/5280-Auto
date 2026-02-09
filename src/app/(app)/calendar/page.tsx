@@ -156,6 +156,7 @@ export default function CalendarPage() {
         onJobCreated={handleAddJob}
         customers={customers || []}
         vehicles={vehicles || []}
+        isScheduling={true}
       />
        <Dialog open={!!selectedDay} onOpenChange={(isOpen) => !isOpen && setSelectedDay(null)}>
         <DialogContent className="max-w-2xl">

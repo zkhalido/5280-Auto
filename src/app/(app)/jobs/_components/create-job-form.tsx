@@ -33,6 +33,7 @@ type CreateJobFormProps = {
   onJobCreated: (job: Omit<Job, 'id'>) => void;
   customers: Customer[];
   vehicles: Vehicle[]; // Pass all vehicles, we will filter
+  isScheduling?: boolean;
 };
 
 const timeSlots = Array.from({ length: (18 - 8) * 2 }, (_, i) => {
@@ -42,7 +43,7 @@ const timeSlots = Array.from({ length: (18 - 8) * 2 }, (_, i) => {
 });
 
 
-export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }: CreateJobFormProps) {
+export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers, isScheduling = false }: CreateJobFormProps) {
   const db = useFirestore();
   const [selectedCustomer, setSelectedCustomer] = useState<string>('');
   const [selectedVehicle, setSelectedVehicle] = useState<string>('');
@@ -54,6 +55,7 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
   const [customerVehicles, setCustomerVehicles] = useState<Vehicle[]>([]);
   const [shopTaskVehicle, setShopTaskVehicle] = useState<Vehicle | null>(null);
   const [customerSearch, setCustomerSearch] = useState('');
+  const [formError, setFormError] = useState('');
 
   useEffect(() => {
     if (db) {
@@ -86,11 +88,12 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
         setSelectedVehicle('');
         setDescription('');
         setCustomerSearch('');
-        setScheduledDate(undefined);
+        setScheduledDate(isScheduling ? new Date() : undefined);
         setScheduledTime('');
         setEstimatedDuration('1');
+        setFormError('');
     }
-  }, [isOpen]);
+  }, [isOpen, isScheduling]);
 
   const sortedAndFilteredCustomers = useMemo(() => {
     const filtered = (customers || []).filter(c => 
@@ -101,8 +104,14 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError('');
     if (!selectedCustomer || !selectedVehicle || !description || !createdAt) return;
     
+    if (isScheduling && (!scheduledDate || !scheduledTime)) {
+      setFormError('A schedule date and time are required.');
+      return;
+    }
+
     let scheduledAtISO: string | undefined;
     if (scheduledDate && scheduledTime) {
         const [hours, minutes] = scheduledTime.split(':').map(Number);
@@ -218,7 +227,8 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers }:
               />
             </div>
           </div>
-          <DialogFooter>
+          {formError && <p className="text-sm font-medium text-destructive">{formError}</p>}
+          <DialogFooter className="pt-4">
             <Button type="submit">Create Job</Button>
           </DialogFooter>
         </form>
