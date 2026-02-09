@@ -1,3 +1,4 @@
+
 'use client';
 import React, { useState, useMemo } from 'react';
 import {
@@ -159,8 +160,8 @@ export default function CalendarPage() {
                           return (
                             <Link href={`/jobs/${job.id}`} key={job.id}>
                               <div
-                                className="absolute w-[95%] left-[2.5%] p-2 rounded-lg text-primary-foreground shadow-lg overflow-hidden cursor-pointer hover:opacity-90"
-                                style={{ top: `${top}px`, height: `${height}px`, backgroundColor: `hsl(var(--primary))` }}
+                                className="absolute w-[95%] left-[2.5%] p-2 rounded-lg text-primary-foreground shadow-lg overflow-hidden cursor-pointer hover:opacity-90 bg-primary"
+                                style={{ top: `${top}px`, height: `${height}px` }}
                               >
                                 <p className="font-semibold text-xs truncate">{job.description}</p>
                                 <p className="text-xs truncate opacity-80">{getCustomerName(job.customerId)}</p>
