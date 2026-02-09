@@ -1,4 +1,3 @@
-
 'use client';
 import React, { useState, useMemo } from 'react';
 import {
@@ -22,7 +21,7 @@ import {
 } from 'date-fns';
 import type { Job, Customer, Vehicle } from '@/lib/types';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { getJobsCollection, getCustomersCollection, getVehiclesCollection, addJob, updateJob, deleteJob } from '@/lib/data';
+import { getJobsCollection, getCustomersCollection, getVehiclesCollection, addJob, updateJob } from '@/lib/data';
 import { cn } from '@/lib/utils';
 import { CreateJobForm } from '../jobs/_components/create-job-form';
 import { EditJobForm } from '../jobs/_components/edit-job-form';
@@ -87,13 +86,6 @@ export default function CalendarPage() {
     if (db) {
       const { id, ...jobData } = updatedJob;
       updateJob(db, id, jobData);
-    }
-  };
-
-  const handleDeleteJob = (jobId: string) => {
-    if (db) {
-      deleteJob(db, jobId);
-      setEditingJob(null);
     }
   };
 
@@ -212,7 +204,6 @@ export default function CalendarPage() {
         isOpen={isEditModalOpen}
         onOpenChange={setEditModalOpen}
         onJobUpdated={handleUpdateJob}
-        onJobDeleted={handleDeleteJob}
         job={editingJob}
         customers={customers || []}
         vehicles={vehicles || []}

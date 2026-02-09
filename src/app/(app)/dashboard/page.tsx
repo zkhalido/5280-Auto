@@ -752,7 +752,6 @@ export default function Dashboard() {
         isOpen={isEditModalOpen}
         onOpenChange={setEditModalOpen}
         onJobUpdated={handleUpdateJob}
-        onJobDeleted={handleDeleteJob}
         job={selectedJob}
         customers={customers || []}
         vehicles={vehicles || []}
