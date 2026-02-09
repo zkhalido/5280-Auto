@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -24,8 +23,8 @@ import type { Customer, Vehicle, Job } from '@/lib/types';
 import { Textarea } from '@/components/ui/textarea';
 import { useFirestore } from '@/firebase';
 import { getVehiclesByCustomer, getVehicle } from '@/lib/data';
-import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
+import { format } from 'date-fns';
 
 type CreateJobFormProps = {
   isOpen: boolean;
@@ -136,8 +135,7 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers, i
         onPointerDownOutside={(e) => {
           const target = e.target as HTMLElement;
           if (
-            target.closest('[data-radix-select-content]') ||
-            target.closest('.rdp')
+            target.closest('[data-radix-select-content]')
           ) {
             e.preventDefault();
           }
@@ -199,8 +197,22 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers, i
               />
             </div>
              <div className="space-y-2">
-              <Label>Scheduled Appointment</Label>
-              <DatePicker date={scheduledDate} setDate={setScheduledDate} />
+              <Label htmlFor="scheduled-date-create">Scheduled Appointment</Label>
+              <Input
+                id="scheduled-date-create"
+                type="date"
+                value={scheduledDate ? format(scheduledDate, 'yyyy-MM-dd') : ''}
+                onChange={(e) => {
+                    if (e.target.value) {
+                        const date = new Date(e.target.value);
+                        // Adjust for timezone offset to ensure the correct day is selected
+                        const userTimezoneOffset = date.getTimezoneOffset() * 60000;
+                        setScheduledDate(new Date(date.getTime() + userTimezoneOffset));
+                    } else {
+                        setScheduledDate(undefined);
+                    }
+                }}
+              />
             </div>
           </div>
           {formError && <p className="text-sm font-medium text-destructive">{formError}</p>}

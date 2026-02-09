@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -24,7 +23,7 @@ import type { Customer, Vehicle, Job, JobNote } from '@/lib/types';
 import { Textarea } from '@/components/ui/textarea';
 import { useFirestore } from '@/firebase';
 import { getVehiclesByCustomer } from '@/lib/data';
-import { DatePicker } from '@/components/ui/date-picker';
+import { format } from 'date-fns';
 
 type EditJobFormProps = {
   isOpen: boolean;
@@ -130,8 +129,7 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
         onPointerDownOutside={(e) => {
           const target = e.target as HTMLElement;
           if (
-            target.closest('[data-radix-select-content]') ||
-            target.closest('.rdp')
+            target.closest('[data-radix-select-content]')
           ) {
             e.preventDefault();
           }
@@ -146,7 +144,7 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
         <form onSubmit={handleSubmit}>
           <div className="grid gap-4 py-4">
              <div className="space-y-2">
-              <Label htmlFor="customer-search">Customer</Label>
+              <Label htmlFor="customer-search-edit">Customer</Label>
               <Input
                   id="customer-search-edit"
                   placeholder="Search for a customer..."
@@ -178,7 +176,7 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
+              <Label htmlFor="description-edit">Description</Label>
               <Textarea
                 id="description-edit"
                 value={description}
@@ -203,8 +201,22 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Scheduled Appointment</Label>
-              <DatePicker date={scheduledDate} setDate={setScheduledDate} />
+              <Label htmlFor="scheduled-date-edit">Scheduled Appointment</Label>
+              <Input
+                id="scheduled-date-edit"
+                type="date"
+                value={scheduledDate ? format(scheduledDate, 'yyyy-MM-dd') : ''}
+                onChange={(e) => {
+                    if (e.target.value) {
+                        const date = new Date(e.target.value);
+                        // Adjust for timezone offset to ensure the correct day is selected
+                        const userTimezoneOffset = date.getTimezoneOffset() * 60000;
+                        setScheduledDate(new Date(date.getTime() + userTimezoneOffset));
+                    } else {
+                        setScheduledDate(undefined);
+                    }
+                }}
+              />
             </div>
           </div>
           <DialogFooter>
