@@ -55,7 +55,6 @@ export type Job = {
   invoiceId: string;
   taxable: boolean;
   scheduledAt?: string;
-  estimatedDuration?: number; // in hours
 };
 
 export type UrgentAction = {

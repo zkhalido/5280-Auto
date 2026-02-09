@@ -25,7 +25,6 @@ import { useFirestore } from '@/firebase';
 import { getVehiclesByCustomer, getVehicle } from '@/lib/data';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
-import { format, setHours, setMinutes } from 'date-fns';
 
 type CreateJobFormProps = {
   isOpen: boolean;
@@ -36,13 +35,6 @@ type CreateJobFormProps = {
   isScheduling?: boolean;
 };
 
-const timeSlots = Array.from({ length: (18 - 8) * 2 }, (_, i) => {
-  const hour = 8 + Math.floor(i / 2);
-  const minute = i % 2 === 0 ? '00' : '30';
-  return `${String(hour).padStart(2, '0')}:${minute}`;
-});
-
-
 export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers, isScheduling = false }: CreateJobFormProps) {
   const db = useFirestore();
   const [selectedCustomer, setSelectedCustomer] = useState<string>('');
@@ -50,8 +42,6 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers, i
   const [description, setDescription] = useState('');
   const [createdAt, setCreatedAt] = useState<Date | undefined>(new Date());
   const [scheduledDate, setScheduledDate] = useState<Date | undefined>();
-  const [scheduledTime, setScheduledTime] = useState('');
-  const [estimatedDuration, setEstimatedDuration] = useState('1');
   const [customerVehicles, setCustomerVehicles] = useState<Vehicle[]>([]);
   const [shopTaskVehicle, setShopTaskVehicle] = useState<Vehicle | null>(null);
   const [customerSearch, setCustomerSearch] = useState('');
@@ -89,8 +79,6 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers, i
         setDescription('');
         setCustomerSearch('');
         setScheduledDate(isScheduling ? new Date() : undefined);
-        setScheduledTime('');
-        setEstimatedDuration('1');
         setFormError('');
     }
   }, [isOpen, isScheduling]);
@@ -107,17 +95,14 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers, i
     setFormError('');
     if (!selectedCustomer || !selectedVehicle || !description || !createdAt) return;
     
-    if (isScheduling && (!scheduledDate || !scheduledTime)) {
-      setFormError('A schedule date and time are required.');
+    if (isScheduling && !scheduledDate) {
+      setFormError('A schedule date is required.');
       return;
     }
 
     let scheduledAtISO: string | undefined;
-    if (scheduledDate && scheduledTime) {
-        const [hours, minutes] = scheduledTime.split(':').map(Number);
-        let scheduledDateTime = setHours(scheduledDate, hours);
-        scheduledDateTime = setMinutes(scheduledDateTime, minutes);
-        scheduledAtISO = scheduledDateTime.toISOString();
+    if (scheduledDate) {
+        scheduledAtISO = scheduledDate.toISOString();
     }
     
     const newJob: Omit<Job, 'id'> = {
@@ -134,7 +119,6 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers, i
         invoiceId: `inv_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
         taxable: false,
         ...(scheduledAtISO && { scheduledAt: scheduledAtISO }),
-        estimatedDuration: parseFloat(estimatedDuration) || 1,
     };
     
     onJobCreated(newJob);
@@ -201,30 +185,7 @@ export function CreateJobForm({ isOpen, onOpenChange, onJobCreated, customers, i
             </div>
              <div className="space-y-2">
               <Label>Scheduled Appointment</Label>
-              <div className="grid grid-cols-2 gap-2">
-                <DatePicker date={scheduledDate} setDate={setScheduledDate} />
-                <Select onValueChange={setScheduledTime} value={scheduledTime}>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Time" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {timeSlots.map(time => (
-                            <SelectItem key={time} value={time}>{format(new Date(`1970-01-01T${time}`), 'h:mm a')}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-              </div>
-            </div>
-             <div className="space-y-2">
-              <Label htmlFor="duration">Estimated Duration (hours)</Label>
-              <Input
-                id="duration"
-                type="number"
-                value={estimatedDuration}
-                onChange={(e) => setEstimatedDuration(e.target.value)}
-                min="0.5"
-                step="0.5"
-              />
+              <DatePicker date={scheduledDate} setDate={setScheduledDate} />
             </div>
           </div>
           {formError && <p className="text-sm font-medium text-destructive">{formError}</p>}

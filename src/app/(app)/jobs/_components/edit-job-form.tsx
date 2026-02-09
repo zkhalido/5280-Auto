@@ -24,14 +24,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { useFirestore } from '@/firebase';
 import { getVehiclesByCustomer } from '@/lib/data';
 import { DatePicker } from '@/components/ui/date-picker';
-import { format, setHours, setMinutes } from 'date-fns';
-
-
-const timeSlots = Array.from({ length: (18 - 8) * 2 }, (_, i) => {
-  const hour = 8 + Math.floor(i / 2);
-  const minute = i % 2 === 0 ? '00' : '30';
-  return `${String(hour).padStart(2, '0')}:${minute}`;
-});
 
 type EditJobFormProps = {
   isOpen: boolean;
@@ -50,8 +42,6 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
   const [status, setStatus] = useState<Job['status']>('In Progress');
   const [createdAt, setCreatedAt] = useState<Date | undefined>();
   const [scheduledDate, setScheduledDate] = useState<Date | undefined>();
-  const [scheduledTime, setScheduledTime] = useState('');
-  const [estimatedDuration, setEstimatedDuration] = useState('1');
   const [customerVehicles, setCustomerVehicles] = useState<Vehicle[]>([]);
   const [customerSearch, setCustomerSearch] = useState('');
 
@@ -67,12 +57,9 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
       if (job.scheduledAt) {
         const d = new Date(job.scheduledAt);
         setScheduledDate(d);
-        setScheduledTime(format(d, 'HH:mm'));
       } else {
         setScheduledDate(undefined);
-        setScheduledTime('');
       }
-      setEstimatedDuration(job.estimatedDuration?.toString() ?? '1');
     }
   }, [job]);
 
@@ -110,11 +97,8 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
     }
     
     let scheduledAtISO: string | undefined;
-    if (scheduledDate && scheduledTime) {
-        const [hours, minutes] = scheduledTime.split(':').map(Number);
-        let scheduledDateTime = setHours(scheduledDate, hours);
-        scheduledDateTime = setMinutes(scheduledDateTime, minutes);
-        scheduledAtISO = scheduledDateTime.toISOString();
+    if (scheduledDate) {
+        scheduledAtISO = scheduledDate.toISOString();
     }
 
 
@@ -126,7 +110,6 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
         status,
         createdAt: createdAt.toISOString(),
         notes,
-        estimatedDuration: parseFloat(estimatedDuration) || 1,
     };
     
     if (scheduledAtISO) {
@@ -209,30 +192,7 @@ export function EditJobForm({ isOpen, onOpenChange, onJobUpdated, job, customers
             </div>
             <div className="space-y-2">
               <Label>Scheduled Appointment</Label>
-              <div className="grid grid-cols-2 gap-2">
-                <DatePicker date={scheduledDate} setDate={setScheduledDate} />
-                <Select onValueChange={setScheduledTime} value={scheduledTime}>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Time" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {timeSlots.map(time => (
-                            <SelectItem key={time} value={time}>{format(new Date(`1970-01-01T${time}`), 'h:mm a')}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-              </div>
-            </div>
-             <div className="space-y-2">
-              <Label htmlFor="duration-edit">Estimated Duration (hours)</Label>
-              <Input
-                id="duration-edit"
-                type="number"
-                value={estimatedDuration}
-                onChange={(e) => setEstimatedDuration(e.target.value)}
-                min="0.5"
-                step="0.5"
-              />
+              <DatePicker date={scheduledDate} setDate={setScheduledDate} />
             </div>
           </div>
           <DialogFooter>

@@ -63,9 +63,9 @@ export default function CalendarPage() {
       }
     });
     
-    // Sort jobs within each day by time
+    // Sort jobs within each day by creation time
     map.forEach((dayJobs, key) => {
-      dayJobs.sort((a, b) => new Date(a.scheduledAt!).getTime() - new Date(b.scheduledAt!).getTime());
+      dayJobs.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
       map.set(key, dayJobs);
     });
 
@@ -136,7 +136,6 @@ export default function CalendarPage() {
                                 >
                                     <p className="font-semibold text-xs truncate">{job.description}</p>
                                     <p className="text-xs truncate opacity-80">{getCustomerName(job.customerId)}</p>
-                                    {job.scheduledAt && <p className="text-xs truncate opacity-80 font-medium">{format(parseISO(job.scheduledAt), 'h:mm a')}</p>}
                                 </div>
                                 </Link>
                             ))}
@@ -173,7 +172,6 @@ export default function CalendarPage() {
                     <CardHeader>
                         <CardTitle className="text-lg flex justify-between">
                             <span>{job.description}</span>
-                            <span className="text-base font-medium">{job.scheduledAt && format(parseISO(job.scheduledAt), 'h:mm a')}</span>
                         </CardTitle>
                         <CardDescription>{getCustomerName(job.customerId)}</CardDescription>
                     </CardHeader>
