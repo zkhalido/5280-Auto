@@ -23,12 +23,14 @@ import {
     Banknote,
     Settings,
     ClipboardCheck,
+    Calendar,
 } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 
 const navItems = [
     { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
     { href: "/jobs", icon: Wrench, label: "Jobs" },
+    { href: "/calendar", icon: Calendar, label: "Calendar" },
     { href: "/customers", icon: Users, label: "Customers" },
     { href: "/vehicles", icon: Car, label: "Vehicles" },
     { href: "/inspections", icon: ClipboardCheck, label: "Inspections" },
