@@ -68,6 +68,26 @@ const germanServices = [
     }
 ];
 
+const serviceIntervals = [
+    {
+        title: "Mercedes-Benz: Service A",
+        description: "Typically due every 10,000 miles or 1 year. Includes synthetic motor oil replacement, oil filter replacement, fluid level checks, and a brake inspection."
+    },
+    {
+        title: "Mercedes-Benz: Service B",
+        description: "Typically due every 20,000 miles or 2 years. Includes all items from Service A, plus cabin dust/combination filter replacement and brake fluid exchange."
+    },
+    {
+        title: "BMW: Oil Service & Vehicle Check",
+        description: "Condition Based Service (CBS) system will notify you when service is due. We perform oil services, inspections, and vehicle checks as recommended."
+    },
+    {
+        title: "Audi/VW: Minor & Major Maintenance",
+        description: "Following factory-scheduled maintenance intervals, typically every 10,000 miles. We handle everything from oil changes to timing belt services."
+    }
+];
+
+
 const whyUsPoints = [
     "Certified technicians with years of experience.",
     "Proudly serving the Aurora community with honest and reliable service.",
@@ -137,6 +157,29 @@ export default function ServicesPage() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {germanServices.map((service) => (
+                <Card key={service.title} className="flex flex-col shadow-lg hover:shadow-primary/20 transition-shadow duration-300">
+                    <CardHeader>
+                    <CardTitle className="text-2xl">{service.title}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="flex-grow">
+                    <p className="text-muted-foreground mb-4">{service.description}</p>
+                    </CardContent>
+                </Card>
+                ))}
+            </div>
+          </section>
+
+          <section className="mt-24">
+            <div className="text-center mb-16">
+              <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tighter mb-4">
+                German Vehicle Service Intervals
+              </h2>
+              <p className="text-lg md:text-xl max-w-3xl mx-auto text-muted-foreground">
+                We follow manufacturer-specific schedules to keep your German car in pristine condition, including Mercedes-Benz Service A & B.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                {serviceIntervals.map((service) => (
                 <Card key={service.title} className="flex flex-col shadow-lg hover:shadow-primary/20 transition-shadow duration-300">
                     <CardHeader>
                     <CardTitle className="text-2xl">{service.title}</CardTitle>
