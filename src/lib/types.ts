@@ -81,3 +81,11 @@ export type Inspection = {
   summaryNotes: string;
   mileage: string;
 };
+
+export type BlogPost = {
+  id: string;
+  title: string;
+  body: string;
+  imageUrl: string;
+  createdAt: string;
+};

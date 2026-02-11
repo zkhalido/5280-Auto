@@ -21,7 +21,7 @@ import {
   deleteDocumentNonBlocking,
 } from '@/firebase/non-blocking-updates';
 
-import type { Customer, Vehicle, Job, JobNote, UrgentAction, Inspection } from './types';
+import type { Customer, Vehicle, Job, JobNote, UrgentAction, Inspection, BlogPost } from './types';
 
 // --- Customer Functions ---
 
@@ -238,4 +238,25 @@ export function updateInspection(db: Firestore, inspectionId: string, updatedDat
 
 export function deleteInspection(db: Firestore, inspectionId: string) {
     deleteDocumentNonBlocking(getInspectionDoc(db, inspectionId));
+}
+
+// --- Blog Post Functions ---
+
+export function getBlogPostsCollection(db: Firestore) {
+  return collection(db, 'blogPosts');
+}
+
+export function getBlogPostDoc(db: Firestore, postId: string) {
+  return doc(db, 'blogPosts', postId);
+}
+
+export function addBlogPost(db: Firestore, post: Omit<BlogPost, 'id' | 'createdAt'>) {
+    const newPostRef = doc(getBlogPostsCollection(db));
+    const newPost: BlogPost = { 
+        ...post, 
+        id: newPostRef.id,
+        createdAt: new Date().toISOString(),
+    };
+    setDocumentNonBlocking(newPostRef, newPost, { merge: false });
+    return newPost;
 }

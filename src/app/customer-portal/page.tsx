@@ -1,127 +1,91 @@
 'use client';
-import { getJobsCollection, getCustomersCollection, getVehiclesCollection } from "@/lib/data";
 import {
   Card,
   CardContent,
   CardHeader,
+  CardTitle,
+  CardDescription,
 } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { Home } from "lucide-react";
-import type { Customer, Vehicle, Job } from "@/lib/types";
+import { Home, Newspaper } from "lucide-react";
+import type { BlogPost } from "@/lib/types";
 import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { getBlogPostsCollection } from "@/lib/data";
 import { useMemo } from "react";
+import Image from "next/image";
+import { format } from "date-fns";
+import { Skeleton } from "@/components/ui/skeleton";
 
-export default function CustomerPortalPage() {
+export default function BlogPage() {
   const db = useFirestore();
-  const jobsCollection = useMemoFirebase(() => db ? getJobsCollection(db) : null, [db]);
-  const customersCollection = useMemoFirebase(() => db ? getCustomersCollection(db) : null, [db]);
-  const vehiclesCollection = useMemoFirebase(() => db ? getVehiclesCollection(db) : null, [db]);
+  const blogPostsCollection = useMemoFirebase(() => db ? getBlogPostsCollection(db) : null, [db]);
+  const { data: posts, isLoading } = useCollection<BlogPost>(blogPostsCollection);
 
-  const { data: allJobs, isLoading: jobsLoading } = useCollection<Job>(jobsCollection);
-  const { data: allCustomers, isLoading: customersLoading } = useCollection<Customer>(customersCollection);
-  const { data: allVehicles, isLoading: vehiclesLoading } = useCollection<Vehicle>(vehiclesCollection);
-
-  const statusOrder: { [key in Job['status']]: number } = {
-      'In Progress': 1,
-      'Waiting for Parts': 2,
-      'Pen Payment': 3,
-      'Estimate': 4,
-      'Completed': 5,
-      'Cancelled': 6,
-  };
-
-  const sortedJobs = useMemo(() => {
-    if (!allJobs) return [];
-
-    return [...allJobs].sort((a, b) => {
-      const statusA = statusOrder[a.status] || 99;
-      const statusB = statusOrder[b.status] || 99;
-      
-      if (statusA !== statusB) {
-        return statusA - statusB;
-      }
-
-      // Secondary sort: for all jobs, sort by most recent date
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    });
-  }, [allJobs]);
-
-  const getStatusVariant = (status: Job['status']): 'success' | 'secondary' | 'destructive' | 'warning' | 'pending' | 'default' | 'outline' => {
-    switch (status) {
-      case 'Estimate': return 'outline';
-      case 'Completed': return 'success';
-      case 'In Progress': return 'secondary';
-      case 'Cancelled': return 'destructive';
-      case 'Waiting for Parts': return 'warning';
-      case 'Pen Payment': return 'pending';
-      default: return 'default';
-    }
-  };
-
-  const getVehicleName = (vehicleId: string) => {
-    const vehicle = allVehicles?.find(v => v.id === vehicleId);
-    return vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : 'N/A';
-  }
-  
-
-  const isLoading = jobsLoading || customersLoading || vehiclesLoading;
+  const sortedPosts = useMemo(() => {
+    if (!posts) return [];
+    return [...posts].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [posts]);
 
   return (
-    <div className="dark flex justify-center bg-background p-4 sm:p-8 min-h-screen text-foreground">
-      <div className="w-full max-w-6xl space-y-6">
-        <header className="flex items-center justify-between">
-          <h1 className="text-3xl font-bold tracking-tight">Service History</h1>
-          <Button asChild variant="outline">
-            <Link href="/">
-              <Home className="mr-2 h-4 w-4" />
-              Home
-            </Link>
-          </Button>
-        </header>
+    <div className="dark flex flex-col items-center bg-background p-4 sm:p-8 min-h-screen text-foreground">
+      <header className="w-full max-w-5xl flex items-center justify-between mb-8">
+        <div className="flex items-center gap-3">
+          <Newspaper className="h-8 w-8 text-primary" />
+          <h1 className="text-4xl font-bold tracking-tight">5280 Auto Blog</h1>
+        </div>
+        <Button asChild variant="outline">
+          <Link href="/">
+            <Home className="mr-2 h-4 w-4" />
+            Home
+          </Link>
+        </Button>
+      </header>
 
-        <Card>
+      <main className="w-full max-w-5xl space-y-12">
+        {isLoading && Array.from({ length: 3 }).map((_, i) => (
+          <Card key={i} className="overflow-hidden">
             <CardHeader>
+              <Skeleton className="h-8 w-3/4" />
+              <Skeleton className="h-4 w-1/4" />
             </CardHeader>
-            <CardContent>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Vehicle</TableHead>
-                            <TableHead className="hidden sm:table-cell">Service</TableHead>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Status</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {isLoading && <TableRow><TableCell colSpan={4} className="text-center">Loading...</TableCell></TableRow>}
-                        {!isLoading && sortedJobs?.map(job => (
-                            <TableRow key={job.id}>
-                                <TableCell className="font-medium">{getVehicleName(job.vehicleId)}</TableCell>
-                                <TableCell className="hidden sm:table-cell">{job.description}</TableCell>
-                                <TableCell>{new Date(job.createdAt).toLocaleDateString()}</TableCell>
-                                <TableCell>
-                                    <Badge variant={getStatusVariant(job.status)}>{job.status}</Badge>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-                {!isLoading && sortedJobs?.length === 0 && (
-                    <p className="text-muted-foreground text-center p-8">There is no service history yet.</p>
-                )}
+            <Skeleton className="h-64 w-full" />
+            <CardContent className="pt-6">
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-2/3" />
+              </div>
             </CardContent>
-        </Card>
-      </div>
+          </Card>
+        ))}
+
+        {!isLoading && sortedPosts?.map(post => (
+          <Card key={post.id} className="overflow-hidden shadow-lg hover:shadow-primary/20 transition-shadow duration-300">
+            <CardHeader>
+              <CardTitle className="text-3xl font-bold">{post.title}</CardTitle>
+              <CardDescription>{format(new Date(post.createdAt), "MMMM d, yyyy")}</CardDescription>
+            </CardHeader>
+            <div className="relative w-full aspect-video">
+                 <Image
+                    src={post.imageUrl}
+                    alt={post.title}
+                    fill
+                    className="object-cover"
+                 />
+            </div>
+            <CardContent className="pt-6">
+              <p>{post.body}</p>
+            </CardContent>
+          </Card>
+        ))}
+         {!isLoading && sortedPosts?.length === 0 && (
+            <div className="text-center py-16">
+                <h2 className="text-2xl font-semibold">No posts yet!</h2>
+                <p className="text-muted-foreground mt-2">Check back soon for updates from the shop.</p>
+            </div>
+        )}
+      </main>
     </div>
   );
 }

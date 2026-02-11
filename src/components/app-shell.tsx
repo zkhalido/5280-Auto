@@ -24,6 +24,7 @@ import {
     Settings,
     ClipboardCheck,
     Calendar,
+    Newspaper,
 } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -35,6 +36,7 @@ const navItems = [
     { href: "/vehicles", icon: Car, label: "Vehicles" },
     { href: "/inspections", icon: ClipboardCheck, label: "Inspections" },
     { href: "/accounting", icon: Banknote, label: "Accounting" },
+    { href: "/blog-manager", icon: Newspaper, label: "Blog Manager" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {

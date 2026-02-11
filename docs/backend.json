@@ -291,6 +291,42 @@
         "inspectionDate",
         "items"
       ]
+    },
+    "BlogPost": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Blog Post",
+      "type": "object",
+      "description": "Represents a single blog post.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the blog post."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the blog post."
+        },
+        "body": {
+          "type": "string",
+          "description": "The main content of the blog post."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL for the blog post's main image."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of when the post was created."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "body",
+        "imageUrl",
+        "createdAt"
+      ]
     }
   },
   "auth": {
@@ -445,6 +481,22 @@
             {
               "name": "inspectionId",
               "description": "Unique identifier for the inspection."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/blogPosts/{postId}",
+        "definition": {
+          "entityName": "BlogPost",
+          "schema": {
+            "$ref": "#/backend/entities/BlogPost"
+          },
+          "description": "Stores blog post entries.",
+          "params": [
+            {
+              "name": "postId",
+              "description": "Unique identifier for the blog post."
             }
           ]
         }

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { User, Wrench, MapPin, Phone, Mail, Copy, Check, Calculator, ChevronDown, Menu } from 'lucide-react';
+import { User, Wrench, MapPin, Phone, Mail, Copy, Check, Calculator, ChevronDown, Menu, Newspaper } from 'lucide-react';
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import {
@@ -120,8 +120,8 @@ export default function LandingPage() {
             </Button>
             <Button asChild variant="outline" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 text-white hover:text-white">
               <Link href="/customer-portal">
-                <User className="mr-2 h-4 w-4" />
-                Customer Portal
+                <Newspaper className="mr-2 h-4 w-4" />
+                Blog
               </Link>
             </Button>
         </div>
@@ -150,7 +150,7 @@ export default function LandingPage() {
                      <Wrench className="mr-2 h-5 w-5" /> Employee Portal
                   </Link>
                   <Link href="/customer-portal" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 text-lg font-semibold py-2">
-                     <User className="mr-2 h-5 w-5" /> Customer Portal
+                     <Newspaper className="mr-2 h-5 w-5" /> Blog
                   </Link>
                 </nav>
               </SheetContent>

@@ -62,6 +62,13 @@ service cloud.firestore {
       allow read, write: if isSignedIn();
     }
 
+    // --- Blog Post Rules ---
+    // Blog posts are publicly readable, but only writeable by employees.
+    match /blogPosts/{postId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
     // --- Fail-Safe Default ---
     // Explicitly deny access to any other collections or paths by default.
     // This ensures that if you create a new collection, it is not accidentally exposed.
