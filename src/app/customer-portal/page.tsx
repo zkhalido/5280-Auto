@@ -65,7 +65,7 @@ export default function BlogPage() {
               <CardDescription>{format(new Date(post.createdAt), "MMMM d, yyyy")}</CardDescription>
             </CardHeader>
             <CardContent className="pt-6">
-              <p>{post.body}</p>
+              <p className="whitespace-pre-wrap">{post.body}</p>
             </CardContent>
           </Card>
         ))}
