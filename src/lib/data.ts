@@ -171,6 +171,7 @@ export function updateJob(db: Firestore, jobId: string, updatedData: Partial<Job
 
 export function deleteJob(db: Firestore, jobId: string) {
     deleteDocumentNonBlocking(getJobDoc(db, jobId));
+    
 }
 
 export function addNoteToJob(db: Firestore, jobId: string, notes: JobNote[]) {
@@ -259,4 +260,8 @@ export function addBlogPost(db: Firestore, post: Omit<BlogPost, 'id' | 'createdA
     };
     setDocumentNonBlocking(newPostRef, newPost, { merge: false });
     return newPost;
+}
+
+export function deleteBlogPost(db: Firestore, postId: string) {
+    deleteDocumentNonBlocking(getBlogPostDoc(db, postId));
 }

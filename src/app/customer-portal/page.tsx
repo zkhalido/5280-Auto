@@ -66,14 +66,16 @@ export default function BlogPage() {
               <CardTitle className="text-3xl font-bold">{post.title}</CardTitle>
               <CardDescription>{format(new Date(post.createdAt), "MMMM d, yyyy")}</CardDescription>
             </CardHeader>
-            <div className="relative w-full aspect-video">
-                 <Image
-                    src={post.imageUrl}
-                    alt={post.title}
-                    fill
-                    className="object-cover"
-                 />
-            </div>
+            {post.imageUrl && (
+              <div className="relative w-full aspect-video">
+                  <Image
+                      src={post.imageUrl}
+                      alt={post.title}
+                      fill
+                      className="object-cover"
+                  />
+              </div>
+            )}
             <CardContent className="pt-6">
               <p>{post.body}</p>
             </CardContent>
