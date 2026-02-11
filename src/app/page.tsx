@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { User, Wrench, MapPin, Phone, Mail, Copy, Check, Calculator, ChevronDown, Menu, Newspaper } from 'lucide-react';
+import { User, Wrench, MapPin, Phone, Mail, Copy, Check, Calculator, ChevronDown, Menu, Newspaper, Briefcase } from 'lucide-react';
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
 import {
@@ -110,6 +110,11 @@ export default function LandingPage() {
                 Contact Us
               </Link>
             </Button>
+            <Button asChild variant="outline" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 text-white hover:text-white">
+              <Link href="/services">
+                Services
+              </Link>
+            </Button>
         </div>
         <div className="hidden md:flex items-center gap-2">
             <Button asChild variant="outline" className="bg-black/50 backdrop-blur-sm border-white/20 hover:bg-white/10 text-white hover:text-white">
@@ -145,6 +150,9 @@ export default function LandingPage() {
                   </Link>
                    <Link href="#contact" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 text-lg font-semibold py-2">
                     <Phone className="mr-2 h-5 w-5" /> Contact Us
+                  </Link>
+                  <Link href="/services" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 text-lg font-semibold py-2">
+                    <Briefcase className="mr-2 h-5 w-5" /> Services
                   </Link>
                   <Link href="/employee-login" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2 text-lg font-semibold py-2">
                      <Wrench className="mr-2 h-5 w-5" /> Employee Portal
