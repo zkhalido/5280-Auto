@@ -13,7 +13,7 @@ const services = [
   },
   {
     title: "Full Synthetic Oil Change",
-    price: 60,
+    price: 85,
     description: "Keep your engine running smoothly with a full synthetic oil change. Includes a filter change and fluid top-off.",
     keyword: "Oil Change Aurora CO"
   },
@@ -47,6 +47,25 @@ const services = [
     description: "Improve your ride comfort and handling with our suspension and strut replacement services.",
     keyword: "Shocks and Struts Aurora"
   }
+];
+
+const germanServices = [
+    {
+        title: "Advanced Diagnostics",
+        description: "Specialized diagnostics for BMW (ISTA), Audi/VW (VCDS), and Mercedes-Benz (XENTRY) to accurately identify issues."
+    },
+    {
+        title: "Intake Valve Walnut Blasting",
+        description: "Restore performance and efficiency on direct-injection engines with our professional walnut blasting service."
+    },
+    {
+        title: "VANOS & Valvetronic Service",
+        description: "Expert service for BMW's variable valve timing and lift systems to resolve performance issues and prevent failure."
+    },
+    {
+        title: "DSG & DCT Transmission Service",
+        description: "Fluid and filter changes for dual-clutch transmissions to ensure smooth shifting and longevity."
+    }
 ];
 
 const whyUsPoints = [
@@ -106,6 +125,29 @@ export default function ServicesPage() {
               </Card>
             ))}
           </div>
+
+          <section className="mt-24">
+            <div className="text-center mb-16">
+              <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tighter mb-4">
+                Specialized German Vehicle Services
+              </h2>
+              <p className="text-lg md:text-xl max-w-3xl mx-auto text-muted-foreground">
+                We are experts in BMW, Mercedes-Benz, Audi, and Volkswagen repair. Our labor rate for German vehicles is $120/hour.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                {germanServices.map((service) => (
+                <Card key={service.title} className="flex flex-col shadow-lg hover:shadow-primary/20 transition-shadow duration-300">
+                    <CardHeader>
+                    <CardTitle className="text-2xl">{service.title}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="flex-grow">
+                    <p className="text-muted-foreground mb-4">{service.description}</p>
+                    </CardContent>
+                </Card>
+                ))}
+            </div>
+          </section>
 
           <section className="mt-24 bg-card p-8 rounded-lg">
             <h2 className="text-4xl font-bold text-center mb-8">Why 5280 Auto?</h2>
