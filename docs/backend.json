@@ -310,10 +310,6 @@
           "type": "string",
           "description": "The main content of the blog post."
         },
-        "imageUrl": {
-          "type": "string",
-          "description": "URL for the blog post's main image."
-        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

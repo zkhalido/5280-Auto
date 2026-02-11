@@ -13,7 +13,6 @@ import type { BlogPost } from "@/lib/types";
 import { useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import { getBlogPostsCollection } from "@/lib/data";
 import { useMemo } from "react";
-import Image from "next/image";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -49,7 +48,6 @@ export default function BlogPage() {
               <Skeleton className="h-8 w-3/4" />
               <Skeleton className="h-4 w-1/4" />
             </CardHeader>
-            <Skeleton className="h-64 w-full" />
             <CardContent className="pt-6">
               <div className="space-y-2">
                 <Skeleton className="h-4 w-full" />
@@ -66,16 +64,6 @@ export default function BlogPage() {
               <CardTitle className="text-3xl font-bold">{post.title}</CardTitle>
               <CardDescription>{format(new Date(post.createdAt), "MMMM d, yyyy")}</CardDescription>
             </CardHeader>
-            {post.imageUrl && (
-              <div className="relative w-full aspect-video">
-                  <Image
-                      src={post.imageUrl}
-                      alt={post.title}
-                      fill
-                      className="object-cover"
-                  />
-              </div>
-            )}
             <CardContent className="pt-6">
               <p>{post.body}</p>
             </CardContent>

@@ -8,9 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { addBlogPost, deleteBlogPost, getBlogPostsCollection } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Trash2, XCircle } from 'lucide-react';
+import { Loader2, Trash2 } from 'lucide-react';
 import type { BlogPost } from '@/lib/types';
-import Image from 'next/image';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,7 +26,6 @@ export default function BlogManagerPage() {
   const db = useFirestore();
   const { toast } = useToast();
   const [title, setTitle] = useState('');
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [body, setBody] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -39,26 +37,6 @@ export default function BlogManagerPage() {
     return [...posts].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [posts]);
   
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-  
-  const clearImage = () => {
-      setImagePreview(null);
-      // Also clear the file input value
-      const fileInput = document.getElementById('imageFile') as HTMLInputElement;
-      if (fileInput) {
-          fileInput.value = '';
-      }
-  }
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !body || !db) {
@@ -75,9 +53,6 @@ export default function BlogManagerPage() {
         title,
         body,
     };
-    if (imagePreview) {
-        postData.imageUrl = imagePreview;
-    }
 
     try {
       addBlogPost(db, postData);
@@ -88,7 +63,6 @@ export default function BlogManagerPage() {
       // Reset form
       setTitle('');
       setBody('');
-      clearImage();
     } catch (error) {
       console.error("Error creating blog post:", error);
       toast({
@@ -134,24 +108,6 @@ export default function BlogManagerPage() {
                   required
                 />
               </div>
-               <div className="space-y-2">
-                <Label htmlFor="imageFile">Post Image (Optional)</Label>
-                <Input
-                  id="imageFile"
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  className="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
-                />
-                {imagePreview && (
-                    <div className="mt-4 relative w-48 h-32">
-                        <Image src={imagePreview} alt="Image preview" fill className="rounded-md object-cover" />
-                        <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={clearImage}>
-                            <XCircle className="h-4 w-4" />
-                        </Button>
-                    </div>
-                )}
-              </div>
               <div className="space-y-2">
                 <Label htmlFor="body">Post Body</Label>
                 <Textarea
@@ -182,11 +138,6 @@ export default function BlogManagerPage() {
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {sortedPosts.map(post => (
                     <Card key={post.id} className="flex flex-col">
-                        {post.imageUrl && (
-                            <div className="relative w-full aspect-video">
-                                <Image src={post.imageUrl} alt={post.title} fill className="object-cover rounded-t-lg" />
-                            </div>
-                        )}
                         <CardHeader>
                             <CardTitle className="truncate">{post.title}</CardTitle>
                         </CardHeader>
